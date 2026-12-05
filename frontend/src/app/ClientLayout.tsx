@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import GlobalFooter from "@/components/common/GlobalFooter";
+import AppIcon, { type AppIconName } from "@/components/common/AppIcon";
 import PCTopNav from "@/components/common/PCTopNav";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
 
@@ -541,13 +542,14 @@ export default function ClientLayout({
 
   const currentNav = isProUser ? proNav : customerNav;
 
-  const NAV_ICONS: Record<string, string> = {
+  // 하단 탭 아이콘: 직접 그린 SVG(AppIcon). 현재 탭이면 채운 모양으로 바뀐다.
+  const NAV_ICONS: Record<string, AppIconName> = {
     home: "home",
-    request: "add_circle",
-    quotes: "request_quote",
+    request: "request",
+    quotes: "quotes",
     chat: "chat",
-    profile: "person",
-    requests: "assignment",
+    profile: "profile",
+    requests: "requests",
   };
 
   const isChatRoom =
@@ -629,8 +631,8 @@ export default function ClientLayout({
                   <Link href="/" aria-label="HiddenPro" className="ds-brand">
                     <span aria-hidden="true" className="ds-brand-mark">
                       <svg
-                        width="26"
-                        height="26"
+                        width="24"
+                        height="24"
                         viewBox="0 0 40 40"
                         fill="none"
                       >
@@ -659,18 +661,10 @@ export default function ClientLayout({
                           }
                           className="ds-icon-btn"
                         >
-                          <span
-                            aria-hidden="true"
-                            className="material-symbols-outlined"
-                            style={{
-                              fontVariationSettings:
-                                currentPath === "/pro/wallet"
-                                  ? "'FILL' 1"
-                                  : "'FILL' 0",
-                            }}
-                          >
-                            account_balance_wallet
-                          </span>
+                          <AppIcon
+                            name="wallet"
+                            active={currentPath === "/pro/wallet"}
+                          />
                         </button>
                       )}
                       <button
@@ -681,16 +675,10 @@ export default function ClientLayout({
                         }
                         className="ds-icon-btn"
                       >
-                        <span
-                          aria-hidden="true"
-                          className="material-symbols-outlined"
-                          style={{
-                            fontVariationSettings:
-                              unreadNotifsCount > 0 ? "'FILL' 1" : "'FILL' 0",
-                          }}
-                        >
-                          notifications
-                        </span>
+                        <AppIcon
+                          name="bell"
+                          active={currentPath === "/notifications"}
+                        />
                         {unreadNotifsCount > 0 && (
                           <span aria-hidden="true" className="ds-dot" />
                         )}
@@ -698,10 +686,7 @@ export default function ClientLayout({
                     </>
                   ) : (
                     !isCheckingAuth && (
-                      <button
-                        onClick={openLogin}
-                        className="ds-btn ds-btn--secondary ds-btn--sm"
-                      >
+                      <button onClick={openLogin} className="ds-topbar-cta">
                         {t("common.loginRequiredBtn")}
                       </button>
                     )
@@ -794,17 +779,12 @@ export default function ClientLayout({
                               className="ds-tab"
                             >
                               <span className="ds-tab-icon">
-                                <span
-                                  aria-hidden="true"
-                                  className="material-symbols-outlined"
-                                  style={{
-                                    fontVariationSettings: isActive
-                                      ? "'FILL' 1"
-                                      : "'FILL' 0",
-                                  }}
-                                >
-                                  {NAV_ICONS[item.key] || "circle"}
-                                </span>
+                                {NAV_ICONS[item.key] && (
+                                  <AppIcon
+                                    name={NAV_ICONS[item.key]}
+                                    active={isActive}
+                                  />
+                                )}
                                 {showBadge && (
                                   <span aria-hidden="true" className="ds-dot" />
                                 )}

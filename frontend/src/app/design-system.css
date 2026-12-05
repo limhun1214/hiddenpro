@@ -40,8 +40,8 @@
 
   --ds-tap: 48px;
   --ds-gutter: 20px;
-  --ds-topbar-h: 60px;
-  --ds-tabbar-h: 64px;
+  --ds-topbar-h: 56px;
+  --ds-tabbar-h: 60px;
 
   --ds-shadow-sm:
     0 1px 2px rgb(20 37 34 / 0.06), 0 4px 14px rgb(20 37 34 / 0.05);
@@ -278,7 +278,7 @@
   z-index: 40;
   /* 앱(전체 화면)으로 실행될 때 노치·상태 표시줄 아래로 내려 준다. */
   padding-top: env(safe-area-inset-top);
-  border-bottom: 1px solid var(--ds-line);
+  border-bottom: 1px solid rgb(20 37 34 / 0.07);
   background: rgb(255 255 255 / 0.96);
   backdrop-filter: blur(16px);
 }
@@ -296,22 +296,65 @@
   margin-right: auto;
   border-radius: 10px;
   color: var(--ds-ink);
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
   text-decoration: none;
 }
 .ds-brand-mark {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--ds-forest);
 }
 .ds-brand-pro {
   color: var(--ds-green);
+}
+/* 로그인 전 상단바 버튼: 연녹색 알약. 보이는 높이 36px, 누르는 영역은 44px. */
+.ds-topbar-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0 16px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-green-soft);
+  color: var(--ds-green-strong);
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+.ds-topbar-cta::after {
+  content: "";
+  position: absolute;
+  inset: -4px -2px;
+}
+.ds-topbar-cta:hover {
+  background: #d9ece2;
+}
+.ds-topbar-cta:active {
+  transform: scale(0.97);
+}
+/* 상단바 아이콘(알림·지갑)은 직접 그린 선 아이콘. 현재 화면이면 채운 모양으로만 표시. */
+.ds-topbar .ds-icon-btn {
+  color: var(--ds-ink);
+}
+.ds-topbar .ds-icon-btn[aria-current="page"] {
+  background: transparent;
+  color: var(--ds-ink);
+}
+.ds-topbar .ds-icon-btn .ds-dot {
+  top: 10px;
+  right: 10px;
 }
 
 /* ── 하단 탭 (휴대폰·태블릿) ──────────────────────────── */
@@ -321,7 +364,7 @@
   bottom: 0;
   left: 0;
   z-index: 40;
-  border-top: 1px solid var(--ds-line);
+  border-top: 1px solid rgb(20 37 34 / 0.07);
   background: rgb(255 255 255 / 0.97);
   backdrop-filter: blur(16px);
   padding-bottom: env(safe-area-inset-bottom);
@@ -343,31 +386,34 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   width: 100%;
   height: 100%;
   border-radius: 12px;
-  color: var(--ds-muted);
+  /* 꺼진 탭: 흰 바탕 대비 4.9:1 */
+  color: #66736d;
   font-size: var(--ds-text-xs);
   font-weight: 600;
   line-height: 1.2;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 .ds-tab[aria-current="page"] {
-  color: var(--ds-green);
-  font-weight: 800;
+  color: var(--ds-ink);
+  font-weight: 700;
 }
 .ds-tab-icon {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 30px;
-  border-radius: var(--ds-radius-pill);
+  width: 28px;
+  height: 28px;
+  transition: transform 0.12s;
 }
-.ds-tab[aria-current="page"] .ds-tab-icon {
-  background: var(--ds-green-soft);
+/* 누르는 순간 아이콘이 살짝 눌리는 느낌 */
+.ds-tab:active .ds-tab-icon {
+  transform: scale(0.88);
 }
 .ds-tab-icon .material-symbols-outlined {
   font-size: 24px;
@@ -379,8 +425,8 @@
   white-space: nowrap;
 }
 .ds-tab .ds-dot {
-  top: 1px;
-  right: 10px;
+  top: 0;
+  right: -2px;
 }
 
 /* 하단 탭이 있는 화면은 푸터가 탭에 가리지 않게 한다. */
@@ -406,6 +452,7 @@
 }
 .ds-topbar,
 .ds-tabbar,
+.ds-topbar-cta,
 .ds-btn,
 .ds-chip,
 .ds-tab {
@@ -472,7 +519,9 @@
   .hp-auth-dialog {
     animation: none;
   }
-  .ds-btn:active:not(:disabled) {
+  .ds-btn:active:not(:disabled),
+  .ds-topbar-cta:active,
+  .ds-tab:active .ds-tab-icon {
     transform: none;
   }
 }
