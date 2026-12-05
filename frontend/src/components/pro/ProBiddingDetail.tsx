@@ -9,6 +9,15 @@ import {
   DYNAMIC_ANSWER_LABELS,
   DYNAMIC_ANSWER_ORDERED_KEYS,
 } from "@/constants/dynamicAnswerLabels";
+import {
+  fetchQuoteSendStatus,
+  isDailyLimitReached,
+  parseQuoteErrorCode,
+  QUOTE_ERROR_MESSAGE_KEY,
+  type QuoteSendStatus,
+} from "@/lib/quoteBilling";
+import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
+import QuoteQuotaBanner from "@/components/pro/QuoteQuotaBanner";
 
 export default function ProBiddingDetail({ requestId }: { requestId: string }) {
   const t = useTranslations();
@@ -38,6 +47,9 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
   const [agreeNoRefund, setAgreeNoRefund] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [isPriceReady, setIsPriceReady] = useState(false); // [로딩 가드] 단가 결정 전 버튼 표시 차단
+  // ── 서버가 결정한 견적 비용·무료 여부·하루 한도 (get_quote_send_status) ──
+  const [quoteStatus, setQuoteStatus] = useState<QuoteSendStatus | null>(null);
+  const [quoteStatusError, setQuoteStatusError] = useState(false);
   const MAX_IMAGES = 3;
 
   // ── [확장 1단계] 원클릭 템플릿 시스템 ──
@@ -56,22 +68,27 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
   const [showChargeModal, setShowChargeModal] = useState(false);
   const [currentProId, setCurrentProId] = useState<string | null>(null);
 
-  // [단일 비동기 플로우] settings → request+category 순차 로드 (Flickering 원천 차단)
+  // ── 견적 비용·무료 여부·오늘 남은 견적·잔액을 서버에서 한 번에 조회 ──
+  const loadQuoteStatus = async (): Promise<QuoteSendStatus | null> => {
+    try {
+      const status = await fetchQuoteSendStatus(requestId);
+      setQuoteStatus(status);
+      setQuoteStatusError(false);
+      setMaxQuotes(status.maxQuotesPerRequest);
+      setCostToQuote(status.cost ?? 0);
+      setMyBalance(status.balance);
+      setIsPriceReady(true); // ✅ 단가 확정 완료 → UI 렌더링 허용
+      return status;
+    } catch (e: unknown) {
+      console.error("[견적 상태 조회 실패]", e);
+      setQuoteStatusError(true);
+      return null;
+    }
+  };
+
+  // [단일 비동기 플로우] 요청서 → 견적 상태 순차 로드 (Flickering 원천 차단)
   useEffect(() => {
     const loadAll = async () => {
-      // Step 1: 전역 기본값 로드
-      let globalCost = 100; // 하드코드 fallback
-      const { data: settingsData } = await supabase
-        .from("platform_settings")
-        .select("key, value");
-      if (settingsData) {
-        settingsData.forEach((s: any) => {
-          if (s.key === "quote_cost") globalCost = Number(s.value);
-          if (s.key === "max_quotes_per_request") setMaxQuotes(Number(s.value));
-        });
-      }
-
-      // Step 2: 요청 + 카테고리 단가 로드
       const { data: authData } = await supabase.auth.getUser();
       const sessionUser = authData?.user;
       if (sessionUser) setCurrentProId(sessionUser.id);
@@ -84,24 +101,8 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
       setRequest(data);
 
-      // Step 3: [동적 과금 우선순위] 카테고리 단가 > 전역 단가 > 하드코드 fallback
-      const finalCost =
-        data?.categories?.base_price && data.categories.base_price > 0
-          ? data.categories.base_price
-          : globalCost;
-      setCostToQuote(finalCost);
-      setIsPriceReady(true); // ✅ 단가 확정 완료 → UI 렌더링 허용
-
-      // ── [확장 2단계] 보유 코인 실시간 조회 ──
-      if (sessionUser) {
-        const { data: profile } = await supabase
-          .from("pro_profiles")
-          .select("current_cash, bonus_cash")
-          .eq("pro_id", sessionUser.id)
-          .single();
-        if (profile)
-          setMyBalance((profile.current_cash || 0) + (profile.bonus_cash || 0));
-      }
+      // 비용은 서버(get_quote_send_status)가 결정: 무료 모드 → 0, 유료 → 카테고리 단가 > 기본 단가
+      if (sessionUser) await loadQuoteStatus();
 
       // ── [확장 1단계] 템플릿 로드 ──
       if (sessionUser) {
@@ -253,8 +254,15 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       return;
     }
 
-    // [CS 방어] 환불 불가 동의 체크박스 미체크 시 발송 차단 (모달 내부 체크박스 기반)
-    if (!agreeNoRefund) {
+    // [CS 방어] 유료 견적은 환불 불가 동의 체크박스 미체크 시 발송 차단 (무료 견적은 동의 불필요)
+    const isFreeQuote = quoteStatus?.freeMode === true || costToQuote === 0;
+    if (!isFreeQuote && !agreeNoRefund) {
+      return;
+    }
+    // 하루 한도 도달 시 사진 업로드 전에 차단 (불필요한 업로드 방지)
+    if (isDailyLimitReached(quoteStatus)) {
+      setShowConfirmModal(false);
+      showToast(t(QUOTE_ERROR_MESSAGE_KEY.DAILY_LIMIT), "warning");
       return;
     }
     setShowConfirmModal(false);
@@ -344,21 +352,26 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
       if (error) {
         console.error("RPC Error:", error);
-        if (error.message.includes("잔액이 부족합니다")) {
-          // ── [확장 2단계] 화면 이탈 제거 → 인앱 충전 모달 ──
-          setShowChargeModal(true);
-        } else if (
-          error.message.includes("이미 초과된") ||
-          error.message.includes("정원이 마감된")
-        ) {
-          showToast(t("proBidding.slotsFullError"), "error");
-        } else if (error.message.includes("이미 견적을 발송한")) {
-          showToast(t("proBidding.alreadySent"), "warning");
-        } else if (
-          error.message.includes("chk_price_max") ||
-          error.message.includes("price")
-        ) {
-          showToast(t("proBidding.priceMaxError"), "error", true);
+        // DB 오류 메시지의 [코드]로 안내 문구 결정
+        const code = parseQuoteErrorCode(error.message);
+        if (code === "INSUFFICIENT_BALANCE") {
+          if (quoteStatus?.paymentEnabled) {
+            // ── [확장 2단계] 화면 이탈 제거 → 인앱 충전 모달 (결제 오픈 후에만) ──
+            setShowChargeModal(true);
+          } else {
+            showToast(t("quoteBilling.paymentUnavailable"), "warning", true);
+          }
+        } else if (code === "DAILY_LIMIT") {
+          showToast(t(QUOTE_ERROR_MESSAGE_KEY.DAILY_LIMIT), "warning", true);
+          loadQuoteStatus();
+        } else if (code === "ALREADY_SENT") {
+          showToast(t(QUOTE_ERROR_MESSAGE_KEY.ALREADY_SENT), "warning");
+        } else if (code !== "UNKNOWN") {
+          showToast(
+            t(QUOTE_ERROR_MESSAGE_KEY[code]),
+            "error",
+            code === "INVALID_PRICE",
+          );
         } else {
           throw error;
         }
@@ -372,7 +385,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
           user_id: request.customer_id,
           sender_id: sessionUser.id,
           type: "QUOTE",
-          message: "새로운 견적이 도착했습니다! 지금 바로 확인해보세요.",
+          message: "You have a new quote! Check it out now.",
           reference_id: requestId,
           is_read: false,
         });
@@ -380,34 +393,36 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
       setIsSent(true);
       showToast(t("proBidding.sendSuccess"), "success");
-      showToast(
-        "💰 Invite a pro friend & earn 150 Credits → /referral",
-        "info",
-        true,
-      );
       window.dispatchEvent(new CustomEvent("wallet-updated"));
 
-      // ── [추천인 보상] 첫 견적 발송 판별 → 보상 트리거 (fire-and-forget) ──
-      try {
-        const { count } = await supabase
-          .from("match_quotes")
-          .select("quote_id", { count: "exact", head: true })
-          .eq("pro_id", sessionUser.id);
-        if (count === 1) {
-          // 첫 견적 발송 확인 — 추천인 보상 처리 (실패해도 무시)
-          supabase
-            .rpc("process_referral_reward", {
-              p_referred_user_id: sessionUser.id,
-            })
-            .then(
-              (res) => {
-                if (res.data?.success)
-                  console.log("[Referral] Reward processed:", res.data);
-              },
-              () => {},
-            );
-        }
-      } catch {}
+      // ── [추천인 보상] 프로그램 폐기(2026-10-01) — 스위치로 비활성화, 코드는 보존 ──
+      if (REFERRAL_PROGRAM_ENABLED) {
+        showToast(
+          "💰 Invite a pro friend & earn 150 Credits → /referral",
+          "info",
+          true,
+        );
+        try {
+          const { count } = await supabase
+            .from("match_quotes")
+            .select("quote_id", { count: "exact", head: true })
+            .eq("pro_id", sessionUser.id);
+          if (count === 1) {
+            // 첫 견적 발송 확인 — 추천인 보상 처리 (실패해도 무시)
+            supabase
+              .rpc("process_referral_reward", {
+                p_referred_user_id: sessionUser.id,
+              })
+              .then(
+                (res) => {
+                  if (res.data?.success)
+                    console.log("[Referral] Reward processed:", res.data);
+                },
+                () => {},
+              );
+          }
+        } catch {}
+      }
 
       router.push("/pro/requests");
     } catch (e: any) {
@@ -489,6 +504,8 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
     request.status === "EXPIRED";
   const isQuoteValid =
     Number(quotePrice) > 0 && quoteDescription.trim().length > 0;
+  const isFreeQuote = quoteStatus?.freeMode === true || costToQuote === 0;
+  const dailyLimitReached = isDailyLimitReached(quoteStatus);
   const canSubmit =
     !isSent &&
     !isExpired &&
@@ -496,7 +513,13 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
     request.quote_count < maxQuotes &&
     !isSubmitting &&
     isPriceReady &&
+    !dailyLimitReached &&
     isQuoteValid;
+  const canQuote =
+    !isSent &&
+    !isExpired &&
+    !isRequestClosed &&
+    request.quote_count < maxQuotes;
 
   return (
     <div className="relative min-h-screen bg-[#f7f7f2] pb-24 max-w-3xl mx-auto w-full">
@@ -772,6 +795,26 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
             )}
           </div>
         </div>
+
+        {/* 2-1. 견적 발송 안내: 무료 여부·오늘 남은 견적 (서버 기준) */}
+        {canQuote && quoteStatus && <QuoteQuotaBanner status={quoteStatus} />}
+        {canQuote && quoteStatusError && (
+          <div
+            className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+            role="alert"
+          >
+            <p className="text-sm font-medium text-red-700 break-keep">
+              {t("quoteBilling.statusLoadError")}
+            </p>
+            <button
+              type="button"
+              onClick={() => loadQuoteStatus()}
+              className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-bold text-red-700 border border-red-200 hover:bg-red-100 transition"
+            >
+              {t("quoteBilling.retry")}
+            </button>
+          </div>
+        )}
 
         {/* 3. 견적 작성 폼 (금액 / 설명 / 사진) */}
         {!isSent && !isExpired && request.quote_count < maxQuotes && (
@@ -1118,21 +1161,17 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     ? t("proBidding.fullSlots")
                     : !isPriceReady
                       ? t("proBidding.calculating")
-                      : !isQuoteValid
-                        ? Number(quotePrice) <= 0
-                          ? t("proBidding.enterPrice")
-                          : t("proBidding.enterDesc")
-                        : quotePrice
-                          ? t("proBidding.sendQuoteBtnWithPrice")
-                              .replace("{cost}", String(costToQuote))
-                              .replace(
-                                "{price}",
-                                Number(quotePrice).toLocaleString(),
-                              )
-                          : t("proBidding.sendQuoteBtn").replace(
-                              "{cost}",
-                              String(costToQuote),
-                            )}
+                      : dailyLimitReached
+                        ? t("quoteBilling.limitReachedBtn")
+                        : !isQuoteValid
+                          ? Number(quotePrice) <= 0
+                            ? t("proBidding.enterPrice")
+                            : t("proBidding.enterDesc")
+                          : isFreeQuote
+                            ? t("quoteBilling.sendFree")
+                            : t("proBidding.sendQuoteBtn", {
+                                cost: costToQuote.toLocaleString(),
+                              })}
           </button>
         )}
       </div>
@@ -1185,67 +1224,112 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     {Number(quotePrice).toLocaleString()}
                   </span>
                 </div>
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-500 font-medium">
-                    {t("proBidding.deductLabel")}
-                  </span>
-                  <span className="text-sm font-bold text-red-500">
-                    {costToQuote} Credits
-                  </span>
-                </div>
-                {/* ── [확장 2단계] 보유 코인 명시 ── */}
-                <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-100">
-                  <span className="text-sm text-gray-500 font-medium">
-                    {t("proBidding.balanceLabel")}
-                  </span>
-                  <span
-                    className={`text-sm font-bold ${myBalance !== null && myBalance < costToQuote ? "text-red-500" : "text-green-600"}`}
-                  >
-                    {myBalance !== null
-                      ? `${myBalance.toLocaleString()} Credits`
-                      : t("proBidding.checking")}
-                    {myBalance !== null && myBalance < costToQuote && (
-                      <span className="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">
-                        {t("proBidding.insufficient")}
+                {isFreeQuote ? (
+                  <>
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm text-gray-500 font-medium">
+                        {t("quoteBilling.feeLabel")}
                       </span>
+                      <span className="inline-flex items-center rounded-full bg-[#176b57]/10 px-2.5 py-0.5 text-sm font-bold text-[#176b57]">
+                        {t("quoteBilling.feeFree")}
+                      </span>
+                    </div>
+                    {quoteStatus && quoteStatus.dailyLimit > 0 && (
+                      <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-100">
+                        <span className="text-sm text-gray-500 font-medium">
+                          {t("quoteBilling.todayLabel")}
+                        </span>
+                        <span className="text-sm font-bold text-gray-800">
+                          {t("quoteBilling.todayValue", {
+                            sent: quoteStatus.sentToday + 1,
+                            limit: quoteStatus.dailyLimit,
+                          })}
+                        </span>
+                      </div>
                     )}
-                  </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm text-gray-500 font-medium">
+                        {t("proBidding.deductLabel")}
+                      </span>
+                      <span className="text-sm font-bold text-red-500">
+                        {t("quoteBilling.costCredits", {
+                          cost: costToQuote.toLocaleString(),
+                        })}
+                      </span>
+                    </div>
+                    {/* ── [확장 2단계] 보유 코인 명시 ── */}
+                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-100">
+                      <span className="text-sm text-gray-500 font-medium">
+                        {t("proBidding.balanceLabel")}
+                      </span>
+                      <span
+                        className={`text-sm font-bold ${myBalance !== null && myBalance < costToQuote ? "text-red-500" : "text-green-600"}`}
+                      >
+                        {myBalance !== null
+                          ? t("quoteBilling.costCredits", {
+                              cost: myBalance.toLocaleString(),
+                            })
+                          : t("proBidding.checking")}
+                        {myBalance !== null && myBalance < costToQuote && (
+                          <span className="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">
+                            {t("proBidding.insufficient")}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {isFreeQuote ? (
+                /* 무료 견적 안내 (차감·환불 없음) */
+                <div className="bg-[#f1f8f3] rounded-xl p-3.5 border border-[#cfe3d7]">
+                  <p className="text-xs text-[#2f4a40] leading-relaxed break-keep">
+                    {t("quoteBilling.confirmFreeNote")}
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <>
+                  {/* 환불 정책 안내 */}
+                  <div className="bg-yellow-50 rounded-xl p-3.5 mb-2 border border-yellow-200">
+                    <p className="text-xs text-gray-700 leading-relaxed break-keep">
+                      <span
+                        dangerouslySetInnerHTML={{
+                          __html: t.raw("proBidding.noRefundPolicy") as string,
+                        }}
+                      />
+                    </p>
+                  </div>
+                  {/* 보너스 환급 안내 */}
+                  <div className="bg-green-50 rounded-xl p-3.5 mb-4 border border-green-200">
+                    <p className="text-xs text-gray-700 leading-relaxed break-keep">
+                      <span
+                        dangerouslySetInnerHTML={{
+                          __html: t.raw(
+                            "proBidding.bonusRefundPolicy",
+                          ) as string,
+                        }}
+                      />
+                    </p>
+                  </div>
 
-              {/* 환불 정책 안내 */}
-              <div className="bg-yellow-50 rounded-xl p-3.5 mb-2 border border-yellow-200">
-                <p className="text-xs text-gray-700 leading-relaxed break-keep">
-                  <span
-                    dangerouslySetInnerHTML={{
-                      __html: t("proBidding.noRefundPolicy"),
-                    }}
-                  />
-                </p>
-              </div>
-              {/* 보너스 환급 안내 */}
-              <div className="bg-green-50 rounded-xl p-3.5 mb-4 border border-green-200">
-                <p className="text-xs text-gray-700 leading-relaxed break-keep">
-                  <span
-                    dangerouslySetInnerHTML={{
-                      __html: t("proBidding.bonusRefundPolicy"),
-                    }}
-                  />
-                </p>
-              </div>
-
-              {/* 필수 동의 체크박스 */}
-              <label className="flex items-start gap-2.5 px-3 py-3 bg-gray-50 rounded-xl border border-gray-200 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={agreeNoRefund}
-                  onChange={(e) => setAgreeNoRefund(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#176b57] focus:ring-[#176b57] flex-shrink-0"
-                />
-                <span className="text-xs text-gray-700 font-medium leading-relaxed break-keep">
-                  {t("proBidding.agreeLabel")}
-                </span>
-              </label>
+                  {/* 필수 동의 체크박스 */}
+                  <label className="flex items-start gap-2.5 px-3 py-3 bg-gray-50 rounded-xl border border-gray-200 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={agreeNoRefund}
+                      onChange={(e) => setAgreeNoRefund(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#176b57] focus:ring-[#176b57] flex-shrink-0"
+                    />
+                    <span className="text-xs text-gray-700 font-medium leading-relaxed break-keep">
+                      {t("proBidding.agreeLabel")}
+                    </span>
+                  </label>
+                </>
+              )}
             </div>
 
             {/* ③ 하단 버튼부 (고정, 스크롤 무관) */}
@@ -1262,15 +1346,16 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 </button>
                 <button
                   onClick={handleSendQuote}
-                  disabled={!agreeNoRefund || isSubmitting}
-                  className={`flex-[2] py-3.5 rounded-xl font-bold transition text-sm shadow-md ${!agreeNoRefund || isSubmitting ? "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none" : "bg-[#176b57] hover:bg-[#124c40] text-white shadow-[0_4px_12px_rgba(0,32,160,0.3)]"}`}
+                  disabled={(!isFreeQuote && !agreeNoRefund) || isSubmitting}
+                  className={`flex-[2] py-3.5 rounded-xl font-bold transition text-sm shadow-md ${(!isFreeQuote && !agreeNoRefund) || isSubmitting ? "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none" : "bg-[#176b57] hover:bg-[#124c40] text-white shadow-[0_4px_12px_rgba(0,32,160,0.3)]"}`}
                 >
                   {isSubmitting
                     ? t("proBidding.submitting")
-                    : t("proBidding.sendBtn").replace(
-                        "{cost}",
-                        String(costToQuote),
-                      )}
+                    : isFreeQuote
+                      ? t("quoteBilling.confirmSend")
+                      : t("proBidding.sendBtn", {
+                          cost: costToQuote.toLocaleString(),
+                        })}
                 </button>
               </div>
             </div>
@@ -1299,7 +1384,8 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       `}</style>
 
       {/* ── [확장 2단계] 인앱 충전 모달 (화면 이탈 제로) ── */}
-      {showChargeModal && (
+      {/* 결제 오픈(payment_enabled=1) 전에는 충전 창을 렌더링하지 않음 */}
+      {showChargeModal && quoteStatus?.paymentEnabled && (
         <div
           className="fixed inset-0 z-[300] flex items-end justify-center"
           onClick={(e) => {

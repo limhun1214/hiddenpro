@@ -21,20 +21,37 @@ export default function HomePage() {
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focusables = () => Array.from(authDialogRef.current?.querySelectorAll<HTMLElement>('button, a[href], input, [tabindex="0"]') || []).filter(el => !el.hasAttribute('disabled'));
+    const focusables = () =>
+      Array.from(
+        authDialogRef.current?.querySelectorAll<HTMLElement>(
+          'button, a[href], input, [tabindex="0"]',
+        ) || [],
+      ).filter((el) => !el.hasAttribute("disabled"));
     focusables()[0]?.focus();
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { setShowLoginModal(false); setAuthError(""); }
+      if (event.key === "Escape") {
+        setShowLoginModal(false);
+        setAuthError("");
+      }
       if (event.key === "Tab") {
         const elements = focusables();
         const first = elements[0];
         const last = elements[elements.length - 1];
-        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
       }
     };
     document.addEventListener("keydown", handleKey);
-    return () => { document.body.style.overflow = previousOverflow; document.removeEventListener("keydown", handleKey); previousFocus?.focus(); };
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKey);
+      previousFocus?.focus();
+    };
   }, [showLoginModal]);
   React.useEffect(() => {
     if (typeof window !== "undefined") {
@@ -177,20 +194,20 @@ export default function HomePage() {
     setIsLoggingIn(true);
     setAuthError("");
     try {
-    // 선택된 역할과 모드를 localStorage에 저장 (OAuth 리다이렉트 후 콜백에서 복원)
-    localStorage.setItem(
-      "pending_auth_role",
-      authMode === "pro_signup" ? "PRO" : "CUSTOMER",
-    );
-    localStorage.setItem("pending_auth_mode", authMode);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: `${location.origin}/auth/callback`,
-        queryParams: { prompt: "select_account" },
-      },
-    });
-    if (error) throw error;
+      // 선택된 역할과 모드를 localStorage에 저장 (OAuth 리다이렉트 후 콜백에서 복원)
+      localStorage.setItem(
+        "pending_auth_role",
+        authMode === "pro_signup" ? "PRO" : "CUSTOMER",
+      );
+      localStorage.setItem("pending_auth_mode", authMode);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${location.origin}/auth/callback`,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) throw error;
     } catch {
       setAuthError(t("landing.socialLoginError"));
       authLock.current = false;
@@ -341,19 +358,35 @@ export default function HomePage() {
         isLoggedIn={isLoggedIn}
         isProUser={isProUser}
         isAdminUser={isAdminUser}
-        onLogin={() => { setAuthMode("login"); setShowLoginModal(true); }}
-        onJoinPro={() => { setAuthMode("pro_signup"); setShowLoginModal(true); }}
+        onLogin={() => {
+          setAuthMode("login");
+          setShowLoginModal(true);
+        }}
+        onJoinPro={() => {
+          setAuthMode("pro_signup");
+          setShowLoginModal(true);
+        }}
       />
 
       {/* 로그인/가입 모달 */}
       {showLoginModal && (
         <div className="hp-auth-backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="auth-dialog-title" ref={authDialogRef} className="hp-auth-dialog">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-dialog-title"
+            ref={authDialogRef}
+            className="hp-auth-dialog"
+          >
             {/* 헤더 */}
             <div className="hp-auth-header">
               <div className="hp-auth-brand" aria-hidden="true">
-                <span className="hp-auth-mark">h<span>.</span></span>
-                <span>Hidden<span className="font-medium">Pro</span></span>
+                <span className="hp-auth-mark">
+                  h<span>.</span>
+                </span>
+                <span>
+                  Hidden<span className="font-medium">Pro</span>
+                </span>
               </div>
               <h3 id="auth-dialog-title">
                 {authMode === "login"
@@ -368,14 +401,24 @@ export default function HomePage() {
                   setAuthError("");
                   setAuthMode("login");
                 }}
-                aria-label={t("common.close")} className="hp-auth-close"
+                aria-label={t("common.close")}
+                className="hp-auth-close"
               >
-                <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  close
+                </span>
               </button>
             </div>
 
             <div className="hp-auth-body" aria-busy={isLoggingIn}>
-              {authError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{authError}</p>}
+              {authError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+                >
+                  {authError}
+                </p>
+              )}
               {/* 고수 가입 모드일 때 안내 문구 */}
               {authMode === "pro_signup" && (
                 <div className="hp-auth-note">
@@ -395,7 +438,11 @@ export default function HomePage() {
                   disabled={isLoggingIn}
                   className="hp-auth-provider hp-auth-provider-light"
                 >
-                  <svg aria-hidden="true" className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
+                  <svg
+                    aria-hidden="true"
+                    className="w-5 h-5 shrink-0"
+                    viewBox="0 0 24 24"
+                  >
                     <path
                       d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 01-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
                       fill="#4285F4"
@@ -432,12 +479,23 @@ export default function HomePage() {
                 </button>
               </div>
 
-              {isLoggingIn && <p role="status" className="hp-auth-status">{t("authComplete.processing")}</p>}
+              {isLoggingIn && (
+                <p role="status" className="hp-auth-status">
+                  {t("authComplete.processing")}
+                </p>
+              )}
               <p className="hp-auth-terms">
                 {t("landing.termsAgreement")}{" "}
-                <Link href="/legal/TERMS" className="underline text-[#176b57]">{t("landing.termsLink")}</Link>{" "}
+                <Link href="/legal/TERMS" className="underline text-[#176b57]">
+                  {t("landing.termsLink")}
+                </Link>{" "}
                 {t("landing.termsAnd")}{" "}
-                <Link href="/legal/PRIVACY" className="underline text-[#176b57]">{t("landing.privacyLink")}</Link>
+                <Link
+                  href="/legal/PRIVACY"
+                  className="underline text-[#176b57]"
+                >
+                  {t("landing.privacyLink")}
+                </Link>
                 .
               </p>
             </div>

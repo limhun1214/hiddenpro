@@ -8165,7 +8165,8 @@ export default function DynamicRequestForm() {
                         className="bg-gray-100 border border-gray-200 rounded-xl p-3 flex flex-col gap-3 relative"
                       >
                         <div className="flex gap-3 items-center">
-                          <img alt="Request attachment preview"
+                          <img
+                            alt="Request attachment preview"
                             src={img.url}
                             className="w-16 h-16 object-cover rounded-lg border border-gray-200"
                           />

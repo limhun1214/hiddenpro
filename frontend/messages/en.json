@@ -254,7 +254,7 @@
   "wallet": {
     "loginRequired": "Login is required.",
     "title": "My Credits",
-    "subtitle": "Your available credits.",
+    "subtitle": "Your credit balance.",
     "cashUnit": "Credits",
     "realBalance": "Real",
     "bonusBalance": "Bonus",
@@ -354,7 +354,7 @@
     "btnCanceled": "Customer canceled this request.",
     "btnClosedOther": "Customer matched with another pro.",
     "btnUnreadRefund": "🎁 Unread Closed — 100% Bonus Credits Refunded",
-    "btnFull": "Bidding slots full (5). Closed.",
+    "btnFull": "All quote slots are filled. Closed.",
     "btnExpired": "48-hour bidding period has expired.",
     "btnSend": "Send Quote",
     "btnViewNew": "🚨 View Details & Send Quote"
@@ -613,7 +613,7 @@
     "submitting": "Sending...",
     "closed": "This request is already closed.",
     "timeExpired": "Time has expired and this request is closed.",
-    "fullSlots": "All 5 slots are filled.",
+    "fullSlots": "All quote slots are filled.",
     "calculating": "Calculating price...",
     "enterPrice": "Please enter a quote amount.",
     "enterDesc": "Please enter a quote description.",
@@ -639,7 +639,7 @@
     "invalidPrice": "Please enter a valid quote amount. (Must be greater than 0)",
     "noDescription": "Please enter a quote description.",
     "requestClosed": "This request is already closed.",
-    "slotsFullError": "All 5 slots are filled.",
+    "slotsFullError": "All quote slots for this request are filled.",
     "imageUploadFailed": "Image upload failed. Quote submission cancelled.",
     "alreadySent": "You have already sent a quote for this request.",
     "priceMaxError": "Quote amount cannot exceed 10,000,000.",
@@ -835,5 +835,49 @@
     "bannerSquareUse": "Instagram Feed, Facebook Post",
     "copiedEmbed": "Banner embed code copied! Paste it into your blog or website."
   },
-  "admin": {}
+  "admin": {},
+  "quoteBilling": {
+    "freeBadge": "FREE",
+    "freeTitle": "Quotes are free right now",
+    "freeDesc": "Send quotes at no cost during our launch period — up to {limit} a day.",
+    "freeDescUnlimited": "Send quotes at no cost during our launch period.",
+    "todayRemaining": "{remaining} of {limit} quotes left today",
+    "todayUnlimited": "No daily quote limit",
+    "resetsAt": "Resets at {time} (PH time)",
+    "limitReachedTitle": "You've used all of today's quotes",
+    "limitReachedDesc": "You can send up to {limit} quotes a day. You can send again at {time} (PH time).",
+    "limitReachedBtn": "Daily limit reached",
+    "sendFree": "Send Quote — Free",
+    "feeLabel": "Quote fee",
+    "feeFree": "Free",
+    "todayLabel": "Quotes sent today",
+    "todayValue": "{sent} / {limit}",
+    "costCredits": "{cost} Credits",
+    "confirmFreeNote": "This quote is free to send. The customer will be notified right away and can chat with you.",
+    "confirmSend": "Send Quote",
+    "statusLoadError": "We couldn't load your quote info. Please try again.",
+    "retry": "Try again",
+    "creditsLaterNote": "Your credits are kept safe and can be used once paid quoting begins.",
+    "paymentUnavailable": "Not enough credits. Top-up isn't available yet — please contact support.",
+    "errors": {
+      "notAuthenticated": "Please log in again.",
+      "notOwner": "You can only send quotes from your own account.",
+      "invalidPrice": "Please enter a valid quote amount (up to 10,000,000).",
+      "suspended": "Your account is suspended and can't send quotes right now.",
+      "proNotFound": "Your pro profile wasn't found. Please complete your profile first.",
+      "alreadySent": "You've already sent a quote for this request.",
+      "dailyLimit": "You've used all of today's quotes. You can send more after midnight (PH time).",
+      "requestNotFound": "This request no longer exists.",
+      "requestClosed": "This request is already closed.",
+      "requestExpired": "This request has closed — the 48-hour quoting window has passed.",
+      "slotsFull": "All quote slots for this request are filled.",
+      "insufficientBalance": "Not enough credits to send this quote.",
+      "unknown": "Something went wrong. Please try again."
+    }
+  },
+  "referralEnded": {
+    "title": "The referral program has ended",
+    "desc": "Thank you for your interest. Invitation rewards and coupons are no longer offered.",
+    "home": "Go to Home"
+  }
 }

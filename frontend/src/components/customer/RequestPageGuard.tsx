@@ -13,7 +13,9 @@ export default function RequestPageGuard() {
 
   // The form reads browser state. Defer rendering until hydration while keeping
   // its module in the route bundle for the Cloudflare Pages adapter.
-  useEffect(() => { setMounted(true); }, []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (isLoggedIn && isProUser && !redirected.current) {

@@ -53,7 +53,10 @@ export async function POST(request: NextRequest) {
     const uuidPattern =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (typeof targetUserId !== "string" || !uuidPattern.test(targetUserId)) {
-      return jsonResponse({ error: "올바른 대상 사용자 ID가 필요합니다." }, 400);
+      return jsonResponse(
+        { error: "올바른 대상 사용자 ID가 필요합니다." },
+        400,
+      );
     }
 
     // 1. 허용된 역할값 검증
@@ -136,6 +139,9 @@ export async function POST(request: NextRequest) {
     return jsonResponse({ success: true, newRole });
   } catch (error) {
     console.error("[admin/promote] Role update failed:", error);
-    return jsonResponse({ error: "권한 변경 중 서버 오류가 발생했습니다." }, 500);
+    return jsonResponse(
+      { error: "권한 변경 중 서버 오류가 발생했습니다." },
+      500,
+    );
   }
 }

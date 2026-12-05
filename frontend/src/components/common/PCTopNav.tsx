@@ -39,7 +39,10 @@ function NavPillButton({
             : "text-[#64716b] hover:bg-[#f2f5f3] hover:text-[#142522]"
         }`}
       >
-        <span aria-hidden="true" className="material-symbols-outlined text-[19px]">
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined text-[19px]"
+        >
           {item.symbol}
         </span>
         {item.label}
@@ -108,7 +111,9 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
   ];
 
   const profileItem: NavItem = {
-    label: t(navState.isProUser ? "pcTopNav.proProfile" : "pcTopNav.customerProfile"),
+    label: t(
+      navState.isProUser ? "pcTopNav.proProfile" : "pcTopNav.customerProfile",
+    ),
     href: "/profile",
     symbol: "person",
   };
@@ -159,15 +164,35 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
         className={`hp-desktop-nav hidden lg:block w-full bg-white/95 backdrop-blur-xl border-b border-[#e1e7e3] z-40 shrink-0 ${isFixed ? "fixed top-0 left-0" : "sticky top-0"}`}
       >
         <div className="flex items-center justify-between gap-6 px-6 xl:px-10 py-4 w-full max-w-[1440px] mx-auto">
-          <Link href="/" aria-label="HiddenPro" className="flex shrink-0 items-center gap-2.5 rounded-lg text-[#142522] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57]">
-            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173e31] text-white">
-              <svg width="28" height="28" viewBox="0 0 40 40" fill="none"><path d="M12 9v22m0-11c0-8 13-8 13 0v11" stroke="#e2f2a6" strokeWidth="4" strokeLinecap="round"/><circle cx="32" cy="30" r="2.5" fill="#f7f8f2"/></svg>
+          <Link
+            href="/"
+            aria-label="HiddenPro"
+            className="flex shrink-0 items-center gap-2.5 rounded-lg text-[#142522] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57]"
+          >
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#173e31] text-white"
+            >
+              <svg width="28" height="28" viewBox="0 0 40 40" fill="none">
+                <path
+                  d="M12 9v22m0-11c0-8 13-8 13 0v11"
+                  stroke="#e2f2a6"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+                <circle cx="32" cy="30" r="2.5" fill="#f7f8f2" />
+              </svg>
             </span>
-            <span className="text-xl font-extrabold tracking-[-0.06em]">Hidden<span className="text-[#176b57]">Pro</span></span>
+            <span className="text-xl font-extrabold tracking-[-0.06em]">
+              Hidden<span className="text-[#176b57]">Pro</span>
+            </span>
           </Link>
 
           {/* 우측 네비게이션 */}
-          <nav aria-label={t("common.primaryNavigation")} className="flex items-center gap-1 xl:gap-2">
+          <nav
+            aria-label={t("common.primaryNavigation")}
+            className="flex items-center gap-1 xl:gap-2"
+          >
             {/* 메인 아이템 */}
             {mainItems.map((item) => {
               const isActive =
@@ -190,7 +215,8 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                       navState.setShowProfileIncompleteModal(true);
                       return;
                     }
-                    if (isActive) window.dispatchEvent(new Event("gnb-tab-reset"));
+                    if (isActive)
+                      window.dispatchEvent(new Event("gnb-tab-reset"));
                   }}
                   badge={getBadge(item.href)}
                 />
@@ -247,8 +273,17 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
       {/* PIN 입력 모달 */}
       {showPinModal && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#142522]/50 backdrop-blur-sm">
-          <div ref={pinDialogRef} role="dialog" aria-modal="true" aria-labelledby="admin-pin-title" className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-xs flex flex-col gap-5">
-            <h2 id="admin-pin-title" className="text-lg font-bold text-gray-900 text-center">
+          <div
+            ref={pinDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-pin-title"
+            className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-xs flex flex-col gap-5"
+          >
+            <h2
+              id="admin-pin-title"
+              className="text-lg font-bold text-gray-900 text-center"
+            >
               관리자 인증
             </h2>
             <p className="text-sm text-gray-500 text-center">
@@ -279,7 +314,10 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
               className="border border-gray-300 rounded-xl px-4 py-3 text-center text-xl tracking-widest outline-none focus:border-[#176b57] focus:ring-2 focus:ring-[#176b57]/20 transition"
             />
             {pinError && (
-              <p role="alert" className="text-red-500 text-sm text-center -mt-2">
+              <p
+                role="alert"
+                className="text-red-500 text-sm text-center -mt-2"
+              >
                 PIN 번호가 올바르지 않습니다.
               </p>
             )}

@@ -518,3 +518,15 @@ const { error } = await supabase.auth.refreshSession();
 - **매칭 확정 스위치**: 상단 중앙 **[매칭 확정하기]** 스위치 배치 (고수/고객 모두 클릭 가능).
 - **1방향 리뷰 트리거**: 방 상태가 'MATCHED'로 변환된 경우에 한해, 고객 화면 하단에 **[이 고수에게 리뷰 남기기]** 버튼 생성 (어뷰징 방지 룰과 연동).
 - **빈 상태(Empty State) 유도**: 생성된 방이 없을 경우 빈 화면 대신 강력한 CTA 노출 (고객: `[새로운 견적 요청하기]`, 고수: `[받은 요청 보러가기]`).
+
+## 2026-09-28 UI 리뉴얼 반영
+
+- 브랜드: forest #176b57 / ink #142522 / cream #f7f8f2. 본문 Manrope, 제목 Plus Jakarta Sans. 전역 토큰·포커스·reduced-motion 및 반응형 스타일은 frontend/src/app/globals.css.
+- 랜딩 데이터/검색/마케팅 뷰는 components/landing/LandingExperience.tsx, 인증/계정 상태는 app/page.tsx로 분리.
+- main-content 바로가기, lg 기준 PC/모바일 내비 분기, 모바일 safe-area 적용. 일반 페이지는 문서 스크롤, 채팅방은 기존 고정 높이.
+- Next.js 15.5.26: cookies는 await, client-only dynamic은 Client Component 안에서 선언, 동적 페이지 params는 useParams 사용.
+- Cloudflare Pages 빌드: `npm run build:pages`로 어댑터/빌드 도구 버전을 고정. 동적 404는 기존 Pages 어댑터가 지원하지 않아 `experimental.globalNotFound`와 별도 정적 404 문서를 사용. 일반 페이지와 기존 route-level notFound는 기존 언어/인증 레이아웃 유지.
+- 2026-10-01 배포 검증: route-level 404는 `useLocale()`로 provider 언어를 사용하고 서버 쿠키 조회를 하지 않음. `RequestPageGuard`는 요청서 모듈을 직접 import하고 hydration 후 렌더하여 Pages 비동기 청크 오류를 방지. [상세 기록](current/cloudflare-pages-next15-lessons.md).
+- 새 기본 히어로: /images/hero-craftsman.webp. 2026-09-28 00:00 KST 이후 생성된 CMS 배너는 우선 적용. 과거 배너는 새 디자인에서 사용하지 않음.
+- 로그인/가입은 globals.css의 hp-auth-* 스타일을 사용하며, 딥그린 헤더·버튼과 크림 본문으로 메인과 색상을 통일. 인증 처리 화면과 로그인 필요 안내도 같은 팔레트 적용.
+- 상세 결과/남은 검토: docs/current/website-refresh-2026-09-28.md.

@@ -309,13 +309,13 @@ export default function AdminReferralTab() {
 
   const statusColor = (s: string) =>
     ({
-      COMPLETED: "bg-green-900/50 text-green-300",
-      PENDING: "bg-yellow-900/50 text-yellow-300",
-      CANCELLED: "bg-gray-700/50 text-gray-400",
-      ACTIVE: "bg-green-900/50 text-green-300",
-      USED: "bg-[#173c31]/50 text-[#a6cfba]",
-      EXPIRED: "bg-red-900/50 text-red-300",
-    })[s] || "bg-gray-700/50 text-gray-400";
+      COMPLETED: "bg-green-50 text-green-700",
+      PENDING: "bg-yellow-50 text-yellow-700",
+      CANCELLED: "bg-[#eef2e9] text-[#607166]",
+      ACTIVE: "bg-green-50 text-green-700",
+      USED: "bg-[#e8f1e7] text-[#176b57]",
+      EXPIRED: "bg-red-50 text-red-700",
+    })[s] || "bg-[#eef2e9] text-[#607166]";
 
   return (
     <div>
@@ -327,7 +327,7 @@ export default function AdminReferralTab() {
           <button
             key={t}
             onClick={() => setSubTab(t)}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition ${subTab === t ? "bg-[#176b57] text-white" : "bg-gray-800 text-gray-400 hover:bg-gray-700"}`}
+            className={`px-4 py-2 rounded-lg text-sm font-bold transition ${subTab === t ? "bg-[#176b57] text-white" : "bg-white text-[#607166] hover:bg-[#eef2e9]"}`}
           >
             {t === "overview"
               ? "📊 Overview & Settings"
@@ -345,58 +345,58 @@ export default function AdminReferralTab() {
         <>
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Total Referrals</p>
-              <p className="text-2xl font-black text-white">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Total Referrals</p>
+              <p className="text-2xl font-black text-[#203b31]">
                 {fmtNum(stats.totalReferrals)}
               </p>
             </div>
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Rewards Completed</p>
-              <p className="text-2xl font-black text-green-400">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Rewards Completed</p>
+              <p className="text-2xl font-black text-green-700">
                 {fmtNum(stats.completed)}
               </p>
             </div>
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Pending</p>
-              <p className="text-2xl font-black text-yellow-400">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Pending</p>
+              <p className="text-2xl font-black text-yellow-700">
                 {fmtNum(stats.pending)}
               </p>
             </div>
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Active Coupons</p>
-              <p className="text-2xl font-black text-[#6aaa8f]">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Active Coupons</p>
+              <p className="text-2xl font-black text-[#176b57]">
                 {fmtNum(stats.activeCoupons)}
               </p>
             </div>
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Used Coupons</p>
-              <p className="text-2xl font-black text-purple-400">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Used Coupons</p>
+              <p className="text-2xl font-black text-purple-700">
                 {fmtNum(stats.usedCoupons)}
               </p>
             </div>
-            <div className="bg-[#1e2433] rounded-2xl p-5 border border-gray-700/50">
-              <p className="text-gray-400 text-sm">Expired Coupons</p>
-              <p className="text-2xl font-black text-red-400">
+            <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
+              <p className="text-[#607166] text-sm">Expired Coupons</p>
+              <p className="text-2xl font-black text-red-700">
                 {fmtNum(stats.expiredCoupons)}
               </p>
             </div>
           </div>
 
           {/* Referral Settings */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 p-6 space-y-6">
-            <h2 className="text-lg font-bold text-white mb-2">
+          <div className="bg-white rounded-xl border border-[#e2e8df] p-6 space-y-6">
+            <h2 className="text-lg font-bold text-[#203b31] mb-2">
               ⚙️ Referral Settings
             </h2>
             {settingsConfig.map((s, i) => (
               <div
                 key={s.key}
-                className={i > 0 ? "border-t border-gray-700 pt-6" : ""}
+                className={i > 0 ? "border-t border-[#e2e8df] pt-6" : ""}
               >
                 <h3 className="text-base font-bold mb-1">{s.t}</h3>
-                <p className="text-gray-400 text-sm mb-3">
+                <p className="text-[#607166] text-sm mb-3">
                   {s.d} (Current:{" "}
-                  <span className="text-white font-bold">
+                  <span className="text-[#203b31] font-bold">
                     {fmtNum(settings[s.key] ?? 0)}
                   </span>
                   )
@@ -413,7 +413,7 @@ export default function AdminReferralTab() {
                         [s.key]: e.target.value,
                       }))
                     }
-                    className="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white w-36 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                    className="bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] w-36 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                   />
                   <button
                     disabled={savingKey === s.key}
@@ -437,16 +437,16 @@ export default function AdminReferralTab() {
               <button
                 key={f}
                 onClick={() => setRewardFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold ${rewardFilter === f ? "bg-[#176b57] text-white" : "bg-gray-800 text-gray-400"}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold ${rewardFilter === f ? "bg-[#176b57] text-white" : "bg-white text-[#607166]"}`}
               >
                 {f === "all" ? "All" : f}
               </button>
             ))}
           </div>
-          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+          <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase whitespace-nowrap">
+                <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
                   <th className="p-3 text-left">Referrer</th>
                   <th className="p-3 text-left">Role</th>
                   <th className="p-3 text-left">Referred</th>
@@ -475,25 +475,25 @@ export default function AdminReferralTab() {
                   rewards.map((r) => (
                     <tr
                       key={r.id}
-                      className="border-b border-gray-700/50 hover:bg-gray-700/30 whitespace-nowrap"
+                      className="border-b border-[#e2e8df] hover:bg-[#eef2e9] whitespace-nowrap"
                     >
-                      <td className="p-3 text-white font-medium">
+                      <td className="p-3 text-[#203b31] font-medium">
                         {r.referrer?.name ||
                           r.referrer?.email?.split("@")[0] ||
                           "—"}
                       </td>
-                      <td className="p-3 text-gray-400 text-xs">
+                      <td className="p-3 text-[#607166] text-xs">
                         {r.referrer_role}
                       </td>
-                      <td className="p-3 text-[#a6cfba] font-medium">
+                      <td className="p-3 text-[#176b57] font-medium">
                         {r.referred?.name ||
                           r.referred?.email?.split("@")[0] ||
                           "—"}
                       </td>
-                      <td className="p-3 text-gray-400 text-xs">
+                      <td className="p-3 text-[#607166] text-xs">
                         {r.referred_role}
                       </td>
-                      <td className="p-3 text-center text-xs text-gray-400">
+                      <td className="p-3 text-center text-xs text-[#607166]">
                         {r.trigger_event === "FIRST_QUOTE_SENT"
                           ? "📋 1st Quote"
                           : "📝 1st Request"}
@@ -515,7 +515,7 @@ export default function AdminReferralTab() {
                           ? `+${r.referred_reward_amount} Credits`
                           : `Coupon ${r.referred_reward_amount}`}
                       </td>
-                      <td className="p-3 text-center text-gray-400 text-xs">
+                      <td className="p-3 text-center text-[#607166] text-xs">
                         {fmtDate(r.created_at)}
                       </td>
                     </tr>
@@ -535,16 +535,16 @@ export default function AdminReferralTab() {
               <button
                 key={f}
                 onClick={() => setCouponFilter(f)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold ${couponFilter === f ? "bg-[#176b57] text-white" : "bg-gray-800 text-gray-400"}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold ${couponFilter === f ? "bg-[#176b57] text-white" : "bg-white text-[#607166]"}`}
               >
                 {f === "all" ? "All" : f}
               </button>
             ))}
           </div>
-          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+          <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase whitespace-nowrap">
+                <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
                   <th className="p-3 text-left">Code</th>
                   <th className="p-3 text-left">Owner</th>
                   <th className="p-3 text-right">Amount</th>
@@ -573,15 +573,15 @@ export default function AdminReferralTab() {
                   coupons.map((c) => (
                     <tr
                       key={c.coupon_id}
-                      className="border-b border-gray-700/50 hover:bg-gray-700/30 whitespace-nowrap"
+                      className="border-b border-[#e2e8df] hover:bg-[#eef2e9] whitespace-nowrap"
                     >
-                      <td className="p-3 font-mono text-white text-xs">
+                      <td className="p-3 font-mono text-[#203b31] text-xs">
                         {c.coupon_code}
                       </td>
-                      <td className="p-3 text-gray-300">
+                      <td className="p-3 text-[#607166]">
                         {c.owner?.name || c.owner?.email?.split("@")[0] || "—"}
                       </td>
-                      <td className="p-3 text-right font-bold text-[#6aaa8f]">
+                      <td className="p-3 text-right font-bold text-[#176b57]">
                         {fmtNum(c.discount_amount)}
                       </td>
                       <td className="p-3 text-center">
@@ -591,19 +591,19 @@ export default function AdminReferralTab() {
                           {c.status}
                         </span>
                       </td>
-                      <td className="p-3 text-gray-400">
+                      <td className="p-3 text-[#607166]">
                         {c.pro?.name || c.pro?.email?.split("@")[0] || "—"}
                       </td>
-                      <td className="p-3 text-center text-xs text-gray-400">
+                      <td className="p-3 text-center text-xs text-[#607166]">
                         {c.source}
                       </td>
-                      <td className="p-3 text-center text-gray-400 text-xs">
+                      <td className="p-3 text-center text-[#607166] text-xs">
                         {fmtDate(c.created_at)}
                       </td>
-                      <td className="p-3 text-center text-gray-400 text-xs">
+                      <td className="p-3 text-center text-[#607166] text-xs">
                         {new Date(c.expires_at).toLocaleDateString()}
                       </td>
-                      <td className="p-3 text-center text-gray-400 text-xs">
+                      <td className="p-3 text-center text-[#607166] text-xs">
                         {c.used_at ? fmtDate(c.used_at) : "—"}
                       </td>
                     </tr>
@@ -618,19 +618,19 @@ export default function AdminReferralTab() {
       {subTab === "banners" && (
         <>
           {/* Upload form */}
-          <div className="bg-gray-800 rounded-xl border border-gray-700 p-5 mb-6 space-y-4">
-            <h3 className="text-sm font-bold text-white">
+          <div className="bg-white rounded-xl border border-[#e2e8df] p-5 mb-6 space-y-4">
+            <h3 className="text-sm font-bold text-[#203b31]">
               Upload New Banner (Max 4)
             </h3>
             {banners.length >= 4 ? (
-              <p className="text-yellow-400 text-sm">
+              <p className="text-yellow-700 text-sm">
                 Maximum 4 banners reached. Delete one to upload a new banner.
               </p>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs text-gray-400 font-bold block mb-1">
+                    <label className="text-xs text-[#607166] font-bold block mb-1">
                       Title
                     </label>
                     <input
@@ -638,17 +638,17 @@ export default function AdminReferralTab() {
                       value={newBannerTitle}
                       onChange={(e) => setNewBannerTitle(e.target.value)}
                       placeholder="e.g. Facebook Banner"
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                      className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-gray-400 font-bold block mb-1">
+                    <label className="text-xs text-[#607166] font-bold block mb-1">
                       Type
                     </label>
                     <select
                       value={newBannerType}
                       onChange={(e) => setNewBannerType(e.target.value as any)}
-                      className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                      className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                     >
                       <option value="horizontal">Horizontal (1200×628)</option>
                       <option value="vertical">Vertical (1080×1920)</option>
@@ -658,7 +658,7 @@ export default function AdminReferralTab() {
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs text-gray-400 font-bold block mb-1">
+                  <label className="text-xs text-[#607166] font-bold block mb-1">
                     Platform Hint
                   </label>
                   <input
@@ -666,7 +666,7 @@ export default function AdminReferralTab() {
                     value={newBannerPlatform}
                     onChange={(e) => setNewBannerPlatform(e.target.value)}
                     placeholder="e.g. Facebook, Viber, Blog"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                    className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                   />
                 </div>
                 <div className="flex items-center gap-3">
@@ -680,7 +680,7 @@ export default function AdminReferralTab() {
                   />
                   <label
                     htmlFor="banner-upload"
-                    className={`px-5 py-2.5 rounded-lg font-bold text-sm cursor-pointer transition ${bannerUploading || !newBannerTitle.trim() ? "bg-gray-700 text-gray-500 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
+                    className={`px-5 py-2.5 rounded-lg font-bold text-sm cursor-pointer transition ${bannerUploading || !newBannerTitle.trim() ? "bg-[#eef2e9] text-gray-500 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
                   >
                     {bannerUploading
                       ? "Uploading..."
@@ -703,9 +703,9 @@ export default function AdminReferralTab() {
               banners.map((b) => (
                 <div
                   key={b.id}
-                  className={`bg-gray-800 rounded-xl border ${b.is_default ? "border-yellow-500" : "border-gray-700"} overflow-hidden`}
+                  className={`bg-white rounded-xl border ${b.is_default ? "border-yellow-500" : "border-[#e2e8df]"} overflow-hidden`}
                 >
-                  <div className="p-3 bg-gray-900/50">
+                  <div className="p-3 bg-[#f4f6ef]">
                     <img
                       src={b.image_url}
                       alt={b.title}
@@ -714,15 +714,15 @@ export default function AdminReferralTab() {
                   </div>
                   <div className="p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-bold text-white">
+                      <p className="text-sm font-bold text-[#203b31]">
                         {b.title}{" "}
                         {b.is_default && (
-                          <span className="text-yellow-400 text-xs ml-1">
+                          <span className="text-yellow-700 text-xs ml-1">
                             ⭐ DEFAULT OG
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-[#607166]">
                         📐 {b.width}×{b.height} · 📱 {b.platform_hint} ·{" "}
                         {b.banner_type}
                       </p>
@@ -730,13 +730,13 @@ export default function AdminReferralTab() {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => toggleBannerDefault(b.id)}
-                        className={`text-xs px-2 py-1 rounded font-bold ${b.is_default ? "bg-yellow-600 text-white" : "bg-gray-700 text-gray-400 hover:bg-gray-600"}`}
+                        className={`text-xs px-2 py-1 rounded font-bold ${b.is_default ? "bg-yellow-600 text-white" : "bg-[#eef2e9] text-[#607166] hover:bg-[#e1e8dc]"}`}
                       >
                         {b.is_default ? "⭐ Default" : "Set Default"}
                       </button>
                       <button
                         onClick={() => toggleBannerActive(b.id, b.is_active)}
-                        className={`text-xs px-2 py-1 rounded font-bold ${b.is_active ? "bg-green-600 text-white" : "bg-gray-700 text-gray-400"}`}
+                        className={`text-xs px-2 py-1 rounded font-bold ${b.is_active ? "bg-green-600 text-white" : "bg-[#eef2e9] text-[#607166]"}`}
                       >
                         {b.is_active ? "Active" : "Hidden"}
                       </button>

@@ -254,7 +254,10 @@ export default function ChatListPage() {
       {/* TopAppBar */}
       <header className="relative w-full border-b border-[#dfe6dc] bg-white/80">
         <div className="max-w-3xl mx-auto flex items-center gap-4 px-5 py-7 sm:px-8 sm:py-9">
-          <span aria-hidden="true" className="material-symbols-outlined flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f3ed] text-[#176b57]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f3ed] text-[#176b57]"
+          >
             forum
           </span>
           <h1 className="font-['Manrope'] font-bold text-3xl tracking-tight text-[#173c31]">
@@ -266,7 +269,10 @@ export default function ChatListPage() {
         </div>
       </header>
 
-      <section aria-label={t("chatList.title")} className="pt-7 px-5 sm:px-8 max-w-3xl mx-auto">
+      <section
+        aria-label={t("chatList.title")}
+        className="pt-7 px-5 sm:px-8 max-w-3xl mx-auto"
+      >
         {/* Error */}
         {errorMsg && (
           <div className="mb-4 text-red-600 text-sm bg-red-50 p-3 rounded-xl border border-red-200">
@@ -346,10 +352,14 @@ export default function ChatListPage() {
                 </p>
               </div>
               <button
-                onClick={() => router.push(isProUser ? "/pro/requests" : "/request")}
+                onClick={() =>
+                  router.push(isProUser ? "/pro/requests" : "/request")
+                }
                 className="mt-10 bg-[#176b57] hover:bg-[#124c40] text-white font-bold text-xs uppercase tracking-widest px-8 py-4 rounded-lg flex items-center gap-3 active:scale-95 transition-all shadow-lg shadow-[#173c31]/10"
               >
-                {t(isProUser ? "pcTopNav.requests" : "chatList.exploreServices")}
+                {t(
+                  isProUser ? "pcTopNav.requests" : "chatList.exploreServices",
+                )}
                 <span className="material-symbols-outlined text-sm">
                   arrow_forward
                 </span>

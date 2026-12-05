@@ -57,7 +57,12 @@ const config: Config = {
         sans: ["Manrope", "Apple SD Gothic Neo", "Malgun Gothic", "sans-serif"],
         headline: ["Plus Jakarta Sans", "Manrope", "sans-serif"],
         body: ["Manrope", "Apple SD Gothic Neo", "Malgun Gothic", "sans-serif"],
-        label: ["Manrope", "Apple SD Gothic Neo", "Malgun Gothic", "sans-serif"],
+        label: [
+          "Manrope",
+          "Apple SD Gothic Neo",
+          "Malgun Gothic",
+          "sans-serif",
+        ],
       },
     },
   },

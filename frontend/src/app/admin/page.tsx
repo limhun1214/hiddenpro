@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 export const runtime = "edge";
 
 import React, { useEffect, useState, useCallback } from "react";
@@ -9,6 +10,11 @@ import { optimizeImage } from "@/utils/imageOptimizer";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
 import AdminReferralTab from "@/components/admin/AdminReferralTab";
+import AdminNavigation, {
+  AdminIcon,
+  type AdminNavGroup,
+} from "@/components/admin/AdminNavigation";
+import "./admin.css";
 // ─── 타입 ───
 type AdminTab =
   | "dashboard"
@@ -76,11 +82,7 @@ const txDesc = (
   return "-";
 };
 type LedgerCategory =
-  | "all"
-  | "DEDUCT_QUOTE"
-  | "ADMIN_CHARGE"
-  | "CHARGE"
-  | "REFUND";
+  "all" | "DEDUCT_QUOTE" | "ADMIN_CHARGE" | "CHARGE" | "REFUND";
 type LedgerPeriod = "all" | "today" | "7d" | "30d" | "90d";
 const fmtDate = (d: string, locale: string = "en") =>
   new Date(d).toLocaleString(locale === "ko" ? "ko-KR" : "en-US", {
@@ -127,11 +129,11 @@ const statusLabel = (s: string, locale: string = "en") => {
 };
 const statusColor = (s: string) =>
   ({
-    OPEN: "bg-green-900/50 text-green-300",
-    MATCHED: "bg-[#173c31]/50 text-[#a6cfba]",
-    EXPIRED: "bg-gray-700/50 text-gray-400",
-    CLOSED: "bg-gray-700/50 text-gray-400",
-  })[s] || "bg-gray-700/50 text-gray-400";
+    OPEN: "bg-green-50 text-green-700",
+    MATCHED: "bg-[#e8f1e7] text-[#176b57]",
+    EXPIRED: "bg-[#eef2e9] text-[#607166]",
+    CLOSED: "bg-[#eef2e9] text-[#607166]",
+  })[s] || "bg-[#eef2e9] text-[#607166]";
 
 function AdminDashboardPageContent() {
   const router = useRouter();
@@ -165,27 +167,6 @@ function AdminDashboardPageContent() {
   const [tab, setTab] = useState<AdminTab>(
     validTabs.includes(initialTab) ? initialTab : "dashboard",
   );
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [userMenuOpen, setUserMenuOpen] = useState(
-    ["pro", "customer", "admin_mgmt"].includes(initialTab),
-  );
-  const [group1Open, setGroup1Open] = useState(
-    ["dashboard", "search_logs"].includes(initialTab) ||
-      initialTab === "dashboard",
-  );
-  const [group3Open, setGroup3Open] = useState(
-    ["ledger", "payout"].includes(initialTab),
-  );
-  const [group4Open, setGroup4Open] = useState(
-    ["quotes", "reviews"].includes(initialTab),
-  );
-  const [group5Open, setGroup5Open] = useState(
-    ["inquiries", "abuse", "reports"].includes(initialTab),
-  );
-  const [group6Open, setGroup6Open] = useState(
-    ["categories", "cms", "audit_log", "settings"].includes(initialTab),
-  );
-
   // Dashboard
   const [stats, setStats] = useState({
     customers: 0,
@@ -3180,7 +3161,7 @@ function AdminDashboardPageContent() {
 
   if (!authorized || loading)
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center text-gray-400 text-lg">
+      <div className="min-h-screen bg-[#f4f6ef] flex items-center justify-center text-[#607166] text-lg">
         {adminLocale === "ko" ? "인증 확인 중..." : "Authenticating..."}
       </div>
     );
@@ -3325,343 +3306,133 @@ function AdminDashboardPageContent() {
       );
     });
 
-  // ─── 사이드바 뱃지 헬퍼 ───
-  const UnreadBadge = ({ count }: { count: number }) => {
-    if (count <= 0) return null;
-    return (
-      <span className="ml-auto min-w-[20px] h-5 flex items-center justify-center rounded-full bg-red-500 text-white text-xs font-bold px-1.5 animate-pulse">
-        {count > 99 ? "99+" : count}
-      </span>
-    );
-  };
+  const ko = adminLocale === "ko";
+  const operational = adminRole === "ADMIN" || adminRole === "ADMIN_OPERATION";
+  const navGroups: AdminNavGroup[] = [
+    { label: ko ? "개요" : "OVERVIEW", items: menuGroup1 },
+    { label: ko ? "사용자" : "PEOPLE", items: userSubMenuItems },
+    {
+      label: ko ? "재무" : "FINANCE",
+      items:
+        adminRole === "ADMIN"
+          ? menuGroup3.map((item) => ({
+              ...item,
+              count: item.key === "payout" ? unreadCounts.payout : 0,
+            }))
+          : [],
+    },
+    {
+      label: ko ? "서비스 운영" : "SERVICE OPERATIONS",
+      items: operational ? menuGroup4 : [],
+    },
+    {
+      label: ko ? "지원 및 안전" : "SUPPORT & TRUST",
+      items: operational
+        ? [
+            ...menuGroup5.map((item) => ({
+              ...item,
+              count:
+                item.key === "inquiries"
+                  ? unreadCounts.inquiries
+                  : unreadCounts.abuse,
+            })),
+            {
+              key: "reports",
+              label: ko ? "신고 관리" : "Reports",
+              count: unreadCounts.reports,
+              pending: reports.filter((r) => r.status === "pending").length,
+            },
+          ]
+        : [],
+    },
+    {
+      label: ko ? "워크스페이스" : "WORKSPACE",
+      items: adminRole === "ADMIN" ? menuGroup6 : [],
+    },
+  ];
+  const currentSection = navGroups.find((group) =>
+    group.items.some((item) => item.key === tab),
+  );
+  const currentLabel =
+    currentSection?.items.find((item) => item.key === tab)?.label ||
+    (ko ? "관리자" : "Administration");
 
   return (
-    <div className="flex min-h-screen bg-gray-900 text-white">
-      {/* ─── Sidebar ─── */}
-      <aside
-        className={`${sidebarOpen ? "w-60" : "w-16"} bg-gray-950 border-r border-gray-800 flex flex-col shrink-0 transition-all duration-200`}
-      >
-        <div className="p-4 border-b border-gray-800 flex items-center gap-2">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="text-gray-400 hover:text-white text-lg"
-          >
-            ☰
-          </button>
-          {sidebarOpen && (
-            <>
-              <span className="bg-red-500 text-white text-xs px-1.5 py-0.5 rounded font-bold">
-                ADMIN
-              </span>
-              <span className="text-sm font-black">HiddenPro</span>
-            </>
-          )}
-        </div>
-        <nav className="flex-1 p-2 overflow-y-auto">
-          {/* ── 📊 대시보드 및 통계 (접이식) ── */}
-          <div className="space-y-0.5">
-            <button
-              onClick={() => setGroup1Open(!group1Open)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${["dashboard", "search_logs"].includes(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-            >
-              <span className="text-base">📊</span>
-              {sidebarOpen && (
-                <>
-                  <span className="flex-1 text-left">
-                    {adminLocale === "ko"
-                      ? "대시보드 및 통계"
-                      : "Dashboard & Stats"}
-                  </span>
-                  <span
-                    className={`text-xs transition-transform ${group1Open ? "rotate-180" : ""}`}
-                  >
-                    ▾
-                  </span>
-                </>
-              )}
-            </button>
-            {group1Open && sidebarOpen && (
-              <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                {menuGroup1.map((m) => (
-                  <button
-                    key={m.key}
-                    onClick={() => handleTabClick(m.key)}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                  >
-                    <span className="text-base">{m.icon}</span>
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            )}
+    <div className="hp-admin">
+      <AdminNavigation
+        groups={navGroups}
+        active={tab}
+        locale={adminLocale}
+        role={adminRole || ""}
+        onSelect={(key) => handleTabClick(key as AdminTab)}
+        onLocale={() => {
+          const next = ko ? "en" : "ko";
+          document.cookie = `locale=${next};path=/;max-age=${365 * 24 * 60 * 60}`;
+          setAdminLocale(next);
+        }}
+        onLogout={async () => {
+          await supabase.auth.signOut();
+          window.location.href = "/";
+        }}
+      />
+      <main className="admin-main">
+        <header className="admin-topbar">
+          <div className="admin-breadcrumb">
+            <AdminIcon name="grid_view" />
+            <span>{ko ? "워크스페이스" : "Workspace"}</span>
+            <span aria-hidden="true">/</span>
+            <strong>{currentLabel}</strong>
           </div>
-
-          {/* ── 👥 사용자 관리 (접이식) — ADMIN, ADMIN_OPERATION만 표시 ── */}
-          {(adminRole === "ADMIN" || adminRole === "ADMIN_OPERATION") &&
-            userSubMenuItems.length > 0 && (
-              <div className="space-y-0.5">
-                <button
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${isUserTab(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                >
-                  <span className="text-base">👤</span>
-                  {sidebarOpen && (
-                    <>
-                      <span className="flex-1 text-left">
-                        {adminLocale === "ko" ? "사용자 관리" : "User Mgmt"}
-                      </span>
-                      <span
-                        className={`text-xs transition-transform ${userMenuOpen ? "rotate-180" : ""}`}
-                      >
-                        ▾
-                      </span>
-                    </>
-                  )}
-                </button>
-                {userMenuOpen && sidebarOpen && (
-                  <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                    {userSubMenuItems.map((m) => (
-                      <button
-                        key={m.key}
-                        onClick={() => handleTabClick(m.key)}
-                        className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                      >
-                        <span className="text-base">{m.icon}</span>
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-          {/* ── 💰 재무 및 자산 관리 (접이식) — ADMIN만 표시 ── */}
-          {adminRole === "ADMIN" && (
-            <div className="space-y-0.5">
-              <button
-                onClick={() => setGroup3Open(!group3Open)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${["ledger", "payout"].includes(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-              >
-                <span className="text-base">💰</span>
-                {sidebarOpen && (
-                  <>
-                    <span className="flex-1 text-left">
-                      {adminLocale === "ko"
-                        ? "재무 및 자산 관리"
-                        : "Finance & Assets"}
-                    </span>
-                    <span
-                      className={`text-xs transition-transform ${group3Open ? "rotate-180" : ""}`}
-                    >
-                      ▾
-                    </span>
-                  </>
-                )}
-              </button>
-              {group3Open && sidebarOpen && (
-                <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                  {menuGroup3.map((m) => (
-                    <button
-                      key={m.key}
-                      onClick={() => handleTabClick(m.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                    >
-                      <span className="text-base">{m.icon}</span>
-                      {m.label}
-                      {m.key === "payout" && (
-                        <UnreadBadge count={unreadCounts.payout} />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              )}
+          <Link href="/" className="admin-site-link">
+            {ko ? "사이트 보기" : "View website"}
+            <AdminIcon name="north_east" />
+          </Link>
+        </header>
+        <div className="admin-content">
+          <div className="admin-page-intro">
+            <div>
+              <p className="admin-eyebrow">
+                {currentSection?.label || "HIDDENPRO"}
+              </p>
+              <h1>
+                {userDetail
+                  ? ko
+                    ? "사용자 상세"
+                    : "User details"
+                  : tab === "dashboard"
+                    ? ko
+                      ? "운영 현황을 한눈에."
+                      : "A clearer view of your day."
+                    : currentLabel}
+              </h1>
+              <p className="admin-page-description">
+                {tab === "dashboard"
+                  ? ko
+                    ? "처리할 업무부터 서비스 현황까지, 필요한 정보를 한곳에서 확인하세요."
+                    : "Your people, activity, and priorities. All in one place."
+                  : ko
+                    ? "현황을 확인하고 필요한 관리 작업을 진행하세요."
+                    : "Review activity and manage the details that matter."}
+              </p>
             </div>
-          )}
-
-          {/* ── 📋 서비스 매칭 운영 (접이식) — ADMIN, ADMIN_OPERATION만 표시 ── */}
-          {(adminRole === "ADMIN" || adminRole === "ADMIN_OPERATION") && (
-            <div className="space-y-0.5">
-              <button
-                onClick={() => setGroup4Open(!group4Open)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${["quotes", "reviews"].includes(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-              >
-                <span className="text-base">📋</span>
-                {sidebarOpen && (
-                  <>
-                    <span className="flex-1 text-left">
-                      {adminLocale === "ko"
-                        ? "서비스 매칭 운영"
-                        : "Matching Ops"}
-                    </span>
-                    <span
-                      className={`text-xs transition-transform ${group4Open ? "rotate-180" : ""}`}
-                    >
-                      ▾
-                    </span>
-                  </>
-                )}
-              </button>
-              {group4Open && sidebarOpen && (
-                <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                  {menuGroup4.map((m) => (
-                    <button
-                      key={m.key}
-                      onClick={() => handleTabClick(m.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                    >
-                      <span className="text-base">{m.icon}</span>
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── 🚨 CS 및 리스크 관리 (접이식) — ADMIN, ADMIN_OPERATION만 표시 ── */}
-          {(adminRole === "ADMIN" || adminRole === "ADMIN_OPERATION") && (
-            <div className="space-y-0.5">
-              <button
-                onClick={() => setGroup5Open(!group5Open)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${["inquiries", "abuse", "reports"].includes(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-              >
-                <span className="text-base">🚨</span>
-                {sidebarOpen && (
-                  <>
-                    <span className="flex-1 text-left">
-                      {adminLocale === "ko" ? "CS 및 리스크 관리" : "CS & Risk"}
-                    </span>
-                    <span
-                      className={`text-xs transition-transform ${group5Open ? "rotate-180" : ""}`}
-                    >
-                      ▾
-                    </span>
-                  </>
-                )}
-              </button>
-              {group5Open && sidebarOpen && (
-                <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                  {menuGroup5.map((m) => (
-                    <button
-                      key={m.key}
-                      onClick={() => handleTabClick(m.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                    >
-                      <span className="text-base">{m.icon}</span>
-                      {m.label}
-                      {m.key === "inquiries" && (
-                        <UnreadBadge count={unreadCounts.inquiries} />
-                      )}
-                      {m.key === "abuse" && (
-                        <UnreadBadge count={unreadCounts.abuse} />
-                      )}
-                    </button>
-                  ))}
-                  {/* 신고 관리 — 미처리 건수 배지 유지 */}
-                  <button
-                    onClick={() => handleTabClick("reports")}
-                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === "reports" ? "bg-red-500/20 text-red-400" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                  >
-                    <span>🚨</span>
-                    <span className="flex-1 text-left">
-                      {adminLocale === "ko" ? "신고 관리" : "Reports"}
-                    </span>
-                    {reports.filter((r) => r.status === "pending").length >
-                      0 && (
-                      <span className="ml-auto bg-red-500 text-white text-xs px-1.5 py-0.5 rounded-full">
-                        {reports.filter((r) => r.status === "pending").length}
-                      </span>
-                    )}
-                    <UnreadBadge count={unreadCounts.reports} />
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── ⚙️ 시스템 및 환경 설정 (접이식) — ADMIN만 표시 ── */}
-          {adminRole === "ADMIN" && (
-            <div className="space-y-0.5 pb-2">
-              <button
-                onClick={() => setGroup6Open(!group6Open)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${["categories", "cms", "audit_log", "settings"].includes(tab) ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-              >
-                <span className="text-base">⚙️</span>
-                {sidebarOpen && (
-                  <>
-                    <span className="flex-1 text-left">
-                      {adminLocale === "ko"
-                        ? "시스템 및 환경 설정"
-                        : "System & Settings"}
-                    </span>
-                    <span
-                      className={`text-xs transition-transform ${group6Open ? "rotate-180" : ""}`}
-                    >
-                      ▾
-                    </span>
-                  </>
-                )}
-              </button>
-              {group6Open && sidebarOpen && (
-                <div className="ml-4 border-l border-gray-700 pl-2 space-y-0.5">
-                  {menuGroup6.map((m) => (
-                    <button
-                      key={m.key}
-                      onClick={() => handleTabClick(m.key)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition ${tab === m.key ? "bg-[#176b57]/20 text-[#6aaa8f]" : "text-gray-400 hover:bg-gray-800 hover:text-white"}`}
-                    >
-                      <span className="text-base">{m.icon}</span>
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── 언어 토글 ── */}
-          <button
-            onClick={() => {
-              const next = adminLocale === "ko" ? "en" : "ko";
-              document.cookie = `locale=${next};path=/;max-age=${365 * 24 * 60 * 60}`;
-              setAdminLocale(next);
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-gray-500 hover:text-[#6aaa8f] hover:bg-gray-800 transition ${!sidebarOpen ? "justify-center" : ""}`}
-          >
-            <span>🌐</span>
-            {sidebarOpen && <span>{adminLocale === "ko" ? "EN" : "한"}</span>}
-          </button>
-          {/* ── 로그아웃 ── */}
-          <button
-            onClick={async () => {
-              await supabase.auth.signOut();
-              window.location.href = "/";
-            }}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-gray-500 hover:text-red-400 hover:bg-gray-800 transition mt-1 ${!sidebarOpen ? "justify-center" : ""}`}
-          >
-            <span>🚪</span>
-            {sidebarOpen && (
-              <span>{adminLocale === "ko" ? "로그아웃" : "Logout"}</span>
-            )}
-          </button>
-        </nav>
-      </aside>
-
-      {/* ─── Main ─── */}
-      <main className="flex-1 overflow-auto">
-        <div className="max-w-7xl mx-auto p-6">
+            <span className="admin-section-mark" aria-hidden="true">
+              <AdminIcon
+                name={tab === "dashboard" ? "space_dashboard" : "tune"}
+              />
+            </span>
+          </div>
           {/* ─── User Detail Panel ─── */}
           {userDetail ? (
             <div>
               <button
                 onClick={() => setUserDetail(null)}
-                className="text-sm text-gray-400 hover:text-white mb-4 flex items-center gap-1"
+                className="text-sm text-[#607166] hover:text-[#203b31] mb-4 flex items-center gap-1"
               >
                 {adminLocale === "ko" ? "← 목록으로" : "← Back to list"}
               </button>
-              <div className="bg-gray-800 rounded-2xl border border-gray-700 p-6 mb-6">
+              <div className="bg-white rounded-2xl border border-[#e2e8df] p-6 mb-6">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 bg-gray-700 rounded-full flex items-center justify-center text-2xl overflow-hidden flex-shrink-0">
+                  <div className="w-14 h-14 bg-[#eef2e9] rounded-full flex items-center justify-center text-2xl overflow-hidden flex-shrink-0">
                     {detailData.user?.avatar_url ? (
                       <img
                         src={detailData.user.avatar_url}
@@ -3686,11 +3457,11 @@ function AdminDashboardPageContent() {
                   </div>
                   {userDetail.role === "PRO" && detailData.profile && (
                     <div className="ml-auto text-right">
-                      <p className="text-2xl font-black text-[#6aaa8f]">
+                      <p className="text-2xl font-black text-[#176b57]">
                         {fmtNum(detailData.profile.current_cash || 0)}
                       </p>
                       {(detailData.profile.bonus_cash || 0) > 0 && (
-                        <p className="text-sm font-bold text-green-400">
+                        <p className="text-sm font-bold text-green-700">
                           +🎁{fmtNum(detailData.profile.bonus_cash)}{" "}
                           {adminLocale === "ko" ? "보너스" : "Bonus"}
                         </p>
@@ -3703,7 +3474,7 @@ function AdminDashboardPageContent() {
                 </div>
               </div>
               {/* Sub-tabs */}
-              <div className="flex gap-1 mb-4 bg-gray-800/50 rounded-xl p-1">
+              <div className="flex gap-1 mb-4 bg-white rounded-xl p-1">
                 {(
                   ["info", "ledger", "quotes", "reviews"] as UserDetailTab[]
                 ).map((t) => {
@@ -3713,7 +3484,7 @@ function AdminDashboardPageContent() {
                     <button
                       key={t}
                       onClick={() => !isDisabled && setUserDetailTab(t)}
-                      className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${isDisabled ? "text-gray-600 bg-gray-800/50 cursor-not-allowed opacity-50" : userDetailTab === t ? "bg-gray-700 text-white" : "text-gray-500 hover:text-white"}`}
+                      className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${isDisabled ? "text-gray-600 bg-white cursor-not-allowed opacity-50" : userDetailTab === t ? "bg-[#eef2e9] text-[#203b31]" : "text-gray-500 hover:text-[#203b31]"}`}
                     >
                       {adminLocale === "ko"
                         ? {
@@ -3732,14 +3503,14 @@ function AdminDashboardPageContent() {
                   );
                 })}
               </div>
-              <div className="bg-gray-800 rounded-2xl border border-gray-700 p-6">
+              <div className="bg-white rounded-2xl border border-[#e2e8df] p-6">
                 {userDetailTab === "info" && (
                   <div className="grid grid-cols-2 gap-4 text-sm">
                     <div>
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "이름" : "Name"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.name || "-"}
                       </span>
                     </div>
@@ -3747,7 +3518,7 @@ function AdminDashboardPageContent() {
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "활동명" : "Nickname"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.nickname || "-"}
                       </span>
                     </div>
@@ -3755,7 +3526,7 @@ function AdminDashboardPageContent() {
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "역할" : "Role"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.role || "-"}
                       </span>
                     </div>
@@ -3763,7 +3534,7 @@ function AdminDashboardPageContent() {
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "상태" : "Status"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.status || "-"}
                       </span>
                     </div>
@@ -3771,7 +3542,7 @@ function AdminDashboardPageContent() {
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "전화번호" : "Phone"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.phone || "-"}
                       </span>
                     </div>
@@ -3779,7 +3550,7 @@ function AdminDashboardPageContent() {
                       <span className="text-gray-500 block text-xs mb-1">
                         {adminLocale === "ko" ? "가입일" : "Joined"}
                       </span>
-                      <span className="text-white">
+                      <span className="text-[#203b31]">
                         {detailData.user?.created_at
                           ? fmtDate(detailData.user.created_at)
                           : "-"}
@@ -3793,7 +3564,7 @@ function AdminDashboardPageContent() {
                               ? "인증 상태"
                               : "Verification"}
                           </span>
-                          <span className="text-green-400">
+                          <span className="text-green-700">
                             {adminLocale === "ko"
                               ? "자동 인증됨"
                               : "Auto-verified"}
@@ -3803,7 +3574,7 @@ function AdminDashboardPageContent() {
                           <span className="text-gray-500 block text-xs mb-1">
                             {adminLocale === "ko" ? "서비스" : "Services"}
                           </span>
-                          <span className="text-white">
+                          <span className="text-[#203b31]">
                             {(detailData.profile.services || []).join(", ") ||
                               "-"}
                           </span>
@@ -3812,7 +3583,7 @@ function AdminDashboardPageContent() {
                           <span className="text-gray-500 block text-xs mb-1">
                             {adminLocale === "ko" ? "지역" : "Region"}
                           </span>
-                          <span className="text-white">
+                          <span className="text-[#203b31]">
                             {detailData.profile.region || "-"}
                           </span>
                         </div>
@@ -3820,7 +3591,7 @@ function AdminDashboardPageContent() {
                           <span className="text-gray-500 block text-xs mb-1">
                             Facebook
                           </span>
-                          <span className="text-white">
+                          <span className="text-[#203b31]">
                             {detailData.profile.facebook_url || "-"}
                           </span>
                         </div>
@@ -3831,7 +3602,7 @@ function AdminDashboardPageContent() {
                 {userDetailTab === "ledger" && (
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                      <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                         <th className="p-2 text-left">
                           {adminLocale === "ko" ? "시간" : "Time"}
                         </th>
@@ -3851,24 +3622,24 @@ function AdminDashboardPageContent() {
                     </thead>
                     <tbody>
                       {(detailData.ledger || []).map((tx: any, i: number) => (
-                        <tr key={i} className="border-b border-gray-700/50">
-                          <td className="p-2 text-gray-400 text-xs">
+                        <tr key={i} className="border-b border-[#e2e8df]">
+                          <td className="p-2 text-[#607166] text-xs">
                             {fmtDate(tx.created_at)}
                           </td>
                           <td className="p-2">
                             <span
-                              className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#173c31]/50 text-[#a6cfba]" : "bg-red-900/50 text-red-300"}`}
+                              className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#e8f1e7] text-[#176b57]" : "bg-red-50 text-red-700"}`}
                             >
                               {txLabel(tx.tx_type)}
                             </span>
                           </td>
                           <td
-                            className={`p-2 text-right font-bold ${tx.amount > 0 ? "text-[#6aaa8f]" : "text-red-400"}`}
+                            className={`p-2 text-right font-bold ${tx.amount > 0 ? "text-[#176b57]" : "text-red-700"}`}
                           >
                             {tx.amount > 0 ? "+" : ""}
                             {fmtNum(Number(tx.amount))}
                           </td>
-                          <td className="p-2 text-right text-gray-400 text-xs">
+                          <td className="p-2 text-right text-[#607166] text-xs">
                             {fmtNum(Number(tx.balance_snapshot))}
                           </td>
                           <td className="p-2 text-gray-500 text-xs">
@@ -3895,7 +3666,7 @@ function AdminDashboardPageContent() {
                       ? (detailData.requests || []).map((r: any) => (
                           <div
                             key={r.request_id}
-                            className="p-3 bg-gray-700/30 rounded-xl"
+                            className="p-3 bg-[#eef2e9] rounded-xl"
                           >
                             <div className="flex justify-between items-center">
                               <span className="font-semibold text-sm">
@@ -3908,7 +3679,7 @@ function AdminDashboardPageContent() {
                                 {statusLabel(r.status)}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-400 mt-1">
+                            <p className="text-xs text-[#607166] mt-1">
                               {r.region} · {fmtDate(r.created_at)} ·{" "}
                               {adminLocale === "ko"
                                 ? `견적 ${(r.match_quotes || []).length}건`
@@ -3919,13 +3690,13 @@ function AdminDashboardPageContent() {
                       : (detailData.quotes || []).map((q: any) => (
                           <div
                             key={q.quote_id}
-                            className="p-3 bg-gray-700/30 rounded-xl flex justify-between items-center"
+                            className="p-3 bg-[#eef2e9] rounded-xl flex justify-between items-center"
                           >
                             <div>
                               <p className="font-semibold text-sm">
                                 {fmtNum(q.price || 0)}
                               </p>
-                              <p className="text-xs text-gray-400">
+                              <p className="text-xs text-[#607166]">
                                 {fmtDate(q.created_at)}
                               </p>
                             </div>
@@ -3952,24 +3723,24 @@ function AdminDashboardPageContent() {
                     {(detailData.reviews || []).map((r: any) => (
                       <div
                         key={r.review_id}
-                        className="p-3 bg-gray-700/30 rounded-xl"
+                        className="p-3 bg-[#eef2e9] rounded-xl"
                       >
                         <div className="flex items-center gap-2">
                           <div className="flex">
                             {[1, 2, 3, 4, 5].map((s) => (
                               <span
                                 key={s}
-                                className={`text-sm ${s <= r.rating ? "text-yellow-400" : "text-gray-600"}`}
+                                className={`text-sm ${s <= r.rating ? "text-yellow-700" : "text-gray-600"}`}
                               >
                                 ★
                               </span>
                             ))}
                           </div>
-                          <span className="text-xs text-gray-400">
+                          <span className="text-xs text-[#607166]">
                             {fmtDate(r.created_at)}
                           </span>
                         </div>
-                        <p className="text-sm text-gray-300 mt-1">
+                        <p className="text-sm text-[#607166] mt-1">
                           {r.comment ||
                             (adminLocale === "ko"
                               ? "코멘트 없음"
@@ -3991,15 +3762,14 @@ function AdminDashboardPageContent() {
               {/* ═══ DASHBOARD ═══ */}
               {tab === "dashboard" && (
                 <>
-                  <h1 className="text-2xl font-black mb-6">
-                    {adminLocale === "ko"
-                      ? "📊 대시보드 개요"
-                      : "📊 Dashboard Overview"}
-                  </h1>
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-8">
+                  <h2 className="text-sm font-bold mb-4">
+                    {adminLocale === "ko" ? "주요 운영 지표" : "At a glance"}
+                  </h2>
+                  <div className="admin-metrics">
                     {/* 미답변 1:1 문의 카드 (최우선 배치) */}
-                    <div
-                      className="relative bg-[#1e2433] rounded-2xl p-5 flex flex-col gap-2 border border-gray-700/50 cursor-pointer hover:border-[#21846b]/50 hover:bg-[#252d42] transition-all"
+                    <button
+                      type="button"
+                      className="admin-metric admin-metric-featured"
                       onClick={() => handleTabClick("inquiries")}
                     >
                       {pendingInquiries > 0 && (
@@ -4007,60 +3777,64 @@ function AdminDashboardPageContent() {
                           {pendingInquiries > 99 ? "99+" : pendingInquiries}
                         </span>
                       )}
-                      <span className="text-gray-400 text-sm flex items-center gap-1">
+                      <span className="admin-metric-label">
                         {adminLocale === "ko"
-                          ? "💬 미답변 문의"
-                          : "💬 Unanswered Inquiries"}
+                          ? "미답변 문의"
+                          : "Unanswered Inquiries"}
                       </span>
-                      <span
-                        className={`text-2xl font-black ${pendingInquiries > 0 ? "text-orange-400" : "text-white"}`}
-                      >
+                      <span className="admin-metric-value">
                         {pendingInquiries}
                       </span>
-                    </div>
+                      <span
+                        className="admin-metric-arrow material-symbols-outlined"
+                        aria-hidden="true"
+                      >
+                        north_east
+                      </span>
+                    </button>
 
                     {[
                       {
                         l:
                           adminLocale === "ko"
-                            ? "🚨 신고 대기"
-                            : "🚨 Pending Reports",
+                            ? "신고 대기"
+                            : "Pending Reports",
                         v: stats.pendingReports,
-                        c: "text-red-400",
+                        c: "text-red-700",
                         onClick: () => handleTabClick("reports"),
                       },
                       {
                         l:
                           adminLocale === "ko"
-                            ? "💸 출금 신청 (검토중)"
-                            : "💸 Withdrawal Request (Review)",
+                            ? "출금 신청 (검토중)"
+                            : "Withdrawal Request (Review)",
                         v: stats.payoutPending,
                         c:
                           stats.payoutPending > 0
-                            ? "text-[#6aaa8f]"
-                            : "text-white",
+                            ? "text-[#176b57]"
+                            : "text-[#203b31]",
                         onClick: () => {
                           setPayoutFilter("PENDING");
                           handleTabClick("payout");
                         },
                       },
                       {
-                        l: adminLocale === "ko" ? "👥 고객" : "👥 Customers",
+                        l: adminLocale === "ko" ? "고객" : "Customers",
                         v: stats.customers,
                         onClick: () => handleTabClick("customer"),
                       },
                       {
-                        l: adminLocale === "ko" ? "🔧 고수" : "🔧 Pros",
+                        l: adminLocale === "ko" ? "고수" : "Pros",
                         v: stats.pros,
                         onClick: () => handleTabClick("pro"),
                       },
                       {
                         l:
                           adminLocale === "ko"
-                            ? "🤝 진행 중 매칭"
-                            : "🤝 Active Matches",
+                            ? "진행 중 매칭"
+                            : "Active Matches",
                         v: stats.openReq,
-                        c: "text-green-400",
+                        c: "text-green-700",
                         onClick: () => {
                           setReqFilter("OPEN");
                           handleTabClick("quotes");
@@ -4069,8 +3843,8 @@ function AdminDashboardPageContent() {
                       {
                         l:
                           adminLocale === "ko"
-                            ? "✅ 마감된 매칭"
-                            : "✅ Closed Matches",
+                            ? "마감된 매칭"
+                            : "Closed Matches",
                         v: stats.closedReq,
                         onClick: () => {
                           setReqFilter("all");
@@ -4078,12 +3852,9 @@ function AdminDashboardPageContent() {
                         },
                       },
                       {
-                        l:
-                          adminLocale === "ko"
-                            ? "💎 24h 충전"
-                            : "💎 24h Top-up",
+                        l: adminLocale === "ko" ? "24h 충전" : "24h Top-up",
                         v: stats.charge24h,
-                        c: "text-[#6aaa8f]",
+                        c: "text-[#176b57]",
                         p: "+",
                         onClick: () => {
                           setLedgerCategory("CHARGE");
@@ -4093,12 +3864,9 @@ function AdminDashboardPageContent() {
                         },
                       },
                       {
-                        l:
-                          adminLocale === "ko"
-                            ? "🔥 24h 차감"
-                            : "🔥 24h Deduct",
+                        l: adminLocale === "ko" ? "24h 차감" : "24h Deduct",
                         v: stats.deduct24h,
-                        c: "text-red-400",
+                        c: "text-red-700",
                         p: "-",
                         onClick: () => {
                           setLedgerCategory("DEDUCT_QUOTE");
@@ -4108,52 +3876,57 @@ function AdminDashboardPageContent() {
                         },
                       },
                       {
-                        l: adminLocale === "ko" ? "⚠️ 어뷰징" : "⚠️ Abuse",
+                        l: adminLocale === "ko" ? "어뷰징" : "Abuse",
                         v: stats.abuseCount,
-                        c: "text-orange-400",
+                        c: "text-orange-700",
                         onClick: () => handleTabClick("abuse"),
                       },
                       {
                         l:
                           adminLocale === "ko"
-                            ? "⏸️ 출금 홀드 (7일)"
-                            : "⏸️ Payout Hold (7d)",
+                            ? "출금 홀드 (7일)"
+                            : "Payout Hold (7d)",
                         v: stats.payoutHeld,
                         c:
                           stats.payoutHeld > 0
-                            ? "text-yellow-400"
-                            : "text-white",
+                            ? "text-yellow-700"
+                            : "text-[#203b31]",
                         onClick: () => {
                           setPayoutFilter("HELD");
                           handleTabClick("payout");
                         },
                       },
                     ].map((s, i) => (
-                      <div
+                      <button
+                        type="button"
                         key={i}
                         onClick={s.onClick}
-                        className="bg-gray-800 rounded-xl p-4 border border-gray-700 cursor-pointer hover:border-[#21846b]/50 hover:bg-gray-700/60 transition-all group"
+                        className="admin-metric"
                       >
-                        <p className="text-gray-400 text-xs font-bold uppercase mb-1 group-hover:text-gray-200 transition">
-                          {s.l}
-                        </p>
+                        <p className="admin-metric-label">{s.l}</p>
                         <p
-                          className={`text-2xl font-black ${s.c || "text-white"}`}
+                          className={`admin-metric-value ${s.c || "text-[#203b31]"}`}
                         >
                           {s.p || ""}
                           {fmtNum(s.v)}
                         </p>
-                      </div>
+                        <span
+                          className="admin-metric-arrow material-symbols-outlined"
+                          aria-hidden="true"
+                        >
+                          north_east
+                        </span>
+                      </button>
                     ))}
                   </div>
-                  <div className="bg-gradient-to-r from-[#173c31]/30 to-purple-900/30 rounded-xl border border-[#153f35]/40 p-5">
-                    <p className="text-gray-300 text-sm">
+                  <div className="bg-gradient-to-r from-[#e8f1e7] to-purple-50 rounded-xl border border-[#153f35]/40 p-5">
+                    <p className="text-[#607166] text-sm">
                       {adminLocale === "ko" ? (
                         <>
                           💡 상세 캐시 거래 내역은 좌측 메뉴의{" "}
                           <button
                             onClick={() => handleTabClick("ledger")}
-                            className="text-[#6aaa8f] font-bold hover:underline"
+                            className="text-[#176b57] font-bold hover:underline"
                           >
                             💰 캐시 원장
                           </button>{" "}
@@ -4164,7 +3937,7 @@ function AdminDashboardPageContent() {
                           💡 View detailed cash transactions in the{" "}
                           <button
                             onClick={() => handleTabClick("ledger")}
-                            className="text-[#6aaa8f] font-bold hover:underline"
+                            className="text-[#176b57] font-bold hover:underline"
                           >
                             💰 Cash Ledger
                           </button>{" "}
@@ -4185,50 +3958,50 @@ function AdminDashboardPageContent() {
                   </h1>
                   {/* ── Stats Summary ── */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-                    <div className="bg-gradient-to-br from-purple-900/40 to-purple-800/20 rounded-xl p-4 border border-purple-700/40">
-                      <p className="text-purple-300 text-xs font-bold uppercase mb-1">
+                    <div className="bg-gradient-to-br from-purple-50 to-purple-50 rounded-xl p-4 border border-purple-200">
+                      <p className="text-purple-700 text-xs font-bold uppercase mb-1">
                         {adminLocale === "ko"
                           ? "🏦 총 부채 (전체 고수 잔액)"
                           : "🏦 Total Liability (All Pro Balances)"}
                       </p>
-                      <p className="text-2xl font-black text-purple-400">
+                      <p className="text-2xl font-black text-purple-700">
                         {fmtNum(totalProBalance)}
                       </p>
                     </div>
-                    <div className="bg-gradient-to-br from-[#173c31]/40 to-[#153f35]/20 rounded-xl p-4 border border-[#124c40]/40">
-                      <p className="text-[#a6cfba] text-xs font-bold uppercase mb-1">
+                    <div className="bg-gradient-to-br from-[#e8f1e7] to-[#e8f1e7] rounded-xl p-4 border border-[#124c40]/40">
+                      <p className="text-[#176b57] text-xs font-bold uppercase mb-1">
                         {adminLocale === "ko"
                           ? "📈 유입 합계 (충전)"
                           : "📈 Total In (Top-ups)"}
                       </p>
-                      <p className="text-2xl font-black text-[#6aaa8f]">
+                      <p className="text-2xl font-black text-[#176b57]">
                         +{fmtNum(ledgerStats.totalIn)}
                       </p>
                     </div>
-                    <div className="bg-gradient-to-br from-red-900/40 to-red-800/20 rounded-xl p-4 border border-red-700/40">
-                      <p className="text-red-300 text-xs font-bold uppercase mb-1">
+                    <div className="bg-gradient-to-br from-red-50 to-red-50 rounded-xl p-4 border border-red-200">
+                      <p className="text-red-700 text-xs font-bold uppercase mb-1">
                         {adminLocale === "ko"
                           ? "📉 유출 합계 (차감/환불)"
                           : "📉 Total Out (Deduct/Refund)"}
                       </p>
-                      <p className="text-2xl font-black text-red-400">
+                      <p className="text-2xl font-black text-red-700">
                         -{fmtNum(ledgerStats.totalOut)}
                       </p>
                     </div>
-                    <div className="bg-gradient-to-br from-gray-800 to-gray-700/30 rounded-xl p-4 border border-gray-600/40">
-                      <p className="text-gray-300 text-xs font-bold uppercase mb-1">
+                    <div className="bg-gradient-to-br from-gray-800 to-gray-700/30 rounded-xl p-4 border border-[#e2e8df]">
+                      <p className="text-[#607166] text-xs font-bold uppercase mb-1">
                         {adminLocale === "ko"
                           ? "🔢 조회 건수"
                           : "🔢 Result Count"}
                       </p>
-                      <p className="text-2xl font-black text-white">
+                      <p className="text-2xl font-black text-[#203b31]">
                         {fmtNum(ledgerStats.filtered)}
                         {adminLocale === "ko" ? "건" : ""}
                       </p>
                     </div>
                   </div>
                   {/* ── Category Tabs ── */}
-                  <div className="flex flex-wrap gap-1 mb-4 bg-gray-800/50 rounded-xl p-1">
+                  <div className="flex flex-wrap gap-1 mb-4 bg-white rounded-xl p-1">
                     {(
                       (adminLocale === "ko"
                         ? [
@@ -4253,7 +4026,7 @@ function AdminDashboardPageContent() {
                           setLedgerPage(1);
                           loadLedger(1, k, ledgerPeriod, ledgerSearch);
                         }}
-                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition whitespace-nowrap ${ledgerCategory === k ? "bg-[#176b57] text-white shadow" : "text-gray-400 hover:text-white hover:bg-gray-700"}`}
+                        className={`px-4 py-2 text-sm font-semibold rounded-lg transition whitespace-nowrap ${ledgerCategory === k ? "bg-[#176b57] text-white shadow" : "text-[#607166] hover:text-[#203b31] hover:bg-[#eef2e9]"}`}
                       >
                         {label}
                       </button>
@@ -4283,7 +4056,7 @@ function AdminDashboardPageContent() {
                             ? "고수 이름 / 이메일 / 전화번호 검색..."
                             : "Search pro name / email / phone..."
                         }
-                        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                        className="flex-1 bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                       />
                       <button
                         onClick={() => {
@@ -4309,7 +4082,7 @@ function AdminDashboardPageContent() {
                         setLedgerPage(1);
                         loadLedger(1, ledgerCategory, v, ledgerSearch);
                       }}
-                      className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white"
+                      className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31]"
                     >
                       {adminLocale === "ko" ? (
                         <>
@@ -4371,7 +4144,7 @@ function AdminDashboardPageContent() {
                     </button>
                   </div>
                   {/* ── Table ── */}
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     {ledgerLoading ? (
                       <div className="p-12 text-center text-gray-500">
                         {adminLocale === "ko" ? "불러오는 중..." : "Loading..."}
@@ -4379,7 +4152,7 @@ function AdminDashboardPageContent() {
                     ) : (
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                          <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                             <th className="p-2.5 text-left">
                               {adminLocale === "ko" ? "시간" : "Time"}
                             </th>
@@ -4410,9 +4183,9 @@ function AdminDashboardPageContent() {
                           {ledgerData.map((tx) => (
                             <tr
                               key={tx.transaction_id}
-                              className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                              className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                             >
-                              <td className="p-2.5 text-gray-400 text-xs whitespace-nowrap">
+                              <td className="p-2.5 text-[#607166] text-xs whitespace-nowrap">
                                 {fmtDate(tx.created_at)}
                               </td>
                               <td className="p-2.5 text-sm">
@@ -4444,31 +4217,31 @@ function AdminDashboardPageContent() {
                                         : null,
                                     );
                                   }}
-                                  className="text-[#6aaa8f] hover:text-[#a6cfba] hover:underline font-semibold transition"
+                                  className="text-[#176b57] hover:text-[#176b57] hover:underline font-semibold transition"
                                 >
                                   {tx.proName || tx.pro_id?.slice(0, 8) + "..."}
                                 </button>
                               </td>
-                              <td className="p-2.5 text-gray-400 text-xs">
+                              <td className="p-2.5 text-[#607166] text-xs">
                                 {tx.proEmail || "-"}
                               </td>
-                              <td className="p-2.5 text-gray-400 text-xs">
+                              <td className="p-2.5 text-[#607166] text-xs">
                                 {tx.proPhone || "-"}
                               </td>
                               <td className="p-2.5">
                                 <span
-                                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#173c31]/50 text-[#a6cfba]" : "bg-red-900/50 text-red-300"}`}
+                                  className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#e8f1e7] text-[#176b57]" : "bg-red-50 text-red-700"}`}
                                 >
                                   {txLabel(tx.tx_type)}
                                 </span>
                               </td>
                               <td
-                                className={`p-2.5 text-right font-bold ${tx.amount > 0 ? "text-[#6aaa8f]" : "text-red-400"}`}
+                                className={`p-2.5 text-right font-bold ${tx.amount > 0 ? "text-[#176b57]" : "text-red-700"}`}
                               >
                                 {tx.amount > 0 ? "+" : ""}
                                 {fmtNum(Math.abs(Number(tx.amount)))}
                               </td>
-                              <td className="p-2.5 text-right text-gray-400 text-xs">
+                              <td className="p-2.5 text-right text-[#607166] text-xs">
                                 {fmtNum(Number(tx.balance_snapshot))}
                               </td>
                               <td className="p-2.5 text-gray-500 text-xs max-w-[200px] truncate">
@@ -4530,11 +4303,11 @@ function AdminDashboardPageContent() {
                               ledgerSearch,
                             );
                           }}
-                          className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded-lg font-bold disabled:opacity-30"
+                          className="px-3 py-1.5 bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#203b31] text-sm rounded-lg font-bold disabled:opacity-30"
                         >
                           {adminLocale === "ko" ? "← 이전" : "← Prev"}
                         </button>
-                        <span className="px-3 py-1.5 text-sm text-gray-400">
+                        <span className="px-3 py-1.5 text-sm text-[#607166]">
                           {ledgerPage} /{" "}
                           {Math.ceil(ledgerTotal / LEDGER_PAGE_SIZE)}
                         </span>
@@ -4553,7 +4326,7 @@ function AdminDashboardPageContent() {
                               ledgerSearch,
                             );
                           }}
-                          className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded-lg font-bold disabled:opacity-30"
+                          className="px-3 py-1.5 bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#203b31] text-sm rounded-lg font-bold disabled:opacity-30"
                         >
                           {adminLocale === "ko" ? "다음 →" : "Next →"}
                         </button>
@@ -4567,22 +4340,22 @@ function AdminDashboardPageContent() {
                 <>
                   <div className="flex justify-between items-center mb-6">
                     <div>
-                      <h1 className="text-2xl font-black text-white">
+                      <h1 className="text-2xl font-black text-[#203b31]">
                         {adminLocale === "ko"
                           ? "⚠️ 어뷰징/패널티 관리"
                           : "⚠️ Abuse / Penalty Management"}
                       </h1>
-                      <p className="text-sm text-gray-400 mt-1">
+                      <p className="text-sm text-[#607166] mt-1">
                         {adminLocale === "ko"
                           ? "3-15-0 룰 기반으로 자동 적발된 윈도우 쇼퍼 고객을 관리합니다."
                           : "Manage window-shopper customers auto-flagged by the 3-15-0 rule."}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="flex bg-gray-800 rounded-lg p-0.5">
+                      <div className="flex bg-white rounded-lg p-0.5">
                         <button
                           onClick={() => setAbuseFilter("flagged")}
-                          className={`px-3 py-1.5 text-xs font-bold rounded-md transition ${abuseFilter === "flagged" ? "bg-red-600 text-white" : "text-gray-400 hover:text-white"}`}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-md transition ${abuseFilter === "flagged" ? "bg-red-600 text-white" : "text-[#607166] hover:text-[#203b31]"}`}
                         >
                           {adminLocale === "ko"
                             ? "🚨 적발된 유저"
@@ -4590,7 +4363,7 @@ function AdminDashboardPageContent() {
                         </button>
                         <button
                           onClick={() => setAbuseFilter("all")}
-                          className={`px-3 py-1.5 text-xs font-bold rounded-md transition ${abuseFilter === "all" ? "bg-[#176b57] text-white" : "text-gray-400 hover:text-white"}`}
+                          className={`px-3 py-1.5 text-xs font-bold rounded-md transition ${abuseFilter === "all" ? "bg-[#176b57] text-white" : "text-[#607166] hover:text-[#203b31]"}`}
                         >
                           {adminLocale === "ko"
                             ? "📊 전체 보기"
@@ -4608,23 +4381,23 @@ function AdminDashboardPageContent() {
 
                   {/* 요약 카드 */}
                   <div className="grid grid-cols-3 gap-4 mb-6">
-                    <div className="bg-red-900/20 border border-red-800/30 rounded-xl p-5">
-                      <p className="text-xs text-red-300/70 font-bold uppercase">
+                    <div className="bg-red-50 border border-red-200 rounded-xl p-5">
+                      <p className="text-xs text-red-700 font-bold uppercase">
                         {adminLocale === "ko"
                           ? "총 적발 고객"
                           : "Total Flagged"}
                       </p>
-                      <p className="text-3xl font-black text-red-400 mt-1">
+                      <p className="text-3xl font-black text-red-700 mt-1">
                         {abuseData.filter((a) => a.is_flagged).length}
                       </p>
                     </div>
-                    <div className="bg-orange-900/20 border border-orange-800/30 rounded-xl p-5">
-                      <p className="text-xs text-orange-300/70 font-bold uppercase">
+                    <div className="bg-orange-50 border border-orange-200 rounded-xl p-5">
+                      <p className="text-xs text-orange-700 font-bold uppercase">
                         {adminLocale === "ko"
                           ? "최근 7일 신규 적발"
                           : "New Flags (7d)"}
                       </p>
-                      <p className="text-3xl font-black text-orange-400 mt-1">
+                      <p className="text-3xl font-black text-orange-700 mt-1">
                         {
                           abuseData.filter(
                             (a) =>
@@ -4636,11 +4409,11 @@ function AdminDashboardPageContent() {
                         }
                       </p>
                     </div>
-                    <div className="bg-green-900/20 border border-green-800/30 rounded-xl p-5">
-                      <p className="text-xs text-green-300/70 font-bold uppercase">
+                    <div className="bg-green-50 border border-green-200 rounded-xl p-5">
+                      <p className="text-xs text-green-700 font-bold uppercase">
                         {adminLocale === "ko" ? "해제 완료" : "Unflagged"}
                       </p>
-                      <p className="text-3xl font-black text-green-400 mt-1">
+                      <p className="text-3xl font-black text-green-700 mt-1">
                         {
                           abuseData.filter(
                             (a) => !a.is_flagged && a.total_noshow > 0,
@@ -4651,35 +4424,35 @@ function AdminDashboardPageContent() {
                   </div>
 
                   {/* 3-15-0 룰 설명 */}
-                  <div className="bg-gray-800/50 border border-gray-700/50 rounded-xl p-4 mb-6 text-sm text-gray-400">
+                  <div className="bg-white border border-[#e2e8df] rounded-xl p-4 mb-6 text-sm text-[#607166]">
                     <div className="flex items-center justify-between mb-2">
-                      <p className="font-bold text-white">
+                      <p className="font-bold text-[#203b31]">
                         {adminLocale === "ko"
                           ? "📋 3-15-0 자동 적발 조건 (AND)"
                           : "📋 3-15-0 Auto-Flag Conditions (AND)"}
                       </p>
-                      <p className="text-xs text-orange-300 font-bold">
+                      <p className="text-xs text-orange-700 font-bold">
                         {adminLocale === "ko"
                           ? `전체 조건 달성: ${abuseData.filter((a) => a.is_abuse_target).length}명`
                           : `All conditions met: ${abuseData.filter((a) => a.is_abuse_target).length}`}
                       </p>
                     </div>
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="bg-gray-900/50 p-3 rounded-lg text-center">
-                        <p className="text-2xl font-black text-red-400">3</p>
+                      <div className="bg-[#f4f6ef] p-3 rounded-lg text-center">
+                        <p className="text-2xl font-black text-red-700">3</p>
                         <p className="text-xs text-gray-500 mt-1">
                           {adminLocale === "ko"
                             ? "연속 노쇼 횟수"
                             : "Consecutive No-shows"}
                         </p>
-                        <p className="text-xs text-red-400/70 mt-1">
+                        <p className="text-xs text-red-700 mt-1">
                           {adminLocale === "ko"
                             ? `${abuseData.filter((a) => a.consecutive_noshow >= 3).length}명 달성`
                             : `${abuseData.filter((a) => a.consecutive_noshow >= 3).length} reached`}
                         </p>
                       </div>
-                      <div className="bg-gray-900/50 p-3 rounded-lg text-center">
-                        <p className="text-2xl font-black text-orange-400">
+                      <div className="bg-[#f4f6ef] p-3 rounded-lg text-center">
+                        <p className="text-2xl font-black text-orange-700">
                           15
                         </p>
                         <p className="text-xs text-gray-500 mt-1">
@@ -4687,20 +4460,20 @@ function AdminDashboardPageContent() {
                             ? "누적 열람 견적"
                             : "Cumulative Quotes Read"}
                         </p>
-                        <p className="text-xs text-orange-400/70 mt-1">
+                        <p className="text-xs text-orange-700 mt-1">
                           {adminLocale === "ko"
                             ? `${abuseData.filter((a) => a.total_read_quotes >= 15).length}명 달성`
                             : `${abuseData.filter((a) => a.total_read_quotes >= 15).length} reached`}
                         </p>
                       </div>
-                      <div className="bg-gray-900/50 p-3 rounded-lg text-center">
-                        <p className="text-2xl font-black text-gray-400">0%</p>
+                      <div className="bg-[#f4f6ef] p-3 rounded-lg text-center">
+                        <p className="text-2xl font-black text-[#607166]">0%</p>
                         <p className="text-xs text-gray-500 mt-1">
                           {adminLocale === "ko"
                             ? "누적 매칭률"
                             : "Cumulative Match Rate"}
                         </p>
-                        <p className="text-xs text-gray-400/70 mt-1">
+                        <p className="text-xs text-[#607166] mt-1">
                           {adminLocale === "ko"
                             ? `${abuseData.filter((a) => a.match_rate === 0).length}명 달성`
                             : `${abuseData.filter((a) => a.match_rate === 0).length} reached`}
@@ -4716,10 +4489,10 @@ function AdminDashboardPageContent() {
                         : "Loading data..."}
                     </div>
                   ) : (
-                    <div className="bg-gray-800/40 border border-gray-700/50 rounded-2xl overflow-hidden">
+                    <div className="bg-white border border-[#e2e8df] rounded-2xl overflow-hidden">
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                          <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                             <th className="p-4 text-left">
                               {adminLocale === "ko" ? "고객" : "Customer"}
                             </th>
@@ -4772,10 +4545,10 @@ function AdminDashboardPageContent() {
                               return (
                                 <tr
                                   key={a.user_id}
-                                  className={`border-b border-gray-700/50 hover:bg-gray-700/20 ${!a.is_flagged ? "opacity-50" : ""}`}
+                                  className={`border-b border-[#e2e8df] hover:bg-[#eef2e9] ${!a.is_flagged ? "opacity-50" : ""}`}
                                 >
                                   <td className="p-4">
-                                    <p className="font-bold text-white">
+                                    <p className="font-bold text-[#203b31]">
                                       {a.nickname || a.name || a.userName}
                                     </p>
                                     <p className="text-xs text-gray-500">
@@ -4783,19 +4556,19 @@ function AdminDashboardPageContent() {
                                     </p>
                                   </td>
                                   <td
-                                    className={`p-4 text-center font-bold ${a.consecutive_noshow >= 3 ? "text-red-400" : "text-gray-400"}`}
+                                    className={`p-4 text-center font-bold ${a.consecutive_noshow >= 3 ? "text-red-700" : "text-[#607166]"}`}
                                   >
                                     {a.consecutive_noshow}
                                     {adminLocale === "ko" ? "회" : "x"}
                                   </td>
                                   <td
-                                    className={`p-4 text-center font-bold ${a.total_read_quotes >= 15 ? "text-orange-400" : "text-gray-400"}`}
+                                    className={`p-4 text-center font-bold ${a.total_read_quotes >= 15 ? "text-orange-700" : "text-[#607166]"}`}
                                   >
                                     {a.total_read_quotes}
                                     {adminLocale === "ko" ? "건" : ""}
                                   </td>
                                   <td
-                                    className={`p-4 text-center font-bold ${matchRateVal === 0 ? "text-red-400" : "text-green-400"}`}
+                                    className={`p-4 text-center font-bold ${matchRateVal === 0 ? "text-red-700" : "text-green-700"}`}
                                   >
                                     {matchRateVal !== null
                                       ? `${matchRateVal}%`
@@ -4803,13 +4576,13 @@ function AdminDashboardPageContent() {
                                   </td>
                                   <td className="p-4 text-center">
                                     {a.is_flagged ? (
-                                      <span className="bg-red-900/50 text-red-300 text-xs font-bold px-2 py-1 rounded-full">
+                                      <span className="bg-red-50 text-red-700 text-xs font-bold px-2 py-1 rounded-full">
                                         {adminLocale === "ko"
                                           ? "적발"
                                           : "Flagged"}
                                       </span>
                                     ) : (
-                                      <span className="bg-green-900/50 text-green-300 text-xs font-bold px-2 py-1 rounded-full">
+                                      <span className="bg-green-50 text-green-700 text-xs font-bold px-2 py-1 rounded-full">
                                         {adminLocale === "ko"
                                           ? "해제"
                                           : "Cleared"}
@@ -4836,7 +4609,7 @@ function AdminDashboardPageContent() {
                                       </span>
                                     )}
                                     {a.total_reports >= 3 && (
-                                      <span className="ml-1 bg-orange-900/50 text-orange-300 text-xs font-bold px-1.5 py-0.5 rounded-full">
+                                      <span className="ml-1 bg-orange-50 text-orange-700 text-xs font-bold px-1.5 py-0.5 rounded-full">
                                         {adminLocale === "ko"
                                           ? `신고${a.total_reports}`
                                           : `Rep.${a.total_reports}`}
@@ -4876,7 +4649,7 @@ function AdminDashboardPageContent() {
                                               currentStatus: a.userStatus,
                                             })
                                           }
-                                          className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-[0_0_8px_rgba(220,38,38,0.4)] hover:shadow-[0_0_14px_rgba(220,38,38,0.6)]"
+                                          className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-[#203b31] text-xs font-bold px-3 py-1.5 rounded-lg transition shadow-[0_0_8px_rgba(220,38,38,0.4)] hover:shadow-[0_0_14px_rgba(220,38,38,0.6)]"
                                         >
                                           {adminLocale === "ko"
                                             ? "정지"
@@ -4920,7 +4693,7 @@ function AdminDashboardPageContent() {
                                             loading: false,
                                           });
                                         }}
-                                        className="bg-gray-600 hover:bg-gray-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition"
+                                        className="bg-[#e1e8dc] hover:bg-gray-500 text-[#203b31] text-xs font-bold px-3 py-1.5 rounded-lg transition"
                                       >
                                         {adminLocale === "ko"
                                           ? "이력"
@@ -4940,16 +4713,16 @@ function AdminDashboardPageContent() {
                   {/* ── [확장] 패널티 해제 확인 모달 ── */}
                   {unflagConfirmModal && (
                     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50">
-                      <div className="bg-gray-900 rounded-xl p-6 w-full max-w-sm border border-gray-700 shadow-2xl">
-                        <h3 className="text-lg font-bold text-white mb-2">
+                      <div className="bg-[#f4f6ef] rounded-xl p-6 w-full max-w-sm border border-[#e2e8df] shadow-2xl">
+                        <h3 className="text-lg font-bold text-[#203b31] mb-2">
                           {adminLocale === "ko"
                             ? "패널티 해제"
                             : "Remove Penalty"}
                         </h3>
-                        <p className="text-sm text-gray-400 mb-1">
+                        <p className="text-sm text-[#607166] mb-1">
                           {adminLocale === "ko" ? (
                             <>
-                              <span className="font-bold text-white">
+                              <span className="font-bold text-[#203b31]">
                                 {unflagConfirmModal.nickname}
                               </span>
                               님의 패널티를 해제하시겠습니까?
@@ -4957,7 +4730,7 @@ function AdminDashboardPageContent() {
                           ) : (
                             <>
                               Remove penalty for{" "}
-                              <span className="font-bold text-white">
+                              <span className="font-bold text-[#203b31]">
                                 {unflagConfirmModal.nickname}
                               </span>
                               ?
@@ -4972,7 +4745,7 @@ function AdminDashboardPageContent() {
                         <div className="flex gap-2 justify-end">
                           <button
                             onClick={() => setUnflagConfirmModal(null)}
-                            className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white transition"
+                            className="px-4 py-2 rounded-lg text-sm text-[#607166] hover:text-[#203b31] transition"
                           >
                             {adminLocale === "ko" ? "취소" : "Cancel"}
                           </button>
@@ -4996,24 +4769,24 @@ function AdminDashboardPageContent() {
                       onClick={() => setAbuseTimeline(null)}
                     >
                       <div
-                        className="bg-gray-900 rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto shadow-2xl border border-gray-700"
+                        className="bg-[#f4f6ef] rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto shadow-2xl border border-[#e2e8df]"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className="sticky top-0 bg-gray-900 border-b border-gray-700 p-5 flex justify-between items-center z-10">
+                        <div className="sticky top-0 bg-[#f4f6ef] border-b border-[#e2e8df] p-5 flex justify-between items-center z-10">
                           <div>
-                            <h2 className="text-lg font-black text-white flex items-center gap-2">
+                            <h2 className="text-lg font-black text-[#203b31] flex items-center gap-2">
                               {adminLocale === "ko"
                                 ? "📋 제재 이력 타임라인"
                                 : "📋 Penalty History Timeline"}
                             </h2>
-                            <p className="text-sm text-gray-400 mt-1">
+                            <p className="text-sm text-[#607166] mt-1">
                               {abuseTimeline.user.userName} (
                               {abuseTimeline.user.userEmail})
                             </p>
                           </div>
                           <button
                             onClick={() => setAbuseTimeline(null)}
-                            className="text-gray-400 hover:text-white text-xl font-bold px-2"
+                            className="text-[#607166] hover:text-[#203b31] text-xl font-bold px-2"
                           >
                             ✕
                           </button>
@@ -5022,39 +4795,39 @@ function AdminDashboardPageContent() {
                         {/* 요약 카드 */}
                         <div className="px-5 pt-4 pb-2">
                           <div className="flex gap-3">
-                            <div className="bg-gradient-to-br from-red-900/50 to-red-800/30 border-2 border-red-500/60 rounded-xl px-4 py-3 flex-1 text-center shadow-[0_0_12px_rgba(239,68,68,0.2)]">
-                              <p className="text-3xl font-black text-red-400 drop-shadow-lg">
+                            <div className="bg-gradient-to-br from-red-50 to-red-50 border-2 border-red-500/60 rounded-xl px-4 py-3 flex-1 text-center shadow-[0_0_12px_rgba(239,68,68,0.2)]">
+                              <p className="text-3xl font-black text-red-700 drop-shadow-lg">
                                 {
                                   abuseTimeline.logs.filter(
                                     (l) => l.action_type === "SUSPEND",
                                   ).length
                                 }
                               </p>
-                              <p className="text-xs text-red-300 font-bold mt-0.5">
+                              <p className="text-xs text-red-700 font-bold mt-0.5">
                                 {adminLocale === "ko"
                                   ? "누적 정지"
                                   : "Total Suspensions"}
                               </p>
                             </div>
-                            <div className="bg-gradient-to-br from-green-900/50 to-green-800/30 border-2 border-green-500/60 rounded-xl px-4 py-3 flex-1 text-center shadow-[0_0_12px_rgba(34,197,94,0.2)]">
-                              <p className="text-3xl font-black text-green-400 drop-shadow-lg">
+                            <div className="bg-gradient-to-br from-green-50 to-green-50 border-2 border-green-500/60 rounded-xl px-4 py-3 flex-1 text-center shadow-[0_0_12px_rgba(34,197,94,0.2)]">
+                              <p className="text-3xl font-black text-green-700 drop-shadow-lg">
                                 {
                                   abuseTimeline.logs.filter(
                                     (l) => l.action_type === "UNSUSPEND",
                                   ).length
                                 }
                               </p>
-                              <p className="text-xs text-green-300 font-bold mt-0.5">
+                              <p className="text-xs text-green-700 font-bold mt-0.5">
                                 {adminLocale === "ko"
                                   ? "해제 횟수"
                                   : "Unsuspensions"}
                               </p>
                             </div>
                             <div className="bg-gradient-to-br from-gray-700/50 to-gray-800/30 border-2 border-gray-500/60 rounded-xl px-4 py-3 flex-1 text-center shadow-[0_0_12px_rgba(156,163,175,0.15)]">
-                              <p className="text-3xl font-black text-white drop-shadow-lg">
+                              <p className="text-3xl font-black text-[#203b31] drop-shadow-lg">
                                 {abuseTimeline.logs.length}
                               </p>
-                              <p className="text-xs text-gray-300 font-bold mt-0.5">
+                              <p className="text-xs text-[#607166] font-bold mt-0.5">
                                 {adminLocale === "ko"
                                   ? "전체 로그"
                                   : "Total Logs"}
@@ -5078,7 +4851,7 @@ function AdminDashboardPageContent() {
                                 : "No penalty history."}
                             </div>
                           ) : (
-                            <div className="relative border-l-2 border-gray-700 ml-3 space-y-4">
+                            <div className="relative border-l-2 border-[#e2e8df] ml-3 space-y-4">
                               {abuseTimeline.logs.map((log: any, i: number) => (
                                 <div
                                   key={log.id || i}
@@ -5095,17 +4868,17 @@ function AdminDashboardPageContent() {
                                             : "bg-[#21846b] border-[#a6cfba]"
                                     }`}
                                   />
-                                  <div className="bg-gray-800 rounded-lg p-3 border border-gray-700/50">
+                                  <div className="bg-white rounded-lg p-3 border border-[#e2e8df]">
                                     <div className="flex items-center gap-2 mb-1">
                                       <span
                                         className={`text-xs font-bold px-2 py-0.5 rounded ${
                                           log.action_type === "SUSPEND"
-                                            ? "bg-red-900/50 text-red-300"
+                                            ? "bg-red-50 text-red-700"
                                             : log.action_type === "UNSUSPEND"
-                                              ? "bg-green-900/50 text-green-300"
+                                              ? "bg-green-50 text-green-700"
                                               : log.action_type === "FLAG"
-                                                ? "bg-orange-900/50 text-orange-300"
-                                                : "bg-[#173c31]/50 text-[#a6cfba]"
+                                                ? "bg-orange-50 text-orange-700"
+                                                : "bg-[#e8f1e7] text-[#176b57]"
                                         }`}
                                       >
                                         {log.action_type === "SUSPEND"
@@ -5133,7 +4906,7 @@ function AdminDashboardPageContent() {
                                       </span>
                                     </div>
                                     {log.reason && (
-                                      <p className="text-sm text-gray-300">
+                                      <p className="text-sm text-[#607166]">
                                         {log.reason}
                                       </p>
                                     )}
@@ -5153,12 +4926,12 @@ function AdminDashboardPageContent() {
                 <div className="space-y-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-xl font-bold text-white">
+                      <h2 className="text-xl font-bold text-[#203b31]">
                         {adminLocale === "ko"
                           ? "🚨 신고 관리"
                           : "🚨 Report Management"}
                       </h2>
-                      <p className="text-gray-400 text-sm mt-1">
+                      <p className="text-[#607166] text-sm mt-1">
                         {adminLocale === "ko"
                           ? "채팅방에서 접수된 신고를 검토하고 제재를 처리합니다."
                           : "Review reports submitted from chat rooms and process sanctions."}
@@ -5166,7 +4939,7 @@ function AdminDashboardPageContent() {
                     </div>
                     <button
                       onClick={fetchReports}
-                      className="text-xs bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg transition"
+                      className="text-xs bg-white/10 hover:bg-white/20 text-[#203b31] px-3 py-1.5 rounded-lg transition"
                     >
                       {adminLocale === "ko" ? "🔄 새로고침" : "🔄 Refresh"}
                     </button>
@@ -5179,7 +4952,7 @@ function AdminDashboardPageContent() {
                         <button
                           key={f}
                           onClick={() => setReportFilter(f)}
-                          className={`text-xs px-3 py-1.5 rounded-lg font-medium transition ${reportFilter === f ? "bg-red-500 text-white" : "bg-white/10 text-gray-400 hover:bg-white/20"}`}
+                          className={`text-xs px-3 py-1.5 rounded-lg font-medium transition ${reportFilter === f ? "bg-red-500 text-white" : "bg-white/10 text-[#607166] hover:bg-white/20"}`}
                         >
                           {adminLocale === "ko"
                             ? f === "all"
@@ -5204,7 +4977,7 @@ function AdminDashboardPageContent() {
                           ? "신고자/피신고자/사유 검색..."
                           : "Search reporter/reported/reason..."
                       }
-                      className="flex-1 min-w-[160px] bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-red-500"
+                      className="flex-1 min-w-[160px] bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-red-500"
                     />
                     <select
                       value={reportSort}
@@ -5213,7 +4986,7 @@ function AdminDashboardPageContent() {
                           e.target.value as "latest" | "most_reported",
                         )
                       }
-                      className="bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-1 focus:ring-red-500"
+                      className="bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 text-sm text-[#203b31] focus:outline-none focus:ring-1 focus:ring-red-500"
                     >
                       {adminLocale === "ko" ? (
                         <>
@@ -5232,13 +5005,13 @@ function AdminDashboardPageContent() {
                   </div>
 
                   {reportsLoading ? (
-                    <div className="text-center py-10 text-gray-400">
+                    <div className="text-center py-10 text-[#607166]">
                       {adminLocale === "ko"
                         ? "신고 목록 로딩 중..."
                         : "Loading reports..."}
                     </div>
                   ) : filteredReports.length === 0 ? (
-                    <div className="text-center py-10 text-gray-400">
+                    <div className="text-center py-10 text-[#607166]">
                       {reports.length === 0
                         ? adminLocale === "ko"
                           ? "접수된 신고가 없습니다."
@@ -5257,7 +5030,7 @@ function AdminDashboardPageContent() {
                           <div className="flex justify-between items-start mb-3">
                             <div className="flex items-center gap-2">
                               <span
-                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${report.status === "pending" ? "bg-red-500 text-white" : "bg-gray-600 text-gray-300"}`}
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${report.status === "pending" ? "bg-red-500 text-white" : "bg-[#e1e8dc] text-[#607166]"}`}
                               >
                                 {adminLocale === "ko"
                                   ? report.status === "pending"
@@ -5277,7 +5050,7 @@ function AdminDashboardPageContent() {
                                   ? setChatPreview(null)
                                   : fetchChatPreview(report.id, report.room_id)
                               }
-                              className="text-xs text-[#6aaa8f] hover:text-[#a6cfba] transition"
+                              className="text-xs text-[#176b57] hover:text-[#176b57] transition"
                             >
                               {adminLocale === "ko"
                                 ? `💬 채팅 내역 ${chatPreview?.reportId === report.id ? "닫기" : "보기"}`
@@ -5290,7 +5063,7 @@ function AdminDashboardPageContent() {
                               <span className="text-gray-500 text-xs">
                                 {adminLocale === "ko" ? "신고자" : "Reporter"}
                               </span>
-                              <p className="text-white font-medium">
+                              <p className="text-[#203b31] font-medium">
                                 {report.reporter?.nickname ||
                                   report.reporter?.name}
                                 <span className="text-gray-500 text-xs ml-1">
@@ -5302,14 +5075,14 @@ function AdminDashboardPageContent() {
                               <span className="text-gray-500 text-xs">
                                 {adminLocale === "ko" ? "피신고자" : "Reported"}
                               </span>
-                              <p className="text-red-400 font-medium flex items-center gap-1 flex-wrap">
+                              <p className="text-red-700 font-medium flex items-center gap-1 flex-wrap">
                                 {report.reported?.nickname ||
                                   report.reported?.name}
                                 <span className="text-gray-500 text-xs">
                                   ({report.reported?.role})
                                 </span>
                                 {report.reported?.status === "SUSPENDED" && (
-                                  <span className="text-xs bg-red-900/50 text-red-400 px-1.5 py-0.5 rounded-full">
+                                  <span className="text-xs bg-red-50 text-red-700 px-1.5 py-0.5 rounded-full">
                                     {adminLocale === "ko"
                                       ? "정지됨"
                                       : "Suspended"}
@@ -5321,7 +5094,7 @@ function AdminDashboardPageContent() {
                                       ? "bg-red-500 text-white"
                                       : report.reportedTotalCount >= 3
                                         ? "bg-orange-500 text-white"
-                                        : "bg-yellow-500/20 text-yellow-400"
+                                        : "bg-yellow-500/20 text-yellow-700"
                                   }`}
                                 >
                                   {adminLocale === "ko"
@@ -5332,7 +5105,7 @@ function AdminDashboardPageContent() {
                             </div>
                           </div>
 
-                          <div className="text-sm text-gray-300 mb-3">
+                          <div className="text-sm text-[#607166] mb-3">
                             <span className="text-gray-500">
                               {adminLocale === "ko"
                                 ? "신고 사유: "
@@ -5351,7 +5124,7 @@ function AdminDashboardPageContent() {
                               {chatPreview?.messages?.map((msg, i) => (
                                 <div
                                   key={i}
-                                  className="text-xs text-gray-400 mb-1"
+                                  className="text-xs text-[#607166] mb-1"
                                 >
                                   <span className="text-gray-600">
                                     {new Date(
@@ -5361,12 +5134,12 @@ function AdminDashboardPageContent() {
                                       minute: "2-digit",
                                     })}
                                   </span>
-                                  <span className="ml-2 font-bold text-[#6aaa8f]">
+                                  <span className="ml-2 font-bold text-[#176b57]">
                                     {(msg.sender as any)?.nickname ||
                                       (msg.sender as any)?.name ||
                                       msg.sender_id?.slice(0, 8)}
                                   </span>
-                                  <span className="ml-2 text-gray-300">
+                                  <span className="ml-2 text-[#607166]">
                                     {msg.content}
                                   </span>
                                 </div>
@@ -5408,15 +5181,15 @@ function AdminDashboardPageContent() {
                   {/* 신고 탭 전용 제재 모달 */}
                   {reportSuspendModal && (
                     <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-                      <div className="bg-gray-900 border border-white/10 rounded-2xl p-6 max-w-md w-full shadow-2xl">
-                        <h3 className="text-lg font-bold text-white mb-1">
+                      <div className="bg-[#f4f6ef] border border-white/10 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+                        <h3 className="text-lg font-bold text-[#203b31] mb-1">
                           {adminLocale === "ko"
                             ? "⚡ 제재 처리"
                             : "⚡ Sanction"}
                         </h3>
-                        <p className="text-sm text-gray-400 mb-4">
+                        <p className="text-sm text-[#607166] mb-4">
                           {adminLocale === "ko" ? "대상: " : "Target: "}
-                          <span className="font-bold text-red-400">
+                          <span className="font-bold text-red-700">
                             {reports.find(
                               (r) =>
                                 r.reported?.user_id ===
@@ -5438,7 +5211,7 @@ function AdminDashboardPageContent() {
                               <button
                                 key={type}
                                 onClick={() => setSuspendType(type)}
-                                className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${suspendType === type ? "bg-red-500 text-white border-red-500" : "bg-white/5 text-gray-400 border-white/10 hover:border-red-400"}`}
+                                className={`flex-1 py-2 rounded-lg text-xs font-bold border transition ${suspendType === type ? "bg-red-500 text-white border-red-500" : "bg-white/5 text-[#607166] border-white/10 hover:border-red-400"}`}
                               >
                                 {adminLocale === "ko"
                                   ? type === "warning"
@@ -5457,7 +5230,7 @@ function AdminDashboardPageContent() {
                         </div>
                         {suspendType === "temporary" && (
                           <div className="mb-4">
-                            <label className="block text-xs font-bold text-gray-400 mb-1">
+                            <label className="block text-xs font-bold text-[#607166] mb-1">
                               {adminLocale === "ko"
                                 ? "정지 기간"
                                 : "Suspension Period"}
@@ -5467,7 +5240,7 @@ function AdminDashboardPageContent() {
                               onChange={(e) =>
                                 setSuspendDays(Number(e.target.value))
                               }
-                              className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-red-500"
+                              className="w-full bg-white/5 border border-white/10 rounded-lg p-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-red-500"
                             >
                               {adminLocale === "ko" ? (
                                 <>
@@ -5495,7 +5268,7 @@ function AdminDashboardPageContent() {
                               ? "제재 사유를 입력하세요 (유저에게 표시됩니다)"
                               : "Enter sanction reason (shown to user)"
                           }
-                          className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm text-white h-24 resize-none focus:outline-none focus:ring-2 focus:ring-red-500 mb-4"
+                          className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm text-[#203b31] h-24 resize-none focus:outline-none focus:ring-2 focus:ring-red-500 mb-4"
                         />
                         <div className="flex gap-2">
                           <button
@@ -5504,7 +5277,7 @@ function AdminDashboardPageContent() {
                               setReportSuspendReason("");
                               setSuspendType("warning");
                             }}
-                            className="flex-1 border border-white/10 text-gray-400 font-bold py-2 rounded-xl text-sm hover:bg-white/5 transition"
+                            className="flex-1 border border-white/10 text-[#607166] font-bold py-2 rounded-xl text-sm hover:bg-white/5 transition"
                           >
                             {adminLocale === "ko" ? "취소" : "Cancel"}
                           </button>
@@ -5534,12 +5307,12 @@ function AdminDashboardPageContent() {
                 <>
                   <div className="flex justify-between items-center mb-6">
                     <div>
-                      <h1 className="text-2xl font-black text-white">
+                      <h1 className="text-2xl font-black text-[#203b31]">
                         {adminLocale === "ko"
                           ? "🏷️ 카테고리/단가표 관리"
                           : "🏷️ Category / Pricing Management"}
                       </h1>
-                      <p className="text-sm text-gray-400 mt-1">
+                      <p className="text-sm text-[#607166] mt-1">
                         {adminLocale === "ko"
                           ? "플랫폼의 서비스 카테고리와 견적 발송 단가를 관리합니다."
                           : "Manage service categories and quote sending prices for the platform."}
@@ -5552,7 +5325,7 @@ function AdminDashboardPageContent() {
                           setCategoryDepth1Filter(e.target.value);
                           setCategoryDepth2Filter("all");
                         }}
-                        className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                        className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                       >
                         <option value="all">
                           {adminLocale === "ko"
@@ -5577,7 +5350,7 @@ function AdminDashboardPageContent() {
                           onChange={(e) =>
                             setCategoryDepth2Filter(e.target.value)
                           }
-                          className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                          className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                         >
                           <option value="all">
                             {adminLocale === "ko"
@@ -5621,30 +5394,30 @@ function AdminDashboardPageContent() {
                   </div>
 
                   {!editingCategory && !isAddingCategory ? (
-                    <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto shadow-sm">
-                      <table className="w-full text-sm text-left text-gray-400">
-                        <thead className="text-xs uppercase bg-gray-900/50 text-gray-500">
+                    <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto shadow-sm">
+                      <table className="w-full text-sm text-left text-[#607166]">
+                        <thead className="text-xs uppercase bg-[#f4f6ef] text-gray-500">
                           <tr>
-                            <th className="px-5 py-4 font-black text-gray-300">
+                            <th className="px-5 py-4 font-black text-[#607166]">
                               Depth 1
                             </th>
-                            <th className="px-5 py-4 font-black text-gray-300">
+                            <th className="px-5 py-4 font-black text-[#607166]">
                               Depth 2
                             </th>
-                            <th className="px-5 py-4 font-black text-gray-300">
+                            <th className="px-5 py-4 font-black text-[#607166]">
                               {adminLocale === "ko"
                                 ? "카테고리명"
                                 : "Category Name"}
                             </th>
-                            <th className="px-5 py-4 font-black text-gray-300 text-right">
+                            <th className="px-5 py-4 font-black text-[#607166] text-right">
                               {adminLocale === "ko"
                                 ? "기본 견적단가 (Cost)"
                                 : "Base Quote Price"}
                             </th>
-                            <th className="px-5 py-4 font-black text-gray-300 text-center">
+                            <th className="px-5 py-4 font-black text-[#607166] text-center">
                               {adminLocale === "ko" ? "활성 상태" : "Active"}
                             </th>
-                            <th className="px-5 py-4 font-black text-gray-300 text-center">
+                            <th className="px-5 py-4 font-black text-[#607166] text-center">
                               {adminLocale === "ko" ? "수정일" : "Updated"}
                             </th>
                             <th className="px-5 py-4 text-right">
@@ -5664,23 +5437,23 @@ function AdminDashboardPageContent() {
                             .map((cat) => (
                               <tr
                                 key={cat.id}
-                                className="border-b border-gray-700 hover:bg-gray-750 transition"
+                                className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition"
                               >
-                                <td className="px-5 py-3 text-sm text-gray-400 font-medium">
+                                <td className="px-5 py-3 text-sm text-[#607166] font-medium">
                                   {cat.depth1 || "-"}
                                 </td>
-                                <td className="px-5 py-3 text-sm text-gray-300 font-medium">
+                                <td className="px-5 py-3 text-sm text-[#607166] font-medium">
                                   {cat.depth2 || "-"}
                                 </td>
-                                <td className="px-5 py-3 font-bold text-white text-base">
+                                <td className="px-5 py-3 font-bold text-[#203b31] text-base">
                                   {cat.name}
                                 </td>
-                                <td className="px-5 py-3 text-right font-mono font-bold text-[#6aaa8f]">
+                                <td className="px-5 py-3 text-right font-mono font-bold text-[#176b57]">
                                   {fmtNum(cat.base_price)}
                                 </td>
                                 <td className="px-5 py-3 text-center">
                                   <span
-                                    className={`px-2 py-1 rounded text-xs font-bold ${cat.is_active ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-500"}`}
+                                    className={`px-2 py-1 rounded text-xs font-bold ${cat.is_active ? "bg-green-50 text-green-700" : "bg-red-50 text-red-500"}`}
                                   >
                                     {adminLocale === "ko"
                                       ? cat.is_active
@@ -5699,13 +5472,13 @@ function AdminDashboardPageContent() {
                                     onClick={() =>
                                       setEditingCategory({ ...cat })
                                     }
-                                    className="text-[#21846b] hover:text-[#a6cfba] font-bold px-3 py-1 bg-[#173c31]/20 rounded transition text-xs mr-2"
+                                    className="text-[#21846b] hover:text-[#176b57] font-bold px-3 py-1 bg-[#e8f1e7] rounded transition text-xs mr-2"
                                   >
                                     {adminLocale === "ko" ? "수정" : "Edit"}
                                   </button>
                                   <button
                                     onClick={() => setDeletingCategory(cat)}
-                                    className="text-red-500 hover:text-red-300 font-bold px-3 py-1 bg-red-900/20 rounded transition text-xs"
+                                    className="text-red-500 hover:text-red-700 font-bold px-3 py-1 bg-red-50 rounded transition text-xs"
                                   >
                                     {adminLocale === "ko" ? "삭제" : "Delete"}
                                   </button>
@@ -5736,10 +5509,10 @@ function AdminDashboardPageContent() {
                   ) : (
                     <form
                       onSubmit={handleSaveCategory}
-                      className="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-md max-w-2xl"
+                      className="bg-white p-6 rounded-xl border border-[#e2e8df] shadow-md max-w-2xl"
                     >
-                      <div className="flex justify-between items-center mb-6 border-b border-gray-700 pb-4">
-                        <h3 className="font-bold text-xl text-white">
+                      <div className="flex justify-between items-center mb-6 border-b border-[#e2e8df] pb-4">
+                        <h3 className="font-bold text-xl text-[#203b31]">
                           {isAddingCategory
                             ? adminLocale === "ko"
                               ? "새 카테고리 추가"
@@ -5754,7 +5527,7 @@ function AdminDashboardPageContent() {
                             setEditingCategory(null);
                             setIsAddingCategory(false);
                           }}
-                          className="text-gray-400 hover:text-white font-bold p-2 bg-gray-700 rounded-full hover:bg-gray-600 transition"
+                          className="text-[#607166] hover:text-[#203b31] font-bold p-2 bg-[#eef2e9] rounded-full hover:bg-[#e1e8dc] transition"
                         >
                           ✕
                         </button>
@@ -5763,7 +5536,7 @@ function AdminDashboardPageContent() {
                         <div>
                           <div className="flex gap-4 mb-4">
                             <div className="flex-1">
-                              <label className="block text-sm font-bold text-gray-300 mb-2">
+                              <label className="block text-sm font-bold text-[#607166] mb-2">
                                 {adminLocale === "ko"
                                   ? "대분류 (Depth 1)"
                                   : "Category (Depth 1)"}
@@ -5777,7 +5550,7 @@ function AdminDashboardPageContent() {
                                     depth1: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
+                                className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-4 py-3 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
                                 disabled={!isAddingCategory}
                                 placeholder={
                                   adminLocale === "ko"
@@ -5787,7 +5560,7 @@ function AdminDashboardPageContent() {
                               />
                             </div>
                             <div className="flex-1">
-                              <label className="block text-sm font-bold text-gray-300 mb-2">
+                              <label className="block text-sm font-bold text-[#607166] mb-2">
                                 {adminLocale === "ko"
                                   ? "중분류 (Depth 2)"
                                   : "Sub-category (Depth 2)"}
@@ -5801,7 +5574,7 @@ function AdminDashboardPageContent() {
                                     depth2: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
+                                className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-4 py-3 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
                                 disabled={!isAddingCategory}
                                 placeholder={
                                   adminLocale === "ko"
@@ -5811,7 +5584,7 @@ function AdminDashboardPageContent() {
                               />
                             </div>
                           </div>
-                          <label className="block text-sm font-bold text-gray-300 mb-2">
+                          <label className="block text-sm font-bold text-[#607166] mb-2">
                             {adminLocale === "ko"
                               ? "카테고리명 (리프 노드)"
                               : "Category Name (Leaf)"}
@@ -5825,7 +5598,7 @@ function AdminDashboardPageContent() {
                                 name: e.target.value,
                               })
                             }
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-4 py-3 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] font-bold"
                             required
                             disabled={!isAddingCategory}
                             placeholder={
@@ -5835,7 +5608,7 @@ function AdminDashboardPageContent() {
                             }
                           />
                           {!isAddingCategory && (
-                            <p className="text-xs text-orange-400 mt-2 font-bold py-1 px-2 bg-orange-900/20 rounded inline-block">
+                            <p className="text-xs text-orange-700 mt-2 font-bold py-1 px-2 bg-orange-50 rounded inline-block">
                               {adminLocale === "ko"
                                 ? "🔗 기준 카테고리명 및 분류는 시스템 매칭 무결성을 위해 수정 불가합니다."
                                 : "🔗 Category name and classification cannot be edited to preserve system integrity."}
@@ -5843,7 +5616,7 @@ function AdminDashboardPageContent() {
                           )}
                         </div>
                         <div>
-                          <label className="block text-sm font-bold text-gray-300 mb-2">
+                          <label className="block text-sm font-bold text-[#607166] mb-2">
                             {adminLocale === "ko"
                               ? "기본 견적단가 (캐시 차감액)"
                               : "Base Quote Price (Credits Deducted)"}
@@ -5859,18 +5632,18 @@ function AdminDashboardPageContent() {
                                   base_price: parseInt(e.target.value) || 0,
                                 })
                               }
-                              className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] font-mono text-lg font-bold"
+                              className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-4 py-3 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] font-mono text-lg font-bold"
                               required
                             />
                           </div>
-                          <p className="text-xs text-[#6aaa8f] mt-2">
+                          <p className="text-xs text-[#176b57] mt-2">
                             {adminLocale === "ko"
                               ? "이 카테고리에서 고수가 견적서를 낼 때마다 차감할 캐시 비용입니다."
                               : "The credits amount deducted each time a pro sends a quote in this category."}
                           </p>
                         </div>
                         <div>
-                          <label className="flex items-center gap-3 bg-gray-900 p-4 rounded-xl border border-gray-700 cursor-pointer">
+                          <label className="flex items-center gap-3 bg-[#f4f6ef] p-4 rounded-xl border border-[#e2e8df] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={editingCategory.is_active}
@@ -5882,7 +5655,7 @@ function AdminDashboardPageContent() {
                               }
                               className="w-5 h-5 accent-[#176b57] rounded"
                             />
-                            <span className="text-sm font-bold text-gray-200">
+                            <span className="text-sm font-bold text-[#253d32]">
                               {adminLocale === "ko"
                                 ? "서비스 활성화 상태 여부"
                                 : "Service active status"}
@@ -5890,14 +5663,14 @@ function AdminDashboardPageContent() {
                           </label>
                         </div>
                       </div>
-                      <div className="mt-8 pt-6 border-t border-gray-700 flex justify-end gap-3">
+                      <div className="mt-8 pt-6 border-t border-[#e2e8df] flex justify-end gap-3">
                         <button
                           type="button"
                           onClick={() => {
                             setEditingCategory(null);
                             setIsAddingCategory(false);
                           }}
-                          className="px-5 py-2.5 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition"
+                          className="px-5 py-2.5 rounded-lg text-sm font-bold text-[#607166] hover:text-[#203b31] transition"
                         >
                           {adminLocale === "ko" ? "취소" : "Cancel"}
                         </button>
@@ -5919,18 +5692,18 @@ function AdminDashboardPageContent() {
 
                   {deletingCategory && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                      <div className="bg-gray-900 border border-red-900/50 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden shadow-red-900/20">
-                        <div className="bg-red-950/40 p-5 border-b border-red-900/30">
-                          <h2 className="text-red-400 font-bold text-lg mb-1">
+                      <div className="bg-[#f4f6ef] border border-red-200 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden shadow-red-900/20">
+                        <div className="bg-red-950/40 p-5 border-b border-red-200">
+                          <h2 className="text-red-700 font-bold text-lg mb-1">
                             {adminLocale === "ko"
                               ? "카테고리 삭제 확인"
                               : "Confirm Delete Category"}
                           </h2>
-                          <p className="text-xs text-red-300/70 leading-relaxed">
+                          <p className="text-xs text-red-700 leading-relaxed">
                             {adminLocale === "ko" ? (
                               <>
                                 정말 이 카테고리{" "}
-                                <span className="text-red-400 font-bold">
+                                <span className="text-red-700 font-bold">
                                   [{deletingCategory.name}]
                                 </span>
                                 를 삭제하시겠습니까?
@@ -5939,7 +5712,7 @@ function AdminDashboardPageContent() {
                             ) : (
                               <>
                                 Are you sure you want to delete{" "}
-                                <span className="text-red-400 font-bold">
+                                <span className="text-red-700 font-bold">
                                   [{deletingCategory.name}]
                                 </span>
                                 ?<br />
@@ -5951,7 +5724,7 @@ function AdminDashboardPageContent() {
                         <div className="p-5 flex gap-2 justify-end">
                           <button
                             onClick={() => setDeletingCategory(null)}
-                            className="px-5 py-2.5 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition"
+                            className="px-5 py-2.5 rounded-lg text-sm font-bold text-[#607166] hover:text-[#203b31] transition"
                           >
                             {adminLocale === "ko" ? "취소" : "Cancel"}
                           </button>
@@ -5987,12 +5760,12 @@ function AdminDashboardPageContent() {
                           ? "이름 / 활동명 / 이메일 / ID 검색..."
                           : "Search name / nickname / email / ID..."
                       }
-                      className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                      className="flex-1 bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                     />
                     <select
                       value={proFilter}
                       onChange={(e) => setProFilter(e.target.value as any)}
-                      className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white"
+                      className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31]"
                     >
                       <option value="all">
                         {adminLocale === "ko" ? "전체" : "All"}
@@ -6005,10 +5778,10 @@ function AdminDashboardPageContent() {
                       </option>
                     </select>
                   </div>
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">
                             {adminLocale === "ko" ? "이름" : "Name"}
                           </th>
@@ -6036,13 +5809,13 @@ function AdminDashboardPageContent() {
                         {filteredPros.map((p) => (
                           <tr
                             key={p.pro_id}
-                            className={`border-b border-gray-700/50 hover:bg-gray-700/20 cursor-pointer ${p.status === "SUSPENDED" || p.status === "DELETED" ? "opacity-40" : ""}`}
+                            className={`border-b border-[#e2e8df] hover:bg-[#eef2e9] cursor-pointer ${p.status === "SUSPENDED" || p.status === "DELETED" ? "opacity-40" : ""}`}
                           >
                             <td
                               className="p-2.5"
                               onClick={() => loadUserDetail(p.pro_id, "PRO")}
                             >
-                              <div className="font-semibold text-white hover:text-[#6aaa8f] transition">
+                              <div className="font-semibold text-[#203b31] hover:text-[#176b57] transition">
                                 {p.nickname ||
                                   p.name ||
                                   (adminLocale === "ko"
@@ -6051,25 +5824,25 @@ function AdminDashboardPageContent() {
                               </div>
                             </td>
                             <td
-                              className="p-2.5 text-gray-400 text-xs font-mono"
+                              className="p-2.5 text-[#607166] text-xs font-mono"
                               onClick={() => loadUserDetail(p.pro_id, "PRO")}
                             >
                               {p.email || p.pro_id.slice(0, 12) + "..."}
                             </td>
-                            <td className="p-2.5 text-gray-300 text-xs">
+                            <td className="p-2.5 text-[#607166] text-xs">
                               {p.phone || "-"}
                             </td>
                             <td className="p-2.5 text-right">
-                              <span className="font-bold text-[#6aaa8f]">
+                              <span className="font-bold text-[#176b57]">
                                 {fmtNum(p.current_cash)}
                               </span>
                               {(p.bonus_cash || 0) > 0 && (
-                                <span className="text-green-400 text-xs ml-1">
+                                <span className="text-green-700 text-xs ml-1">
                                   (+🎁{fmtNum(p.bonus_cash)})
                                 </span>
                               )}
                             </td>
-                            <td className="p-2.5 text-center text-xs text-gray-400">
+                            <td className="p-2.5 text-center text-xs text-[#607166]">
                               {p.created_at
                                 ? new Date(p.created_at)
                                     .toISOString()
@@ -6078,7 +5851,7 @@ function AdminDashboardPageContent() {
                             </td>
                             <td className="p-2.5 text-center">
                               <span
-                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.status === "DELETED" ? "bg-gray-900/50 text-gray-500 line-through" : p.status === "SUSPENDED" ? "bg-red-900/50 text-red-300" : "bg-green-900/50 text-green-300"}`}
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.status === "DELETED" ? "bg-[#f4f6ef] text-gray-500 line-through" : p.status === "SUSPENDED" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
                               >
                                 {p.status === "DELETED"
                                   ? adminLocale === "ko"
@@ -6108,7 +5881,7 @@ function AdminDashboardPageContent() {
                                         setCashDesc("");
                                       }}
                                       disabled={p.status === "DELETED"}
-                                      className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-gray-700 text-gray-500 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
+                                      className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-[#eef2e9] text-gray-500 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
                                     >
                                       {adminLocale === "ko" ? "충전" : "Top-up"}
                                     </button>
@@ -6122,7 +5895,7 @@ function AdminDashboardPageContent() {
                                         setCashDesc("");
                                       }}
                                       disabled={p.status === "DELETED"}
-                                      className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-gray-700 text-gray-500 cursor-not-allowed" : "bg-orange-600 hover:bg-orange-700 text-white"}`}
+                                      className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-[#eef2e9] text-gray-500 cursor-not-allowed" : "bg-orange-600 hover:bg-orange-700 text-white"}`}
                                     >
                                       {adminLocale === "ko" ? "환불" : "Refund"}
                                     </button>
@@ -6140,7 +5913,7 @@ function AdminDashboardPageContent() {
                                       )
                                     }
                                     disabled={p.status === "DELETED"}
-                                    className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-gray-700 text-gray-500 cursor-not-allowed" : p.status === "SUSPENDED" ? "bg-green-600 text-white" : "bg-red-600 text-white"}`}
+                                    className={`text-xs px-2 py-1 rounded font-bold ${p.status === "DELETED" ? "bg-[#eef2e9] text-gray-500 cursor-not-allowed" : p.status === "SUSPENDED" ? "bg-green-600 text-white" : "bg-red-600 text-white"}`}
                                   >
                                     {p.status === "SUSPENDED"
                                       ? adminLocale === "ko"
@@ -6195,12 +5968,12 @@ function AdminDashboardPageContent() {
                         ? "이름 / 활동명 / 이메일 / 전화번호 검색..."
                         : "Search name / nickname / email / phone..."
                     }
-                    className="w-full sm:w-96 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] mb-4"
+                    className="w-full sm:w-96 bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] mb-4"
                   />
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">
                             {adminLocale === "ko" ? "이름" : "Name"}
                           </th>
@@ -6225,7 +5998,7 @@ function AdminDashboardPageContent() {
                         {filteredCustomers.map((c) => (
                           <tr
                             key={c.user_id}
-                            className={`border-b border-gray-700/50 hover:bg-gray-700/20 cursor-pointer ${c.status === "SUSPENDED" || c.status === "DELETED" ? "opacity-40" : ""}`}
+                            className={`border-b border-[#e2e8df] hover:bg-[#eef2e9] cursor-pointer ${c.status === "SUSPENDED" || c.status === "DELETED" ? "opacity-40" : ""}`}
                           >
                             <td
                               className="p-2.5"
@@ -6233,7 +6006,7 @@ function AdminDashboardPageContent() {
                                 loadUserDetail(c.user_id, "CUSTOMER")
                               }
                             >
-                              <div className="font-semibold text-white hover:text-[#6aaa8f]">
+                              <div className="font-semibold text-[#203b31] hover:text-[#176b57]">
                                 {c.nickname ||
                                   c.name ||
                                   (adminLocale === "ko"
@@ -6244,18 +6017,18 @@ function AdminDashboardPageContent() {
                                 {c.user_id.slice(0, 12)}...
                               </div>
                             </td>
-                            <td className="p-2.5 text-gray-400 text-xs">
+                            <td className="p-2.5 text-[#607166] text-xs">
                               {c.email || "-"}
                             </td>
-                            <td className="p-2.5 text-gray-300 text-sm">
+                            <td className="p-2.5 text-[#607166] text-sm">
                               {c.phone || "-"}
                             </td>
-                            <td className="p-2.5 text-center text-gray-400 text-xs">
+                            <td className="p-2.5 text-center text-[#607166] text-xs">
                               {c.created_at ? fmtDate(c.created_at) : "-"}
                             </td>
                             <td className="p-2.5 text-center">
                               <span
-                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${c.status === "DELETED" ? "bg-gray-900/50 text-gray-500 line-through" : c.status === "SUSPENDED" ? "bg-red-900/50 text-red-300" : "bg-green-900/50 text-green-300"}`}
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${c.status === "DELETED" ? "bg-[#f4f6ef] text-gray-500 line-through" : c.status === "SUSPENDED" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
                               >
                                 {c.status === "DELETED"
                                   ? adminLocale === "ko"
@@ -6329,8 +6102,8 @@ function AdminDashboardPageContent() {
                   </h1>
 
                   {/* ── 신규 관리자 승급 섹션 ── */}
-                  <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 mb-6">
-                    <h2 className="text-sm font-bold text-gray-300 mb-3">
+                  <div className="bg-white border border-[#e2e8df] rounded-xl p-4 mb-6">
+                    <h2 className="text-sm font-bold text-[#607166] mb-3">
                       {adminLocale === "ko"
                         ? "➕ 신규 관리자 승급"
                         : "➕ Promote New Admin"}
@@ -6345,18 +6118,17 @@ function AdminDashboardPageContent() {
                             ? "승급할 계정 이메일 입력"
                             : "Enter email to promote"
                         }
-                        className="bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] w-72"
+                        className="bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] w-72"
                       />
                       <select
                         value={promoteRole}
                         onChange={(e) =>
                           setPromoteRole(
                             e.target.value as
-                              | "ADMIN_OPERATION"
-                              | "ADMIN_VIEWER",
+                              "ADMIN_OPERATION" | "ADMIN_VIEWER",
                           )
                         }
-                        className="bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                        className="bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                       >
                         <option value="ADMIN_OPERATION">
                           {adminLocale === "ko"
@@ -6372,7 +6144,7 @@ function AdminDashboardPageContent() {
                       <button
                         onClick={handlePromoteAdmin}
                         disabled={promoting}
-                        className="bg-[#176b57] hover:bg-[#124c40] disabled:bg-gray-700 disabled:text-gray-500 text-white text-sm font-bold px-4 py-2 rounded-lg transition"
+                        className="bg-[#176b57] hover:bg-[#124c40] disabled:bg-[#eef2e9] disabled:text-gray-500 text-white text-sm font-bold px-4 py-2 rounded-lg transition"
                       >
                         {promoting
                           ? adminLocale === "ko"
@@ -6391,10 +6163,10 @@ function AdminDashboardPageContent() {
                   </div>
 
                   {/* ── 관리자 목록 ── */}
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">
                             {adminLocale === "ko" ? "이름" : "Name"}
                           </th>
@@ -6424,10 +6196,10 @@ function AdminDashboardPageContent() {
                         {admins.map((a) => (
                           <tr
                             key={a.user_id}
-                            className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                            className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                           >
                             <td className="p-2.5">
-                              <div className="font-semibold text-white">
+                              <div className="font-semibold text-[#203b31]">
                                 {a.nickname ||
                                   a.name ||
                                   (adminLocale === "ko"
@@ -6438,50 +6210,50 @@ function AdminDashboardPageContent() {
                                 {a.user_id.slice(0, 12)}...
                               </div>
                             </td>
-                            <td className="p-2.5 text-gray-400 text-xs">
+                            <td className="p-2.5 text-[#607166] text-xs">
                               {a.email || "-"}
                             </td>
                             <td className="p-2.5 text-center">
                               {a.role === "ADMIN" && (
-                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-900/50 text-yellow-300">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700">
                                   {adminLocale === "ko"
                                     ? "👑 최고 관리자"
                                     : "👑 Super Admin"}
                                 </span>
                               )}
                               {a.role === "ADMIN_OPERATION" && (
-                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#173c31]/50 text-[#a6cfba]">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#e8f1e7] text-[#176b57]">
                                   {adminLocale === "ko"
                                     ? "🔧 운영 관리자"
                                     : "🔧 Ops Admin"}
                                 </span>
                               )}
                               {a.role === "ADMIN_VIEWER" && (
-                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-gray-700/50 text-gray-300">
+                                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-[#eef2e9] text-[#607166]">
                                   {adminLocale === "ko"
                                     ? "📊 뷰어"
                                     : "📊 Viewer"}
                                 </span>
                               )}
                             </td>
-                            <td className="p-2.5 text-center text-gray-400 text-xs">
+                            <td className="p-2.5 text-center text-[#607166] text-xs">
                               {a.created_at ? fmtDate(a.created_at) : "-"}
                             </td>
                             <td className="p-2.5 text-center">
                               {isOnline(a.last_sign_in_at) ? (
-                                <span className="flex items-center justify-center gap-1 text-xs font-bold text-green-400">
+                                <span className="flex items-center justify-center gap-1 text-xs font-bold text-green-700">
                                   <span className="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse" />
                                   Online
                                 </span>
                               ) : (
-                                <span className="text-xs text-gray-400">
+                                <span className="text-xs text-[#607166]">
                                   {formatRelativeTime(a.last_sign_in_at)}
                                 </span>
                               )}
                             </td>
                             <td className="p-2.5 text-center">
                               <span
-                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${a.status === "SUSPENDED" ? "bg-red-900/50 text-red-300" : "bg-green-900/50 text-green-300"}`}
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${a.status === "SUSPENDED" ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700"}`}
                               >
                                 {a.status === "SUSPENDED"
                                   ? adminLocale === "ko"
@@ -6512,7 +6284,7 @@ function AdminDashboardPageContent() {
                                     })
                                   }
                                   disabled={revokeLoading === a.user_id}
-                                  className="text-xs px-2 py-1 rounded font-bold bg-red-900/50 text-red-300 hover:bg-red-700 hover:text-white disabled:opacity-50 transition"
+                                  className="text-xs px-2 py-1 rounded font-bold bg-red-50 text-red-700 hover:bg-red-700 hover:text-white disabled:opacity-50 transition"
                                 >
                                   {revokeLoading === a.user_id
                                     ? adminLocale === "ko"
@@ -6554,14 +6326,14 @@ function AdminDashboardPageContent() {
                     <div>
                       <button
                         onClick={() => setSelectedRequest(null)}
-                        className="text-sm text-gray-400 hover:text-white mb-4 flex items-center gap-1"
+                        className="text-sm text-[#607166] hover:text-[#203b31] mb-4 flex items-center gap-1"
                       >
                         {adminLocale === "ko"
                           ? "← 요청 목록"
                           : "← Request List"}
                       </button>
 
-                      <h1 className="text-2xl font-black mb-6 text-yellow-400">
+                      <h1 className="text-2xl font-black mb-6 text-yellow-700">
                         {adminLocale === "ko"
                           ? "🚨 CS 관제탑 (Control Tower)"
                           : "🚨 CS Control Tower"}
@@ -6569,10 +6341,10 @@ function AdminDashboardPageContent() {
 
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                         {/* 기본 요청 정보 */}
-                        <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+                        <div className="bg-white rounded-xl border border-[#e2e8df] p-6">
                           <div className="flex justify-between items-start mb-4">
                             <div>
-                              <h2 className="text-lg font-bold text-white">
+                              <h2 className="text-lg font-bold text-[#203b31]">
                                 {(() => {
                                   const da = selectedRequest.dynamic_answers;
                                   if (
@@ -6591,7 +6363,7 @@ function AdminDashboardPageContent() {
                                   return selectedRequest.service_type;
                                 })()}
                               </h2>
-                              <p className="text-sm text-gray-400">
+                              <p className="text-sm text-[#607166]">
                                 {selectedRequest.region}
                               </p>
                             </div>
@@ -6612,13 +6384,13 @@ function AdminDashboardPageContent() {
                               "object" &&
                             Object.keys(selectedRequest.dynamic_answers)
                               .length > 0 && (
-                              <div className="mt-4 pt-4 border-t border-gray-700">
+                              <div className="mt-4 pt-4 border-t border-[#e2e8df]">
                                 <button
                                   type="button"
                                   onClick={() =>
                                     setCsDetailOpen((prev) => !prev)
                                   }
-                                  className="w-full flex items-center justify-between text-xs font-bold text-gray-400 mb-2 hover:text-gray-200 transition-colors"
+                                  className="w-full flex items-center justify-between text-xs font-bold text-[#607166] mb-2 hover:text-[#253d32] transition-colors"
                                 >
                                   <span>
                                     {adminLocale === "ko"
@@ -6656,12 +6428,12 @@ function AdminDashboardPageContent() {
                                             return (
                                               <div
                                                 key={idx}
-                                                className="bg-gray-700/30 rounded-lg p-2.5"
+                                                className="bg-[#eef2e9] rounded-lg p-2.5"
                                               >
-                                                <p className="text-xs text-[#6aaa8f] font-medium mb-1">
+                                                <p className="text-xs text-[#176b57] font-medium mb-1">
                                                   Q. {item.stepText}
                                                 </p>
-                                                <p className="text-xs text-gray-200">
+                                                <p className="text-xs text-[#253d32]">
                                                   {Array.isArray(
                                                     item.userAnswer,
                                                   )
@@ -7057,10 +6829,10 @@ function AdminDashboardPageContent() {
                                             key={key}
                                             className="flex gap-2 text-xs"
                                           >
-                                            <span className="text-gray-400 shrink-0">
+                                            <span className="text-[#607166] shrink-0">
                                               {labelMap[key] || key}:
                                             </span>
-                                            <span className="text-gray-300 break-all">
+                                            <span className="text-[#607166] break-all">
                                               {Array.isArray(value)
                                                 ? value.join(", ")
                                                 : typeof value === "object"
@@ -7080,7 +6852,7 @@ function AdminDashboardPageContent() {
                           {chatLogs.length > 0 && (
                             <button
                               onClick={() => setIsChatOpen(true)}
-                              className="mt-4 w-full bg-[#176b57]/20 hover:bg-[#176b57]/40 border border-[#21846b]/50 text-[#6aaa8f] font-bold py-2.5 rounded-lg transition text-sm flex items-center justify-center gap-2"
+                              className="mt-4 w-full bg-[#e2efdf] hover:bg-[#e2efdf] border border-[#21846b]/50 text-[#176b57] font-bold py-2.5 rounded-lg transition text-sm flex items-center justify-center gap-2"
                             >
                               {adminLocale === "ko"
                                 ? `💬 양방향 채팅 로그 열람 (${chatLogs.length}개)`
@@ -7090,49 +6862,49 @@ function AdminDashboardPageContent() {
                         </div>
 
                         {/* 당사자 연락처 강제 열람 (CS Only) */}
-                        <div className="bg-gray-800 rounded-xl border border-gray-700 p-6 flex flex-col justify-center">
-                          <h3 className="text-sm font-black text-gray-400 mb-4 border-b border-gray-700 pb-2">
+                        <div className="bg-white rounded-xl border border-[#e2e8df] p-6 flex flex-col justify-center">
+                          <h3 className="text-sm font-black text-[#607166] mb-4 border-b border-[#e2e8df] pb-2">
                             {adminLocale === "ko"
                               ? "당사자 연락처 (마스킹 해제)"
                               : "Party Contacts (Unmasked)"}
                           </h3>
                           <div className="grid grid-cols-2 gap-4">
-                            <div className="bg-gray-900/50 p-3 rounded-lg border border-gray-700/50">
-                              <span className="text-xs font-bold text-green-400 mb-1 block">
+                            <div className="bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
+                              <span className="text-xs font-bold text-green-700 mb-1 block">
                                 Customer
                               </span>
-                              <p className="text-white font-semibold text-sm">
+                              <p className="text-[#203b31] font-semibold text-sm">
                                 {csContactInfo?.customer?.nickname ||
                                   csContactInfo?.customer?.name ||
                                   selectedRequest.customerName}
                               </p>
-                              <p className="text-xs text-gray-400 mt-1">
+                              <p className="text-xs text-[#607166] mt-1">
                                 {csContactInfo?.customer?.email ||
                                   (adminLocale === "ko"
                                     ? "이메일 없음"
                                     : "No email")}
                               </p>
-                              <p className="text-xs text-gray-300 font-mono mt-1">
+                              <p className="text-xs text-[#607166] font-mono mt-1">
                                 {csContactInfo?.customer?.phone ||
                                   (adminLocale === "ko"
                                     ? "연락처 미등록"
                                     : "No phone")}
                               </p>
                             </div>
-                            <div className="bg-gray-900/50 p-3 rounded-lg border border-gray-700/50">
-                              <span className="text-xs font-bold text-[#6aaa8f] mb-1 block">
+                            <div className="bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
+                              <span className="text-xs font-bold text-[#176b57] mb-1 block">
                                 Matched Pro
                               </span>
                               {csContactInfo?.pro ? (
                                 <>
-                                  <p className="text-white font-semibold text-sm">
+                                  <p className="text-[#203b31] font-semibold text-sm">
                                     {csContactInfo.pro.nickname ||
                                       csContactInfo.pro.name}
                                   </p>
-                                  <p className="text-xs text-gray-400 mt-1">
+                                  <p className="text-xs text-[#607166] mt-1">
                                     {csContactInfo.pro.email || "No email"}
                                   </p>
-                                  <p className="text-xs text-gray-300 font-mono mt-1 text-[#a6cfba]">
+                                  <p className="text-xs text-[#607166] font-mono mt-1 text-[#176b57]">
                                     {csContactInfo.pro.phone || "No phone"}
                                   </p>
                                 </>
@@ -7146,7 +6918,7 @@ function AdminDashboardPageContent() {
                         </div>
                       </div>
 
-                      <h3 className="text-sm font-bold text-gray-300 mb-3 border-t border-gray-800 pt-6">
+                      <h3 className="text-sm font-bold text-[#607166] mb-3 border-t border-[#e2e8df] pt-6">
                         📝 Quotes Sent for This Request (
                         {(selectedRequest.match_quotes || []).length})
                       </h3>
@@ -7160,17 +6932,17 @@ function AdminDashboardPageContent() {
                           .map((q: any, i: number) => (
                             <div
                               key={q.quote_id}
-                              className={`bg-gray-800 rounded-xl border p-4 flex items-center gap-4 relative ${q.status === "ACCEPTED" ? "border-[#21846b]/50 bg-[#173c31]/10" : "border-gray-700"}`}
+                              className={`bg-white rounded-xl border p-4 flex items-center gap-4 relative ${q.status === "ACCEPTED" ? "border-[#21846b]/50 bg-[#e8f1e7]" : "border-[#e2e8df]"}`}
                             >
                               <div
-                                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${q.status === "ACCEPTED" ? "bg-[#176b57]/30 text-[#6aaa8f]" : "bg-gray-700 text-gray-400"}`}
+                                className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${q.status === "ACCEPTED" ? "bg-[#e2efdf] text-[#176b57]" : "bg-[#eef2e9] text-[#607166]"}`}
                               >
                                 {i + 1}
                               </div>
                               <div className="flex-1">
                                 <div className="flex justify-between items-center">
                                   <span
-                                    className={`font-bold ${q.status === "ACCEPTED" ? "text-[#6aaa8f]" : "text-white"}`}
+                                    className={`font-bold ${q.status === "ACCEPTED" ? "text-[#176b57]" : "text-[#203b31]"}`}
                                   >
                                     {fmtNum(q.price || 0)}
                                   </span>
@@ -7178,7 +6950,7 @@ function AdminDashboardPageContent() {
                                     {fmtDate(q.created_at)}
                                   </span>
                                 </div>
-                                <p className="text-xs text-gray-400 mt-1">
+                                <p className="text-xs text-[#607166] mt-1">
                                   {q.description || "No description"}
                                 </p>
                                 {q.image_url &&
@@ -7207,7 +6979,7 @@ function AdminDashboardPageContent() {
                                               <img
                                                 src={url}
                                                 alt={`Quote attachment ${idx + 1}`}
-                                                className="w-20 h-20 object-cover rounded-lg border border-gray-600 hover:opacity-80 transition"
+                                                className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                                               />
                                             </a>
                                           ),
@@ -7227,7 +6999,7 @@ function AdminDashboardPageContent() {
                                       onClick={() =>
                                         handleOpenProDetail(q.pro_id)
                                       }
-                                      className="text-xs bg-[#153f35]/50 hover:bg-[#124c40] text-[#a6cfba] px-2 py-0.5 rounded font-bold transition"
+                                      className="text-xs bg-[#e8f1e7] hover:bg-[#124c40] text-[#176b57] px-2 py-0.5 rounded font-bold transition"
                                     >
                                       View Detail
                                     </button>
@@ -7245,13 +7017,13 @@ function AdminDashboardPageContent() {
                                             "Customer",
                                         )
                                       }
-                                      className="text-xs bg-green-800/50 hover:bg-green-700 text-green-300 px-2 py-0.5 rounded font-bold transition"
+                                      className="text-xs bg-green-50 hover:bg-green-700 text-green-700 px-2 py-0.5 rounded font-bold transition"
                                     >
                                       💬 Chat Log
                                     </button>
                                   </div>
                                   <span
-                                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${q.status === "ACCEPTED" ? "bg-[#173c31]/50 text-[#a6cfba]" : "bg-gray-700 text-gray-400"}`}
+                                    className={`text-xs font-bold px-2 py-0.5 rounded-full ${q.status === "ACCEPTED" ? "bg-[#e8f1e7] text-[#176b57]" : "bg-[#eef2e9] text-[#607166]"}`}
                                   >
                                     {q.status}
                                   </span>
@@ -7260,18 +7032,18 @@ function AdminDashboardPageContent() {
                             </div>
                           ))}
                         {(selectedRequest.match_quotes || []).length === 0 && (
-                          <p className="text-center text-gray-500 py-8 bg-gray-800/50 border border-gray-800 rounded-xl border-dashed">
+                          <p className="text-center text-gray-500 py-8 bg-white border border-[#e2e8df] rounded-xl border-dashed">
                             No quotes sent.
                           </p>
                         )}
                       </div>
 
                       {/* Danger Zone */}
-                      <div className="bg-red-950/20 border border-red-900/50 rounded-xl p-6 mb-6">
+                      <div className="bg-red-950/20 border border-red-200 rounded-xl p-6 mb-6">
                         <h3 className="text-red-500 font-black mb-1 flex items-center gap-2">
                           ⚠️ DANGER ZONE (Admin Override)
                         </h3>
-                        <p className="text-xs text-red-400/80 mb-4">
+                        <p className="text-xs text-red-700 mb-4">
                           Actions here permanently affect platform records and
                           are logged in the Audit Trail.
                         </p>
@@ -7282,7 +7054,7 @@ function AdminDashboardPageContent() {
                             disabled={
                               selectedRequest.status === "CANCELED_BY_ADMIN"
                             }
-                            className={`px-4 py-2 rounded-lg text-sm font-bold border transition ${selectedRequest.status === "CANCELED_BY_ADMIN" ? "bg-gray-800 text-gray-500 border-gray-700 cursor-not-allowed" : "bg-red-900/40 text-red-300 border-red-800 hover:bg-red-800 hover:text-white"}`}
+                            className={`px-4 py-2 rounded-lg text-sm font-bold border transition ${selectedRequest.status === "CANCELED_BY_ADMIN" ? "bg-white text-gray-500 border-[#e2e8df] cursor-not-allowed" : "bg-red-50 text-red-700 border-red-200 hover:bg-red-50 hover:text-[#203b31]"}`}
                           >
                             Force Cancel Match/Request
                           </button>
@@ -7296,7 +7068,7 @@ function AdminDashboardPageContent() {
                                 currentStatus: "ACTIVE",
                               })
                             }
-                            className="px-4 py-2 bg-gray-800 text-gray-300 border border-gray-700 hover:bg-gray-700 hover:text-white rounded-lg text-sm font-bold transition"
+                            className="px-4 py-2 bg-white text-[#607166] border border-[#e2e8df] hover:bg-[#eef2e9] hover:text-[#203b31] rounded-lg text-sm font-bold transition"
                           >
                             Suspend Customer Account
                           </button>
@@ -7314,7 +7086,7 @@ function AdminDashboardPageContent() {
                                     currentStatus: "ACTIVE",
                                   })
                                 }
-                                className="px-4 py-2 bg-gray-800 text-yellow-500 border border-yellow-900/50 hover:bg-yellow-900/30 hover:border-yellow-600 rounded-lg text-sm font-bold transition"
+                                className="px-4 py-2 bg-white text-yellow-500 border border-yellow-200 hover:bg-yellow-50 hover:border-yellow-600 rounded-lg text-sm font-bold transition"
                               >
                                 Suspend Matched Pro Account
                               </button>
@@ -7329,7 +7101,7 @@ function AdminDashboardPageContent() {
                       </h1>
 
                       {/* Advanced Filters */}
-                      <div className="bg-gray-800 border border-gray-700 rounded-xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <div className="bg-white border border-[#e2e8df] rounded-xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
                             Search
@@ -7339,7 +7111,7 @@ function AdminDashboardPageContent() {
                             value={reqSearch}
                             onChange={(e) => setReqSearch(e.target.value)}
                             placeholder="Service / Region / Name..."
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#21846b]"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           />
                         </div>
                         <div className="flex flex-col">
@@ -7351,7 +7123,7 @@ function AdminDashboardPageContent() {
                             onChange={(e) =>
                               setReqFilter(e.target.value as any)
                             }
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#21846b]"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           >
                             <option value="all">All Status</option>
                             <option value="OPEN">Pending</option>
@@ -7366,7 +7138,7 @@ function AdminDashboardPageContent() {
                           <select
                             value={reqCategory}
                             onChange={(e) => setReqCategory(e.target.value)}
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#21846b]"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           >
                             <option value="all">All Categories</option>
                             <option value="Cleaning">Cleaning</option>
@@ -7387,7 +7159,7 @@ function AdminDashboardPageContent() {
                             type="date"
                             value={reqStartDate}
                             onChange={(e) => setReqStartDate(e.target.value)}
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#21846b] [color-scheme:dark]"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b] [color-scheme:dark]"
                           />
                         </div>
                         <div className="flex flex-col">
@@ -7398,15 +7170,15 @@ function AdminDashboardPageContent() {
                             type="date"
                             value={reqEndDate}
                             onChange={(e) => setReqEndDate(e.target.value)}
-                            className="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white focus:outline-none focus:border-[#21846b] [color-scheme:dark]"
+                            className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b] [color-scheme:dark]"
                           />
                         </div>
                       </div>
 
-                      <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                      <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase whitespace-nowrap">
+                            <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
                               <th className="p-3 text-left">
                                 Service / Region
                               </th>
@@ -7422,10 +7194,10 @@ function AdminDashboardPageContent() {
                             {filteredRequests.map((r) => (
                               <tr
                                 key={r.request_id}
-                                className="border-b border-gray-700/50 hover:bg-gray-700/30 transition-colors whitespace-nowrap"
+                                className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition-colors whitespace-nowrap"
                               >
                                 <td className="p-3">
-                                  <div className="font-semibold text-white">
+                                  <div className="font-semibold text-[#203b31]">
                                     {(() => {
                                       const da = r.dynamic_answers;
                                       if (
@@ -7448,13 +7220,13 @@ function AdminDashboardPageContent() {
                                     {r.region || "-"}
                                   </div>
                                 </td>
-                                <td className="p-3 text-gray-300 font-medium">
+                                <td className="p-3 text-[#607166] font-medium">
                                   {r.customerName}
                                 </td>
-                                <td className="p-3 text-[#a6cfba] font-medium">
+                                <td className="p-3 text-[#176b57] font-medium">
                                   {r.matchedProName}
                                 </td>
-                                <td className="p-3 text-right font-semibold text-white">
+                                <td className="p-3 text-right font-semibold text-[#203b31]">
                                   {r.status === "MATCHED" && r.matchedPrice > 0
                                     ? `${fmtNum(r.matchedPrice)}`
                                     : "-"}
@@ -7466,13 +7238,13 @@ function AdminDashboardPageContent() {
                                     {statusLabel(r.status)}
                                   </span>
                                 </td>
-                                <td className="p-3 text-center text-gray-400 text-xs">
+                                <td className="p-3 text-center text-[#607166] text-xs">
                                   {fmtDate(r.created_at)}
                                 </td>
                                 <td className="p-3 text-right">
                                   <button
                                     onClick={() => handleSelectRequest(r)}
-                                    className="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 text-white px-3 py-1.5 rounded-lg font-bold transition"
+                                    className="text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] border border-[#e2e8df] text-[#203b31] px-3 py-1.5 rounded-lg font-bold transition"
                                   >
                                     View Detail
                                   </button>
@@ -7507,12 +7279,12 @@ function AdminDashboardPageContent() {
                     value={reviewSearch}
                     onChange={(e) => setReviewSearch(e.target.value)}
                     placeholder="Search by customer / pro / comment..."
-                    className="w-full sm:w-96 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] mb-4"
+                    className="w-full sm:w-96 bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] mb-4"
                   />
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">Customer</th>
                           <th className="p-2.5 text-left">Pro</th>
                           <th className="p-2.5 text-center">Rating</th>
@@ -7525,12 +7297,12 @@ function AdminDashboardPageContent() {
                         {filteredReviews.map((r) => (
                           <tr
                             key={r.review_id}
-                            className={`border-b border-gray-700/50 hover:bg-gray-700/20 ${r.is_hidden ? "opacity-40" : ""}`}
+                            className={`border-b border-[#e2e8df] hover:bg-[#eef2e9] ${r.is_hidden ? "opacity-40" : ""}`}
                           >
-                            <td className="p-2.5 text-white text-sm">
+                            <td className="p-2.5 text-[#203b31] text-sm">
                               {r.customerName}
                             </td>
-                            <td className="p-2.5 text-gray-300 text-sm">
+                            <td className="p-2.5 text-[#607166] text-sm">
                               {r.proName}
                             </td>
                             <td className="p-2.5 text-center">
@@ -7539,18 +7311,18 @@ function AdminDashboardPageContent() {
                                   {[1, 2, 3, 4, 5].map((s) => (
                                     <span
                                       key={s}
-                                      className={`text-xs ${s <= r.rating ? "text-yellow-400" : "text-gray-600"}`}
+                                      className={`text-xs ${s <= r.rating ? "text-yellow-700" : "text-gray-600"}`}
                                     >
                                       ★
                                     </span>
                                   ))}
                                 </div>
-                                <span className="text-white font-bold text-xs ml-1">
+                                <span className="text-[#203b31] font-bold text-xs ml-1">
                                   {Number(r.rating).toFixed(1)}
                                 </span>
                               </div>
                             </td>
-                            <td className="p-2.5 text-gray-400 text-xs max-w-xs truncate">
+                            <td className="p-2.5 text-[#607166] text-xs max-w-xs truncate">
                               {r.comment || "(none)"}
                             </td>
                             <td className="p-2.5 text-center text-gray-500 text-xs">
@@ -7576,10 +7348,10 @@ function AdminDashboardPageContent() {
                                       }
                                       className={`text-xs px-2 py-1 rounded font-bold border transition-colors ${
                                         !isEligible
-                                          ? "border-gray-600 text-gray-500 bg-gray-800 opacity-50 cursor-not-allowed"
+                                          ? "border-[#e2e8df] text-gray-500 bg-white opacity-50 cursor-not-allowed"
                                           : r.is_featured_on_main
                                             ? "bg-[#176b57] text-white border-[#21846b]"
-                                            : "bg-transparent text-[#6aaa8f] hover:bg-[#173c31] border-[#21846b] border-opacity-50"
+                                            : "bg-transparent text-[#176b57] hover:bg-[#173c31] border-[#21846b] border-opacity-50"
                                       }`}
                                       title={
                                         !isEligible
@@ -7635,16 +7407,16 @@ function AdminDashboardPageContent() {
                   <h1 className="text-2xl font-black mb-4">
                     🔍 Search / Traffic Analysis (Zero-Search)
                   </h1>
-                  <p className="text-sm text-gray-400 mb-6">
+                  <p className="text-sm text-[#607166] mb-6">
                     These are keywords that returned 0 results. Valid keywords
                     can be mapped to a specific category so future searches
                     return results.
                   </p>
 
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-3 text-center w-16">Rank</th>
                           <th className="p-3 text-left">Zero-Result Keyword</th>
                           <th className="p-3 text-center w-24">Fail Count</th>
@@ -7677,15 +7449,15 @@ function AdminDashboardPageContent() {
                           searchLogs.map((log, idx) => (
                             <tr
                               key={log.keyword}
-                              className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                              className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                             >
-                              <td className="p-3 text-center text-yellow-400 font-bold">
+                              <td className="p-3 text-center text-yellow-700 font-bold">
                                 {idx + 1}
                               </td>
-                              <td className="p-3 text-white font-medium">
+                              <td className="p-3 text-[#203b31] font-medium">
                                 {log.keyword}
                               </td>
-                              <td className="p-3 text-center text-gray-300 font-mono text-xs">
+                              <td className="p-3 text-center text-[#607166] font-mono text-xs">
                                 {fmtNum(Number(log.fail_count))}
                               </td>
                               <td className="p-3 text-right flex items-center justify-end gap-2">
@@ -7699,7 +7471,7 @@ function AdminDashboardPageContent() {
                                       [log.keyword]: e.target.value,
                                     }))
                                   }
-                                  className="bg-gray-900 border border-gray-600 rounded px-2 py-1 text-xs text-white focus:outline-none focus:border-[#21846b]"
+                                  className="bg-[#f4f6ef] border border-[#e2e8df] rounded px-2 py-1 text-xs text-[#203b31] focus:outline-none focus:border-[#21846b]"
                                 >
                                   <option value="" disabled>
                                     Select category...
@@ -7714,7 +7486,7 @@ function AdminDashboardPageContent() {
                                   onClick={() =>
                                     handleMapSearchTag(log.keyword)
                                   }
-                                  className={`text-xs px-3 py-1.5 rounded font-bold transition-colors ${selectedCategoryMapping[log.keyword] ? "bg-[#176b57] hover:bg-[#124c40] text-white" : "bg-gray-700 text-gray-500 cursor-not-allowed"}`}
+                                  className={`text-xs px-3 py-1.5 rounded font-bold transition-colors ${selectedCategoryMapping[log.keyword] ? "bg-[#176b57] hover:bg-[#124c40] text-white" : "bg-[#eef2e9] text-gray-500 cursor-not-allowed"}`}
                                   disabled={
                                     !selectedCategoryMapping[log.keyword]
                                   }
@@ -7725,7 +7497,7 @@ function AdminDashboardPageContent() {
                                   onClick={() =>
                                     handleIgnoreSearchKeyword(log.keyword)
                                   }
-                                  className="text-xs text-gray-400 hover:text-red-400 px-2 py-1 flex items-center justify-center font-bold transition"
+                                  className="text-xs text-[#607166] hover:text-red-700 px-2 py-1 flex items-center justify-center font-bold transition"
                                   title="Permanently delete (ignore) this keyword without mapping."
                                 >
                                   Ignore/Delete
@@ -7747,7 +7519,7 @@ function AdminDashboardPageContent() {
                   <h1 className="text-2xl font-black mb-6">
                     ⚙️ Billing Controller
                   </h1>
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 p-6 space-y-6">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] p-6 space-y-6">
                     {[
                       {
                         key: "quote_cost",
@@ -7767,12 +7539,14 @@ function AdminDashboardPageContent() {
                     ].map((s, i) => (
                       <div
                         key={s.key}
-                        className={i > 0 ? "border-t border-gray-700 pt-6" : ""}
+                        className={
+                          i > 0 ? "border-t border-[#e2e8df] pt-6" : ""
+                        }
                       >
                         <h3 className="text-base font-bold mb-1">{s.t}</h3>
-                        <p className="text-gray-400 text-sm mb-3">
+                        <p className="text-[#607166] text-sm mb-3">
                           {s.d} (Current:{" "}
-                          <span className="text-white font-bold">
+                          <span className="text-[#203b31] font-bold">
                             {fmtNum(platformSettings[s.key] ?? 0)}
                           </span>
                           )
@@ -7790,7 +7564,7 @@ function AdminDashboardPageContent() {
                                 [s.key]: e.target.value,
                               }))
                             }
-                            className="bg-gray-700 border border-gray-600 rounded-lg px-3 py-2 text-white w-36 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                            className="bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] w-36 focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                           />
                           <button
                             disabled={savingKey === s.key}
@@ -7828,13 +7602,13 @@ function AdminDashboardPageContent() {
                   </div>
 
                   {/* ── [확장] 테스트 데이터 초기화 위험 구역 ── */}
-                  <div className="mt-8 bg-gradient-to-br from-red-900/30 to-red-800/20 rounded-xl border-2 border-red-600/50 p-6">
-                    <h2 className="text-lg font-black text-red-400 mb-2 flex items-center gap-2">
+                  <div className="mt-8 bg-gradient-to-br from-red-50 to-red-50 rounded-xl border-2 border-red-600/50 p-6">
+                    <h2 className="text-lg font-black text-red-700 mb-2 flex items-center gap-2">
                       <span className="text-2xl">⚠️</span> DANGER ZONE — Reset
                       Test Data
                     </h2>
-                    <p className="text-sm text-gray-400 mb-4 leading-relaxed break-keep">
-                      <strong className="text-red-400">
+                    <p className="text-sm text-[#607166] mb-4 leading-relaxed break-keep">
+                      <strong className="text-red-700">
                         Permanently deletes
                       </strong>{" "}
                       all activity records (requests, quotes, chats, reviews,
@@ -7850,7 +7624,7 @@ function AdminDashboardPageContent() {
                         setShowResetModal(true);
                         setResetConfirmText("");
                       }}
-                      className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white font-bold px-6 py-3 rounded-xl transition shadow-[0_0_12px_rgba(220,38,38,0.4)] hover:shadow-[0_0_20px_rgba(220,38,38,0.6)] text-sm"
+                      className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-[#203b31] font-bold px-6 py-3 rounded-xl transition shadow-[0_0_12px_rgba(220,38,38,0.4)] hover:shadow-[0_0_20px_rgba(220,38,38,0.6)] text-sm"
                     >
                       🗑️ Reset Test Data
                     </button>
@@ -7866,15 +7640,15 @@ function AdminDashboardPageContent() {
                       }}
                     >
                       <div className="absolute inset-0 bg-black/70"></div>
-                      <div className="relative bg-gray-900 rounded-2xl border-2 border-red-600/60 shadow-2xl max-w-md w-full mx-4 p-6">
+                      <div className="relative bg-[#f4f6ef] rounded-2xl border-2 border-red-600/60 shadow-2xl max-w-md w-full mx-4 p-6">
                         <div className="text-center mb-5">
                           <span className="text-5xl block mb-3">💣</span>
-                          <h3 className="text-xl font-black text-red-400">
+                          <h3 className="text-xl font-black text-red-700">
                             Final Confirmation
                           </h3>
-                          <p className="text-sm text-gray-400 mt-2 break-keep">
+                          <p className="text-sm text-[#607166] mt-2 break-keep">
                             This action will delete{" "}
-                            <strong className="text-white">
+                            <strong className="text-[#203b31]">
                               all activity data from 10 tables
                             </strong>
                             <br />
@@ -7882,10 +7656,10 @@ function AdminDashboardPageContent() {
                           </p>
                         </div>
 
-                        <div className="bg-gray-800 rounded-xl p-4 mb-4 border border-gray-700">
-                          <p className="text-xs text-gray-400 mb-2 font-bold">
+                        <div className="bg-white rounded-xl p-4 mb-4 border border-[#e2e8df]">
+                          <p className="text-xs text-[#607166] mb-2 font-bold">
                             Type{" "}
-                            <span className="text-red-400">
+                            <span className="text-red-700">
                               &quot;CONFIRM RESET&quot;
                             </span>{" "}
                             exactly in the field below.
@@ -7896,7 +7670,7 @@ function AdminDashboardPageContent() {
                               setResetConfirmText(e.target.value)
                             }
                             placeholder="CONFIRM RESET"
-                            className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 text-white text-center font-bold focus:outline-none focus:ring-2 focus:ring-red-500 placeholder:text-gray-600"
+                            className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-[#203b31] text-center font-bold focus:outline-none focus:ring-2 focus:ring-red-500 placeholder:text-gray-600"
                             disabled={resetting}
                           />
                         </div>
@@ -7905,7 +7679,7 @@ function AdminDashboardPageContent() {
                           <button
                             onClick={() => setShowResetModal(false)}
                             disabled={resetting}
-                            className="flex-1 bg-gray-700 hover:bg-gray-600 text-gray-300 font-bold py-3 rounded-xl transition text-sm"
+                            className="flex-1 bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#607166] font-bold py-3 rounded-xl transition text-sm"
                           >
                             Cancel
                           </button>
@@ -7975,8 +7749,8 @@ function AdminDashboardPageContent() {
                             }}
                             className={`flex-1 font-bold py-3 rounded-xl transition text-sm ${
                               resetConfirmText === "CONFIRM RESET" && !resetting
-                                ? "bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-white shadow-[0_0_12px_rgba(220,38,38,0.4)]"
-                                : "bg-gray-700 text-gray-500 cursor-not-allowed"
+                                ? "bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-[#203b31] shadow-[0_0_12px_rgba(220,38,38,0.4)]"
+                                : "bg-[#eef2e9] text-gray-500 cursor-not-allowed"
                             }`}
                           >
                             {resetting
@@ -8003,7 +7777,7 @@ function AdminDashboardPageContent() {
                     <h2 className="text-xl font-bold mb-4">
                       Main Banner Media
                     </h2>
-                    <p className="text-sm text-gray-400 mb-6">
+                    <p className="text-sm text-[#607166] mb-6">
                       Replace the large banner (image or video) on the right
                       side of the customer funnel.
                     </p>
@@ -8011,7 +7785,7 @@ function AdminDashboardPageContent() {
                     <div className="flex flex-col md:flex-row gap-6 items-start">
                       <div className="w-full md:w-1/2">
                         {cmsBanners[0] ? (
-                          <div className="rounded-xl overflow-hidden border border-gray-700 aspect-video relative">
+                          <div className="rounded-xl overflow-hidden border border-[#e2e8df] aspect-video relative">
                             {cmsBanners[0].media_type === "VIDEO" ? (
                               <video
                                 src={cmsBanners[0].media_url}
@@ -8027,7 +7801,7 @@ function AdminDashboardPageContent() {
                             )}
                           </div>
                         ) : (
-                          <div className="rounded-xl border border-dashed border-gray-600 aspect-video flex items-center justify-center text-gray-500">
+                          <div className="rounded-xl border border-dashed border-[#e2e8df] aspect-video flex items-center justify-center text-gray-500">
                             No banner
                           </div>
                         )}
@@ -8037,7 +7811,7 @@ function AdminDashboardPageContent() {
                           type="file"
                           id="cmsUpload"
                           accept="image/*,video/*"
-                          className="block w-full text-sm text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-[#173c31]/50 file:text-[#a6cfba] hover:file:bg-[#173c31]/80 cursor-pointer"
+                          className="block w-full text-sm text-[#607166] file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-bold file:bg-[#e8f1e7] file:text-[#176b57] hover:file:bg-[#e8f1e7] cursor-pointer"
                         />
                         <button
                           disabled={cmsUploading}
@@ -8105,13 +7879,13 @@ function AdminDashboardPageContent() {
                       </div>
                     </div>
                     {/* 고객 지원 페이지 (CMS V2) 관리 */}
-                    <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+                    <div className="bg-white rounded-xl border border-[#e2e8df] p-6">
                       <div className="flex justify-between items-center mb-6">
                         <div>
                           <h2 className="text-xl font-bold">
                             Support Page Management (CMS V2)
                           </h2>
-                          <p className="text-sm text-gray-400 mt-1">
+                          <p className="text-sm text-[#607166] mt-1">
                             Directly manage 2-depth text documents such as
                             platform introductions and customer guides.
                           </p>
@@ -8120,8 +7894,8 @@ function AdminDashboardPageContent() {
 
                       {!editingSupportPage ? (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-sm text-left text-gray-400">
-                            <thead className="text-xs uppercase bg-gray-900/50 text-gray-500">
+                          <table className="w-full text-sm text-left text-[#607166]">
+                            <thead className="text-xs uppercase bg-[#f4f6ef] text-gray-500">
                               <tr>
                                 <th className="px-4 py-3">
                                   Category (Depth 1)
@@ -8146,20 +7920,20 @@ function AdminDashboardPageContent() {
                                 return (
                                   <tr
                                     key={page.id}
-                                    className="border-b border-gray-700 hover:bg-gray-700/50 transition"
+                                    className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition"
                                   >
-                                    <td className="px-4 py-3 font-bold text-gray-300">
+                                    <td className="px-4 py-3 font-bold text-[#607166]">
                                       {cat ? cat.title : "Uncategorized"}
                                     </td>
-                                    <td className="px-4 py-3 font-mono text-xs text-[#6aaa8f]">
+                                    <td className="px-4 py-3 font-mono text-xs text-[#176b57]">
                                       /support/{cat ? cat.slug : ""}/{page.slug}
                                     </td>
-                                    <td className="px-4 py-3 font-bold text-white">
+                                    <td className="px-4 py-3 font-bold text-[#203b31]">
                                       {page.title}
                                     </td>
                                     <td className="px-4 py-3 text-center">
                                       <span
-                                        className={`px-2 py-1 rounded text-xs font-bold ${page.is_active ? "bg-green-900/50 text-green-400" : "bg-red-900/50 text-red-400"}`}
+                                        className={`px-2 py-1 rounded text-xs font-bold ${page.is_active ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}
                                       >
                                         {page.is_active
                                           ? "Published"
@@ -8171,7 +7945,7 @@ function AdminDashboardPageContent() {
                                         onClick={() =>
                                           setEditingSupportPage({ ...page })
                                         }
-                                        className="bg-[#176b57]/20 text-[#6aaa8f] hover:bg-[#176b57]/40 font-bold py-1 px-4 rounded text-sm transition"
+                                        className="bg-[#e2efdf] text-[#176b57] hover:bg-[#e2efdf] font-bold py-1 px-4 rounded text-sm transition"
                                       >
                                         Edit Content
                                       </button>
@@ -8190,10 +7964,10 @@ function AdminDashboardPageContent() {
                       ) : (
                         <form
                           onSubmit={handleSaveSupportPage}
-                          className="bg-gray-900/50 p-6 rounded-xl border border-gray-700"
+                          className="bg-[#f4f6ef] p-6 rounded-xl border border-[#e2e8df]"
                         >
                           <div className="flex justify-between items-center mb-4">
-                            <h3 className="font-bold text-lg text-white">
+                            <h3 className="font-bold text-lg text-[#203b31]">
                               Edit Document{" "}
                               <span className="text-gray-500 text-sm ml-2">
                                 (/support/
@@ -8209,7 +7983,7 @@ function AdminDashboardPageContent() {
                             <button
                               type="button"
                               onClick={() => setEditingSupportPage(null)}
-                              className="text-gray-400 hover:text-white"
+                              className="text-[#607166] hover:text-[#203b31]"
                             >
                               ✕ Cancel
                             </button>
@@ -8218,7 +7992,7 @@ function AdminDashboardPageContent() {
                           <div className="space-y-4">
                             <div className="flex gap-4">
                               <div className="w-1/3">
-                                <label className="block text-sm font-bold text-gray-300 mb-1">
+                                <label className="block text-sm font-bold text-[#607166] mb-1">
                                   Parent Category
                                 </label>
                                 <select
@@ -8229,7 +8003,7 @@ function AdminDashboardPageContent() {
                                       category_id: Number(e.target.value),
                                     })
                                   }
-                                  className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                  className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 >
                                   {supportCategories.map((c) => (
                                     <option key={c.id} value={c.id}>
@@ -8239,7 +8013,7 @@ function AdminDashboardPageContent() {
                                 </select>
                               </div>
                               <div className="w-2/3">
-                                <label className="block text-sm font-bold text-gray-300 mb-1">
+                                <label className="block text-sm font-bold text-[#607166] mb-1">
                                   Document Slug
                                 </label>
                                 <input
@@ -8251,13 +8025,13 @@ function AdminDashboardPageContent() {
                                       slug: e.target.value,
                                     })
                                   }
-                                  className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                  className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                   required
                                 />
                               </div>
                             </div>
                             <div>
-                              <label className="block text-sm font-bold text-gray-300 mb-1">
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 Page Title
                               </label>
                               <input
@@ -8269,12 +8043,12 @@ function AdminDashboardPageContent() {
                                     title: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 required
                               />
                             </div>
                             <div>
-                              <label className="block text-sm font-bold text-gray-300 mb-1">
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 Content (HTML supported)
                               </label>
                               <textarea
@@ -8285,7 +8059,7 @@ function AdminDashboardPageContent() {
                                     content: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-800 border border-gray-700 rounded p-3 h-64 font-mono text-xs text-[#a6cfba] focus:ring-2 focus:ring-[#21846b] outline-none"
+                                className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 required
                               />
                             </div>
@@ -8300,11 +8074,11 @@ function AdminDashboardPageContent() {
                                     is_active: e.target.checked,
                                   })
                                 }
-                                className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-[#176b57]"
+                                className="w-4 h-4 rounded bg-white border-[#e2e8df] text-[#176b57]"
                               />
                               <label
                                 htmlFor="support-active"
-                                className="text-sm font-bold text-gray-300"
+                                className="text-sm font-bold text-[#607166]"
                               >
                                 Publish
                               </label>
@@ -8313,7 +8087,7 @@ function AdminDashboardPageContent() {
                               <button
                                 type="button"
                                 onClick={() => setEditingSupportPage(null)}
-                                className="px-4 py-2 border border-gray-600 text-gray-400 font-bold rounded hover:bg-gray-800 transition"
+                                className="px-4 py-2 border border-[#e2e8df] text-[#607166] font-bold rounded hover:bg-white transition"
                               >
                                 Cancel
                               </button>
@@ -8331,13 +8105,13 @@ function AdminDashboardPageContent() {
                     {/* ═══ End Settings Tabs ═══ */}
 
                     {/* 법적 고지 관리 (Legal Docs) */}
-                    <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
+                    <div className="bg-white rounded-xl border border-[#e2e8df] p-6">
                       <div className="flex justify-between items-center mb-6">
                         <div>
                           <h2 className="text-xl font-bold">
                             Legal Document Management (Version History)
                           </h2>
-                          <p className="text-sm text-gray-400 mt-1">
+                          <p className="text-sm text-[#607166] mt-1">
                             Manage documents requiring version history such as
                             Terms of Service and Privacy Policy.
                           </p>
@@ -8365,8 +8139,8 @@ function AdminDashboardPageContent() {
 
                       {!editingLegalDoc ? (
                         <div className="overflow-x-auto">
-                          <table className="w-full text-sm text-left text-gray-400">
-                            <thead className="text-xs uppercase bg-gray-900/50 text-gray-500">
+                          <table className="w-full text-sm text-left text-[#607166]">
+                            <thead className="text-xs uppercase bg-[#f4f6ef] text-gray-500">
                               <tr>
                                 <th className="px-4 py-3">
                                   Document Type (Route)
@@ -8390,22 +8164,22 @@ function AdminDashboardPageContent() {
                               {legalDocs.map((doc) => (
                                 <tr
                                   key={doc.id}
-                                  className="border-b border-gray-700 hover:bg-gray-700/50 transition"
+                                  className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition"
                                 >
-                                  <td className="px-4 py-3 font-bold text-white">
+                                  <td className="px-4 py-3 font-bold text-[#203b31]">
                                     {doc.document_type === "TERMS"
                                       ? "Terms of Service "
                                       : doc.document_type === "PRIVACY"
                                         ? "Privacy Policy "
                                         : "Refund Policy "}
-                                    <span className="text-[#6aaa8f] font-mono text-xs font-normal">
+                                    <span className="text-[#176b57] font-mono text-xs font-normal">
                                       (/legal/{doc.document_type.toLowerCase()})
                                     </span>
                                   </td>
-                                  <td className="px-4 py-3 text-center font-mono text-[#a6cfba]">
+                                  <td className="px-4 py-3 text-center font-mono text-[#176b57]">
                                     {doc.version}
                                   </td>
-                                  <td className="px-4 py-3 text-gray-300">
+                                  <td className="px-4 py-3 text-[#607166]">
                                     {doc.title}
                                   </td>
                                   <td className="px-4 py-3 text-center font-mono text-xs">
@@ -8413,7 +8187,7 @@ function AdminDashboardPageContent() {
                                   </td>
                                   <td className="px-4 py-3 text-center">
                                     <span
-                                      className={`px-2 py-1 rounded text-xs font-bold ${doc.is_active ? "bg-purple-900/50 text-purple-400" : "bg-gray-700 text-gray-400"}`}
+                                      className={`px-2 py-1 rounded text-xs font-bold ${doc.is_active ? "bg-purple-50 text-purple-700" : "bg-[#eef2e9] text-[#607166]"}`}
                                     >
                                       {doc.is_active
                                         ? "Active"
@@ -8425,7 +8199,7 @@ function AdminDashboardPageContent() {
                                       onClick={() =>
                                         setEditingLegalDoc({ ...doc })
                                       }
-                                      className="bg-[#176b57]/20 text-[#6aaa8f] hover:bg-[#176b57]/40 font-bold py-1 px-4 rounded text-sm transition"
+                                      className="bg-[#e2efdf] text-[#176b57] hover:bg-[#e2efdf] font-bold py-1 px-4 rounded text-sm transition"
                                     >
                                       Edit
                                     </button>
@@ -8443,10 +8217,10 @@ function AdminDashboardPageContent() {
                       ) : (
                         <form
                           onSubmit={handleSaveLegalDoc}
-                          className="bg-gray-900/50 p-6 rounded-xl border border-gray-700"
+                          className="bg-[#f4f6ef] p-6 rounded-xl border border-[#e2e8df]"
                         >
                           <div className="flex justify-between items-center mb-4">
-                            <h3 className="font-bold text-lg text-white">
+                            <h3 className="font-bold text-lg text-[#203b31]">
                               Legal Document{" "}
                               {editingLegalDoc.id ? "Edit" : "Create"}{" "}
                               <span className="text-gray-500 text-sm ml-2">
@@ -8457,7 +8231,7 @@ function AdminDashboardPageContent() {
                             <button
                               type="button"
                               onClick={() => setEditingLegalDoc(null)}
-                              className="text-gray-400 hover:text-white"
+                              className="text-[#607166] hover:text-[#203b31]"
                             >
                               ✕ Cancel
                             </button>
@@ -8466,7 +8240,7 @@ function AdminDashboardPageContent() {
                           <div className="space-y-4">
                             <div className="flex gap-4">
                               <div className="w-1/3">
-                                <label className="block text-sm font-bold text-gray-300 mb-1">
+                                <label className="block text-sm font-bold text-[#607166] mb-1">
                                   Document Type
                                 </label>
                                 <select
@@ -8477,7 +8251,7 @@ function AdminDashboardPageContent() {
                                       document_type: e.target.value,
                                     })
                                   }
-                                  className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                  className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                   disabled={!!editingLegalDoc.id}
                                 >
                                   <option value="TERMS">
@@ -8492,7 +8266,7 @@ function AdminDashboardPageContent() {
                                 </select>
                               </div>
                               <div className="w-1/3">
-                                <label className="block text-sm font-bold text-gray-300 mb-1">
+                                <label className="block text-sm font-bold text-[#607166] mb-1">
                                   Version
                                 </label>
                                 <input
@@ -8504,13 +8278,13 @@ function AdminDashboardPageContent() {
                                       version: e.target.value,
                                     })
                                   }
-                                  className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                  className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                   placeholder="e.g. v1.0, v2026.1"
                                   required
                                 />
                               </div>
                               <div className="w-1/3">
-                                <label className="block text-sm font-bold text-gray-300 mb-1">
+                                <label className="block text-sm font-bold text-[#607166] mb-1">
                                   Effective Date
                                 </label>
                                 <input
@@ -8522,14 +8296,14 @@ function AdminDashboardPageContent() {
                                       effective_date: e.target.value,
                                     })
                                   }
-                                  className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                  className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                   required
                                 />
                               </div>
                             </div>
 
                             <div>
-                              <label className="block text-sm font-bold text-gray-300 mb-1">
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 Document Title
                               </label>
                               <input
@@ -8541,14 +8315,14 @@ function AdminDashboardPageContent() {
                                     title: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-800 border border-gray-700 rounded p-2 text-white focus:ring-2 focus:ring-[#21846b] outline-none"
+                                className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 placeholder="e.g., HiddenPro Terms of Service"
                                 required
                               />
                             </div>
 
                             <div>
-                              <label className="block text-sm font-bold text-gray-300 mb-1">
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 Content (HTML supported)
                               </label>
                               <textarea
@@ -8559,12 +8333,12 @@ function AdminDashboardPageContent() {
                                     content: e.target.value,
                                   })
                                 }
-                                className="w-full bg-gray-800 border border-gray-700 rounded p-3 h-64 font-mono text-xs text-[#a6cfba] focus:ring-2 focus:ring-[#21846b] outline-none"
+                                className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 required
                               />
                             </div>
 
-                            <div className="flex items-center gap-2 bg-purple-900/30 p-3 rounded border border-purple-900/50">
+                            <div className="flex items-center gap-2 bg-purple-50 p-3 rounded border border-purple-200">
                               <input
                                 type="checkbox"
                                 id="legal-active"
@@ -8575,11 +8349,11 @@ function AdminDashboardPageContent() {
                                     is_active: e.target.checked,
                                   })
                                 }
-                                className="w-4 h-4 rounded bg-gray-800 border-gray-600 text-purple-600"
+                                className="w-4 h-4 rounded bg-white border-[#e2e8df] text-purple-600"
                               />
                               <label
                                 htmlFor="legal-active"
-                                className="text-sm font-bold text-purple-300"
+                                className="text-sm font-bold text-purple-700"
                               >
                                 Publish this document as the current active
                                 version. (Will replace existing versions)
@@ -8590,7 +8364,7 @@ function AdminDashboardPageContent() {
                               <button
                                 type="button"
                                 onClick={() => setEditingLegalDoc(null)}
-                                className="px-4 py-2 border border-gray-600 text-gray-400 font-bold rounded hover:bg-gray-800 transition"
+                                className="px-4 py-2 border border-[#e2e8df] text-[#607166] font-bold rounded hover:bg-white transition"
                               >
                                 Cancel
                               </button>
@@ -8615,8 +8389,8 @@ function AdminDashboardPageContent() {
                     🎧 1:1 Inquiry Management
                   </h1>
                   <div className="flex flex-wrap gap-2 mb-6">
-                    <div className="flex items-center gap-2 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2">
-                      <span className="text-gray-400 text-sm">🔍</span>
+                    <div className="flex items-center gap-2 bg-white border border-[#e2e8df] rounded-lg px-3 py-2">
+                      <span className="text-[#607166] text-sm">🔍</span>
                       <input
                         type="text"
                         value={inquiriesSearch}
@@ -8625,14 +8399,14 @@ function AdminDashboardPageContent() {
                           if (e.key === "Enter") loadInquiries();
                         }}
                         placeholder="Search by nickname or email, then Enter"
-                        className="bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none w-52"
+                        className="bg-transparent text-sm text-[#203b31] placeholder-gray-500 focus:outline-none w-52"
                       />
                       {inquiriesSearch && (
                         <button
                           onClick={() => {
                             setInquiriesSearch("");
                           }}
-                          className="text-gray-500 hover:text-white text-xs"
+                          className="text-gray-500 hover:text-[#203b31] text-xs"
                         >
                           ✕
                         </button>
@@ -8643,7 +8417,7 @@ function AdminDashboardPageContent() {
                       onChange={(e) => {
                         setInquiriesFilter(e.target.value as any);
                       }}
-                      className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
+                      className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
                     >
                       <option value="all">All Status</option>
                       <option value="pending">Pending</option>
@@ -8655,7 +8429,7 @@ function AdminDashboardPageContent() {
                       onChange={(e) => {
                         setInquiriesCategory(e.target.value);
                       }}
-                      className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
+                      className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
                     >
                       <option value="all">All Categories</option>
                       <option value="ACCOUNT">Account & Login</option>
@@ -8666,7 +8440,7 @@ function AdminDashboardPageContent() {
                     </select>
                   </div>
 
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     {inquiriesLoading ? (
                       <div className="p-12 text-center text-gray-500">
                         Loading...
@@ -8674,7 +8448,7 @@ function AdminDashboardPageContent() {
                     ) : (
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                          <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                             <th className="p-3 text-left w-20">Status</th>
                             <th className="p-3 text-left w-28">Type</th>
                             <th className="p-3 text-left flex-1 min-w-[200px]">
@@ -8689,11 +8463,11 @@ function AdminDashboardPageContent() {
                           {inquiries.map((iq) => (
                             <tr
                               key={iq.id}
-                              className="border-b border-gray-700/50 hover:bg-gray-700/20 transition"
+                              className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition"
                             >
                               <td className="p-3">
                                 <span
-                                  className={`text-xs font-bold px-2 py-1 rounded-full ${iq.status === "resolved" ? "bg-green-900/50 text-green-300" : iq.status === "in_progress" ? "bg-[#173c31]/50 text-[#a6cfba]" : "bg-yellow-900/50 text-yellow-300"}`}
+                                  className={`text-xs font-bold px-2 py-1 rounded-full ${iq.status === "resolved" ? "bg-green-50 text-green-700" : iq.status === "in_progress" ? "bg-[#e8f1e7] text-[#176b57]" : "bg-yellow-50 text-yellow-700"}`}
                                 >
                                   {iq.status === "resolved"
                                     ? "Resolved"
@@ -8702,10 +8476,10 @@ function AdminDashboardPageContent() {
                                       : "Pending"}
                                 </span>
                               </td>
-                              <td className="p-3 text-gray-300 text-xs font-mono">
+                              <td className="p-3 text-[#607166] text-xs font-mono">
                                 {iq.category}
                               </td>
-                              <td className="p-3 text-white font-medium line-clamp-1 break-all flex-1">
+                              <td className="p-3 text-[#203b31] font-medium line-clamp-1 break-all flex-1">
                                 {iq.title}
                                 {Array.isArray(iq.image_urls) &&
                                   iq.image_urls.length > 0 && (
@@ -8714,8 +8488,8 @@ function AdminDashboardPageContent() {
                                     </span>
                                   )}
                               </td>
-                              <td className="p-3 text-gray-400 text-xs">
-                                <span className="font-bold text-gray-300">
+                              <td className="p-3 text-[#607166] text-xs">
+                                <span className="font-bold text-[#607166]">
                                   {iq.users?.nickname ||
                                     iq.users?.name ||
                                     "Unknown"}
@@ -8734,7 +8508,7 @@ function AdminDashboardPageContent() {
                                       setSelectedInquiry(iq);
                                       setReplyContent(iq.admin_reply || "");
                                     }}
-                                    className="text-green-300 bg-green-900/30 border border-green-900/60 hover:bg-green-700 hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
+                                    className="text-green-700 bg-green-50 border border-green-200 hover:bg-green-700 hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
                                   >
                                     View Reply
                                   </button>
@@ -8744,7 +8518,7 @@ function AdminDashboardPageContent() {
                                       setSelectedInquiry(iq);
                                       setReplyContent(iq.admin_reply || "");
                                     }}
-                                    className="text-[#a6cfba] bg-[#173c31]/30 border border-[#173c31]/60 hover:bg-[#176b57] hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
+                                    className="text-[#176b57] bg-[#e8f1e7] border border-[#173c31]/60 hover:bg-[#176b57] hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
                                   >
                                     Reply
                                   </button>
@@ -8768,7 +8542,7 @@ function AdminDashboardPageContent() {
                     )}
                   </div>
                   {inquiriesTotalCount > INQUIRIES_PAGE_SIZE && (
-                    <div className="flex items-center justify-between px-4 py-3 border-t border-gray-700">
+                    <div className="flex items-center justify-between px-4 py-3 border-t border-[#e2e8df]">
                       <span className="text-xs text-gray-500">
                         Total {inquiriesTotalCount} · Page {inquiriesPage} /{" "}
                         {Math.ceil(inquiriesTotalCount / INQUIRIES_PAGE_SIZE)}
@@ -8777,7 +8551,7 @@ function AdminDashboardPageContent() {
                         <button
                           onClick={() => loadInquiries(inquiriesPage - 1)}
                           disabled={inquiriesPage <= 1 || inquiriesLoading}
-                          className="px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-30 text-white rounded transition"
+                          className="px-3 py-1.5 text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] disabled:opacity-30 text-[#203b31] rounded transition"
                         >
                           ← Prev
                         </button>
@@ -8804,7 +8578,7 @@ function AdminDashboardPageContent() {
                               <button
                                 key={p}
                                 onClick={() => loadInquiries(p)}
-                                className={`px-3 py-1.5 text-xs rounded transition ${p === inquiriesPage ? "bg-[#176b57] text-white font-bold" : "bg-gray-700 hover:bg-gray-600 text-gray-300"}`}
+                                className={`px-3 py-1.5 text-xs rounded transition ${p === inquiriesPage ? "bg-[#176b57] text-white font-bold" : "bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#607166]"}`}
                               >
                                 {p}
                               </button>
@@ -8819,7 +8593,7 @@ function AdminDashboardPageContent() {
                                 inquiriesTotalCount / INQUIRIES_PAGE_SIZE,
                               ) || inquiriesLoading
                           }
-                          className="px-3 py-1.5 text-xs bg-gray-700 hover:bg-gray-600 disabled:opacity-30 text-white rounded transition"
+                          className="px-3 py-1.5 text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] disabled:opacity-30 text-[#203b31] rounded transition"
                         >
                           Next →
                         </button>
@@ -8837,7 +8611,7 @@ function AdminDashboardPageContent() {
 
                   {/* 상단: 필터 탭 + 새로고침 */}
                   <div className="flex items-center justify-between mb-4">
-                    <div className="flex gap-1 bg-gray-800/60 rounded-xl p-1">
+                    <div className="flex gap-1 bg-white rounded-xl p-1">
                       {(
                         [
                           "all",
@@ -8850,7 +8624,7 @@ function AdminDashboardPageContent() {
                         <button
                           key={f}
                           onClick={() => setPayoutFilter(f)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${payoutFilter === f ? "bg-gray-700 text-white" : "text-gray-500 hover:text-white"}`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${payoutFilter === f ? "bg-[#eef2e9] text-[#203b31]" : "text-gray-500 hover:text-[#203b31]"}`}
                         >
                           {
                             {
@@ -8888,16 +8662,16 @@ function AdminDashboardPageContent() {
                     </div>
                     <button
                       onClick={loadPayoutRequests}
-                      className="text-xs text-gray-400 hover:text-white flex items-center gap-1"
+                      className="text-xs text-[#607166] hover:text-[#203b31] flex items-center gap-1"
                     >
                       🔄 Refresh
                     </button>
                   </div>
 
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">Request Date</th>
                           <th className="p-2.5 text-left">Pro</th>
                           <th className="p-2.5 text-left">Account Info</th>
@@ -8939,15 +8713,15 @@ function AdminDashboardPageContent() {
                             .map((p) => (
                               <tr
                                 key={p.id}
-                                className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                                className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                               >
-                                <td className="p-2.5 text-gray-400 text-xs">
+                                <td className="p-2.5 text-[#607166] text-xs">
                                   {new Date(
                                     p.requested_at,
                                   ).toLocaleDateString()}
                                 </td>
                                 <td className="p-2.5">
-                                  <p className="font-semibold text-white text-xs">
+                                  <p className="font-semibold text-[#203b31] text-xs">
                                     {p.pro?.nickname ||
                                       p.pro?.users?.name ||
                                       "-"}
@@ -8957,29 +8731,29 @@ function AdminDashboardPageContent() {
                                   </p>
                                 </td>
                                 <td className="p-2.5">
-                                  <p className="text-white text-xs font-bold">
+                                  <p className="text-[#203b31] text-xs font-bold">
                                     {p.bank_name}
                                   </p>
-                                  <p className="text-gray-400 text-xs font-mono">
+                                  <p className="text-[#607166] text-xs font-mono">
                                     {p.account_number}
                                   </p>
-                                  <p className="text-gray-400 text-xs">
+                                  <p className="text-[#607166] text-xs">
                                     {p.account_holder}
                                   </p>
                                 </td>
-                                <td className="p-2.5 text-right font-bold text-green-400">
+                                <td className="p-2.5 text-right font-bold text-green-700">
                                   {p.amount.toLocaleString()}
                                 </td>
                                 <td className="p-2.5 text-center">
                                   <span
                                     className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                                       p.status === "APPROVED"
-                                        ? "bg-green-900/50 text-green-300"
+                                        ? "bg-green-50 text-green-700"
                                         : p.status === "REJECTED"
-                                          ? "bg-red-900/50 text-red-300"
+                                          ? "bg-red-50 text-red-700"
                                           : p.status === "HELD"
-                                            ? "bg-yellow-900/50 text-yellow-300"
-                                            : "bg-[#173c31]/50 text-[#a6cfba]"
+                                            ? "bg-yellow-50 text-yellow-700"
+                                            : "bg-[#e8f1e7] text-[#176b57]"
                                     }`}
                                   >
                                     {p.status === "APPROVED"
@@ -8991,7 +8765,7 @@ function AdminDashboardPageContent() {
                                           : "Pending"}
                                   </span>
                                   {p.status === "HELD" && p.hold_reason && (
-                                    <p className="text-xs text-yellow-400 mt-1 max-w-[160px] break-words">
+                                    <p className="text-xs text-yellow-700 mt-1 max-w-[160px] break-words">
                                       {p.hold_reason}
                                     </p>
                                   )}
@@ -9005,7 +8779,7 @@ function AdminDashboardPageContent() {
                                   {/* HELD: 승인/거절 버튼 노출 금지 — 7일 홀드 정책 준수 */}
                                   {p.status === "HELD" ? (
                                     <div className="text-center">
-                                      <p className="text-xs text-yellow-400 font-semibold">
+                                      <p className="text-xs text-yellow-700 font-semibold">
                                         7-Day Hold
                                       </p>
                                       <p className="text-xs text-gray-500 mt-0.5">
@@ -9025,7 +8799,7 @@ function AdminDashboardPageContent() {
                                             [p.id]: e.target.value,
                                           }))
                                         }
-                                        className="text-xs bg-gray-700 border border-gray-600 rounded px-2 py-1 text-white w-32 focus:outline-none focus:border-[#21846b]"
+                                        className="text-xs bg-[#eef2e9] border border-[#e2e8df] rounded px-2 py-1 text-[#203b31] w-32 focus:outline-none focus:border-[#21846b]"
                                       />
                                       <div className="flex gap-1">
                                         <button
@@ -9177,7 +8951,7 @@ function AdminDashboardPageContent() {
 
                   {/* 필터 + 새로고침 */}
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                    <div className="flex flex-wrap gap-1 bg-gray-800/60 rounded-xl p-1">
+                    <div className="flex flex-wrap gap-1 bg-white rounded-xl p-1">
                       {(
                         [
                           ["all", "All"],
@@ -9200,7 +8974,7 @@ function AdminDashboardPageContent() {
                             setAuditPage(1);
                             loadAuditLogs(1, k);
                           }}
-                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${auditFilter === k ? "bg-gray-700 text-white" : "text-gray-500 hover:text-white"}`}
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap ${auditFilter === k ? "bg-[#eef2e9] text-[#203b31]" : "text-gray-500 hover:text-[#203b31]"}`}
                         >
                           {label}
                         </button>
@@ -9208,7 +8982,7 @@ function AdminDashboardPageContent() {
                     </div>
                     <button
                       onClick={() => loadAuditLogs(auditPage, auditFilter)}
-                      className="text-xs text-gray-400 hover:text-white flex items-center gap-1"
+                      className="text-xs text-[#607166] hover:text-[#203b31] flex items-center gap-1"
                     >
                       🔄 Refresh
                     </button>
@@ -9220,10 +8994,10 @@ function AdminDashboardPageContent() {
                   </p>
 
                   {/* 테이블 */}
-                  <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-x-auto">
+                  <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase">
+                        <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
                           <th className="p-2.5 text-left">Time</th>
                           <th className="p-2.5 text-left">Admin</th>
                           <th className="p-2.5 text-left">Target User</th>
@@ -9254,13 +9028,13 @@ function AdminDashboardPageContent() {
                           auditLogs.map((log, i) => (
                             <tr
                               key={log.id || i}
-                              className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                              className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                             >
-                              <td className="p-2.5 text-gray-400 text-xs whitespace-nowrap">
+                              <td className="p-2.5 text-[#607166] text-xs whitespace-nowrap">
                                 {fmtDate(log.created_at)}
                               </td>
                               <td className="p-2.5">
-                                <p className="text-white text-xs font-semibold">
+                                <p className="text-[#203b31] text-xs font-semibold">
                                   {log.admin?.name ||
                                     log.admin?.email ||
                                     log.admin_id?.slice(0, 8) + "..."}
@@ -9272,7 +9046,7 @@ function AdminDashboardPageContent() {
                               <td className="p-2.5">
                                 {log.target ? (
                                   <>
-                                    <p className="text-white text-xs font-semibold">
+                                    <p className="text-[#203b31] text-xs font-semibold">
                                       {log.target?.nickname ||
                                         log.target?.name ||
                                         "-"}
@@ -9291,26 +9065,26 @@ function AdminDashboardPageContent() {
                                 <span
                                   className={`text-xs font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${
                                     log.action_type === "CASH_CHARGE"
-                                      ? "bg-[#173c31]/50 text-[#a6cfba]"
+                                      ? "bg-[#e8f1e7] text-[#176b57]"
                                       : log.action_type === "CASH_REFUND"
-                                        ? "bg-purple-900/50 text-purple-300"
+                                        ? "bg-purple-50 text-purple-700"
                                         : log.action_type === "PAYOUT_APPROVE"
-                                          ? "bg-green-900/50 text-green-300"
+                                          ? "bg-green-50 text-green-700"
                                           : log.action_type === "PAYOUT_REJECT"
-                                            ? "bg-red-900/50 text-red-300"
+                                            ? "bg-red-50 text-red-700"
                                             : log.action_type === "SUSPEND"
-                                              ? "bg-orange-900/50 text-orange-300"
+                                              ? "bg-orange-50 text-orange-700"
                                               : log.action_type === "UNSUSPEND"
-                                                ? "bg-teal-900/50 text-teal-300"
+                                                ? "bg-teal-50 text-teal-700"
                                                 : log.action_type === "DELETE"
-                                                  ? "bg-gray-700/50 text-gray-400"
+                                                  ? "bg-[#eef2e9] text-[#607166]"
                                                   : log.action_type ===
                                                       "REVIEW_BLIND"
-                                                    ? "bg-yellow-900/50 text-yellow-300"
+                                                    ? "bg-yellow-50 text-yellow-700"
                                                     : log.action_type ===
                                                         "REVIEW_DELETE"
-                                                      ? "bg-red-900/50 text-red-400"
-                                                      : "bg-gray-700/50 text-gray-400"
+                                                      ? "bg-red-50 text-red-700"
+                                                      : "bg-[#eef2e9] text-[#607166]"
                                   }`}
                                 >
                                   {{
@@ -9328,7 +9102,7 @@ function AdminDashboardPageContent() {
                                     log.action_type}
                                 </span>
                               </td>
-                              <td className="p-2.5 text-gray-300 text-xs max-w-xs truncate">
+                              <td className="p-2.5 text-[#607166] text-xs max-w-xs truncate">
                                 {log.reason || "-"}
                               </td>
                             </tr>
@@ -9348,11 +9122,11 @@ function AdminDashboardPageContent() {
                           setAuditPage(p);
                           loadAuditLogs(p, auditFilter);
                         }}
-                        className="px-3 py-1.5 text-xs bg-gray-800 border border-gray-700 rounded-lg text-gray-400 hover:text-white disabled:opacity-40"
+                        className="px-3 py-1.5 text-xs bg-white border border-[#e2e8df] rounded-lg text-[#607166] hover:text-[#203b31] disabled:opacity-40"
                       >
                         ← Prev
                       </button>
-                      <span className="px-3 py-1.5 text-xs text-gray-400">
+                      <span className="px-3 py-1.5 text-xs text-[#607166]">
                         {auditPage} / {Math.ceil(auditTotal / AUDIT_PAGE_SIZE)}
                       </span>
                       <button
@@ -9364,7 +9138,7 @@ function AdminDashboardPageContent() {
                           setAuditPage(p);
                           loadAuditLogs(p, auditFilter);
                         }}
-                        className="px-3 py-1.5 text-xs bg-gray-800 border border-gray-700 rounded-lg text-gray-400 hover:text-white disabled:opacity-40"
+                        className="px-3 py-1.5 text-xs bg-white border border-[#e2e8df] rounded-lg text-[#607166] hover:text-[#203b31] disabled:opacity-40"
                       >
                         Next →
                       </button>
@@ -9384,19 +9158,19 @@ function AdminDashboardPageContent() {
           onClick={() => setSelectedInquiry(null)}
         >
           <div
-            className="bg-gray-800 rounded-2xl w-full max-w-2xl border border-gray-700 shadow-2xl flex flex-col max-h-[90vh]"
+            className="bg-white rounded-2xl w-full max-w-2xl border border-[#e2e8df] shadow-2xl flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-gray-700 flex justify-between items-center">
+            <div className="p-5 border-b border-[#e2e8df] flex justify-between items-center">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                <h3 className="text-lg font-bold text-[#203b31] flex items-center gap-2">
                   <span
                     className={`text-xs px-2 py-0.5 rounded-full ${
                       selectedInquiry.status === "resolved"
-                        ? "bg-green-900/50 text-green-300"
+                        ? "bg-green-50 text-green-700"
                         : selectedInquiry.status === "in_progress"
-                          ? "bg-[#173c31]/50 text-[#a6cfba]"
-                          : "bg-yellow-900/50 text-yellow-300"
+                          ? "bg-[#e8f1e7] text-[#176b57]"
+                          : "bg-yellow-50 text-yellow-700"
                     }`}
                   >
                     {selectedInquiry.status === "resolved"
@@ -9414,7 +9188,7 @@ function AdminDashboardPageContent() {
                   setReplyImages([]);
                   setReplyImagePreviews([]);
                 }}
-                className="text-gray-400 hover:text-white text-xl"
+                className="text-[#607166] hover:text-[#203b31] text-xl"
               >
                 ✕
               </button>
@@ -9422,11 +9196,11 @@ function AdminDashboardPageContent() {
             <div className="p-6 overflow-y-auto space-y-6">
               <div>
                 <div className="flex justify-between items-start mb-2">
-                  <h4 className="text-xl font-bold text-white leading-snug">
+                  <h4 className="text-xl font-bold text-[#203b31] leading-snug">
                     {selectedInquiry.title}
                   </h4>
                 </div>
-                <div className="flex gap-4 text-xs text-gray-400 mb-4 bg-gray-900/50 p-3 rounded-lg border border-gray-700/50">
+                <div className="flex gap-4 text-xs text-[#607166] mb-4 bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
                   <p>
                     <strong>Author:</strong>{" "}
                     {selectedInquiry.users?.nickname ||
@@ -9441,7 +9215,7 @@ function AdminDashboardPageContent() {
                     <strong>Date:</strong> {fmtDate(selectedInquiry.created_at)}
                   </p>
                 </div>
-                <p className="text-gray-300 text-sm whitespace-pre-wrap bg-gray-700/30 p-4 rounded-xl leading-relaxed border border-gray-700/30">
+                <p className="text-[#607166] text-sm whitespace-pre-wrap bg-[#eef2e9] p-4 rounded-xl leading-relaxed border border-[#e2e8df]">
                   {selectedInquiry.content}
                 </p>
                 {Array.isArray(selectedInquiry.image_urls) &&
@@ -9458,7 +9232,7 @@ function AdminDashboardPageContent() {
                             <img
                               src={url}
                               alt={`Attachment ${idx + 1}`}
-                              className="w-20 h-20 object-cover rounded-lg border border-gray-600 hover:opacity-80 transition"
+                              className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                             />
                           </a>
                         ),
@@ -9467,8 +9241,8 @@ function AdminDashboardPageContent() {
                   )}
               </div>
 
-              <div className="border-t border-gray-700 pt-6">
-                <label className="flex items-center gap-2 text-sm font-bold text-[#6aaa8f] mb-3">
+              <div className="border-t border-[#e2e8df] pt-6">
+                <label className="flex items-center gap-2 text-sm font-bold text-[#176b57] mb-3">
                   <span className="text-lg">🧑‍💻</span>
                   {selectedInquiry.status === "resolved"
                     ? "Registered Reply (Read-only)"
@@ -9486,21 +9260,21 @@ function AdminDashboardPageContent() {
                       ? "No reply registered."
                       : "Write the reply to be sent to the customer. (HTML tags supported)"
                   }
-                  className={`w-full rounded-xl p-4 text-sm text-white focus:outline-none min-h-[160px] ${
+                  className={`w-full rounded-xl p-4 text-sm text-[#203b31] focus:outline-none min-h-[160px] ${
                     selectedInquiry.status === "resolved"
-                      ? "bg-gray-700/40 border border-gray-600/40 cursor-default text-gray-300"
-                      : "bg-gray-900 border border-gray-700 focus:ring-2 focus:ring-[#21846b]"
+                      ? "bg-[#eef2e9] border border-[#e2e8df] cursor-default text-[#607166]"
+                      : "bg-[#f4f6ef] border border-[#e2e8df] focus:ring-2 focus:ring-[#21846b]"
                   }`}
                 />
                 <p className="text-xs text-gray-500 mt-2 ml-1">
-                  When saved, the status will automatically change to &apos;Resolved&apos;
-                  and be immediately visible to the user.
+                  When saved, the status will automatically change to
+                  &apos;Resolved&apos; and be immediately visible to the user.
                 </p>
                 {/* 기존 등록된 답변 이미지 표시 */}
                 {Array.isArray(selectedInquiry.admin_reply_images) &&
                   selectedInquiry.admin_reply_images.length > 0 && (
                     <div className="mt-3">
-                      <p className="text-xs font-bold text-gray-400 mb-2">
+                      <p className="text-xs font-bold text-[#607166] mb-2">
                         📎 Registered Reply Images
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -9515,7 +9289,7 @@ function AdminDashboardPageContent() {
                               <img
                                 src={url}
                                 alt={`Reply attachment ${idx + 1}`}
-                                className="w-20 h-20 object-cover rounded-lg border border-gray-600 hover:opacity-80 transition"
+                                className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                               />
                             </a>
                           ),
@@ -9526,7 +9300,7 @@ function AdminDashboardPageContent() {
 
                 {/* 답변 이미지 첨부 */}
                 <div className="mt-4">
-                  <p className="text-xs font-bold text-gray-400 mb-2">
+                  <p className="text-xs font-bold text-[#607166] mb-2">
                     📎 Attach Reply Images{" "}
                     <span className="font-normal text-gray-500">
                       (optional, max 5)
@@ -9537,7 +9311,7 @@ function AdminDashboardPageContent() {
                       {replyImagePreviews.map((src, idx) => (
                         <div
                           key={idx}
-                          className="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-600"
+                          className="relative w-16 h-16 rounded-lg overflow-hidden border border-[#e2e8df]"
                         >
                           <img
                             src={src}
@@ -9547,7 +9321,7 @@ function AdminDashboardPageContent() {
                           <button
                             type="button"
                             onClick={() => handleRemoveReplyImage(idx)}
-                            className="absolute top-0.5 right-0.5 bg-black/60 text-white rounded-full w-4 h-4 flex items-center justify-center text-xs font-bold hover:bg-black/80"
+                            className="absolute top-0.5 right-0.5 bg-black/60 text-[#203b31] rounded-full w-4 h-4 flex items-center justify-center text-xs font-bold hover:bg-black/80"
                           >
                             ✕
                           </button>
@@ -9567,7 +9341,7 @@ function AdminDashboardPageContent() {
                       />
                       <label
                         htmlFor="reply-image-input"
-                        className="inline-flex items-center gap-1.5 px-3 py-2 border border-dashed border-gray-600 rounded-lg text-xs text-gray-400 font-medium hover:border-[#21846b] hover:text-[#6aaa8f] cursor-pointer transition"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 border border-dashed border-[#e2e8df] rounded-lg text-xs text-[#607166] font-medium hover:border-[#21846b] hover:text-[#176b57] cursor-pointer transition"
                       >
                         🖼️ Add Image ({replyImages.length}/5)
                       </label>
@@ -9576,7 +9350,7 @@ function AdminDashboardPageContent() {
                 </div>
               </div>
             </div>
-            <div className="p-5 border-t border-gray-700 flex justify-between items-center bg-gray-800/80 rounded-b-2xl">
+            <div className="p-5 border-t border-[#e2e8df] flex justify-between items-center bg-white rounded-b-2xl">
               {/* 왼쪽: 상태 전환 버튼 */}
               <div className="flex gap-2">
                 {selectedInquiry.status !== "pending" && (
@@ -9585,7 +9359,7 @@ function AdminDashboardPageContent() {
                       handleUpdateInquiryStatus(selectedInquiry.id, "pending")
                     }
                     disabled={inquiryStatusUpdating}
-                    className="px-3 py-2 text-xs bg-yellow-900/40 border border-yellow-700/50 text-yellow-300 hover:bg-yellow-800/60 disabled:opacity-40 font-bold rounded-lg transition"
+                    className="px-3 py-2 text-xs bg-yellow-50 border border-yellow-200 text-yellow-700 hover:bg-yellow-50 disabled:opacity-40 font-bold rounded-lg transition"
                   >
                     Set to Pending
                   </button>
@@ -9599,7 +9373,7 @@ function AdminDashboardPageContent() {
                       )
                     }
                     disabled={inquiryStatusUpdating}
-                    className="px-3 py-2 text-xs bg-[#173c31]/40 border border-[#124c40]/50 text-[#a6cfba] hover:bg-[#153f35]/60 disabled:opacity-40 font-bold rounded-lg transition"
+                    className="px-3 py-2 text-xs bg-[#e8f1e7] border border-[#124c40]/50 text-[#176b57] hover:bg-[#e8f1e7] disabled:opacity-40 font-bold rounded-lg transition"
                   >
                     Set to In Progress
                   </button>
@@ -9610,7 +9384,7 @@ function AdminDashboardPageContent() {
                       handleUpdateInquiryStatus(selectedInquiry.id, "resolved")
                     }
                     disabled={inquiryStatusUpdating}
-                    className="px-3 py-2 text-xs bg-green-900/40 border border-green-700/50 text-green-300 hover:bg-green-800/60 disabled:opacity-40 font-bold rounded-lg transition"
+                    className="px-3 py-2 text-xs bg-green-50 border border-green-200 text-green-700 hover:bg-green-50 disabled:opacity-40 font-bold rounded-lg transition"
                   >
                     Set to Resolved
                   </button>
@@ -9624,7 +9398,7 @@ function AdminDashboardPageContent() {
                     setReplyImages([]);
                     setReplyImagePreviews([]);
                   }}
-                  className="px-5 py-2.5 border border-gray-600 text-gray-300 hover:bg-gray-700 font-bold rounded-lg transition text-sm"
+                  className="px-5 py-2.5 border border-[#e2e8df] text-[#607166] hover:bg-[#eef2e9] font-bold rounded-lg transition text-sm"
                 >
                   Close
                 </button>
@@ -9632,7 +9406,7 @@ function AdminDashboardPageContent() {
                   <button
                     onClick={handleSaveInquiryReply}
                     disabled={replySaving || !replyContent.trim()}
-                    className="px-5 py-2.5 bg-[#176b57] hover:bg-[#124c40] disabled:bg-[#153f35] disabled:text-[#6aaa8f] disabled:cursor-not-allowed text-white font-bold rounded-lg transition text-sm flex items-center gap-2"
+                    className="px-5 py-2.5 bg-[#176b57] hover:bg-[#124c40] disabled:bg-[#153f35] disabled:text-[#176b57] disabled:cursor-not-allowed text-white font-bold rounded-lg transition text-sm flex items-center gap-2"
                   >
                     {replySaving ? "Saving..." : "Save & Mark Resolved"}
                   </button>
@@ -9646,24 +9420,24 @@ function AdminDashboardPageContent() {
       {/* ─── Cash Modal ─── */}
       {cashModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-gray-800 rounded-2xl w-full max-w-md border border-gray-700 shadow-2xl">
-            <div className="p-5 border-b border-gray-700">
+          <div className="bg-white rounded-2xl w-full max-w-md border border-[#e2e8df] shadow-2xl">
+            <div className="p-5 border-b border-[#e2e8df]">
               <h3 className="text-lg font-bold">
                 {cashModal.type === "charge"
                   ? "💎 Credits Top-up"
                   : "🔥 Credits Refund/Deduct"}
               </h3>
-              <p className="text-sm text-gray-400 mt-1">
+              <p className="text-sm text-[#607166] mt-1">
                 Target:{" "}
-                <span className="text-white font-semibold">
+                <span className="text-[#203b31] font-semibold">
                   {cashModal.pro.nickname ||
                     cashModal.pro.name ||
                     cashModal.pro.pro_id.slice(0, 12)}
                 </span>
               </p>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-[#607166]">
                 Available Credits:{" "}
-                <span className="text-[#6aaa8f] font-bold">
+                <span className="text-[#176b57] font-bold">
                   {fmtNum(cashModal.pro.current_cash)}
                 </span>
               </p>
@@ -9671,26 +9445,26 @@ function AdminDashboardPageContent() {
             <div className="p-5 space-y-3">
               {/* [보너스 캐시 확장] 캐시 유형 선택 라디오 */}
               <div>
-                <label className="text-xs text-gray-400 font-bold mb-2 block">
+                <label className="text-xs text-[#607166] font-bold mb-2 block">
                   Credit Type
                 </label>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setCashType("REAL")}
-                    className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "REAL" ? "bg-[#176b57]/20 text-[#6aaa8f] border-[#21846b]" : "bg-gray-700 text-gray-400 border-gray-600 hover:border-gray-500"}`}
+                    className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "REAL" ? "bg-[#e2efdf] text-[#176b57] border-[#21846b]" : "bg-[#eef2e9] text-[#607166] border-[#e2e8df] hover:border-gray-500"}`}
                   >
                     💎 Real Credits
                   </button>
                   <button
                     onClick={() => setCashType("BONUS")}
-                    className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "BONUS" ? "bg-green-600/20 text-green-400 border-green-500" : "bg-gray-700 text-gray-400 border-gray-600 hover:border-gray-500"}`}
+                    className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "BONUS" ? "bg-green-600/20 text-green-700 border-green-500" : "bg-[#eef2e9] text-[#607166] border-[#e2e8df] hover:border-gray-500"}`}
                   >
                     🎁 Bonus Credits
                   </button>
                 </div>
               </div>
               <div>
-                <label className="text-xs text-gray-400 font-bold mb-1 block">
+                <label className="text-xs text-[#607166] font-bold mb-1 block">
                   {cashModal.type === "charge" ? "Top-up" : "Refund/Deduct"}{" "}
                   Amount
                 </label>
@@ -9699,12 +9473,12 @@ function AdminDashboardPageContent() {
                   value={cashAmount}
                   onChange={(e) => setCashAmount(e.target.value)}
                   placeholder="Enter amount"
-                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                  className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                   autoFocus
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-400 font-bold mb-1 block">
+                <label className="text-xs text-[#607166] font-bold mb-1 block">
                   Reason (ledger record)
                 </label>
                 <input
@@ -9716,12 +9490,12 @@ function AdminDashboardPageContent() {
                       ? "e.g., Event bonus payout"
                       : "e.g., Customer service compensation"
                   }
-                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2.5 text-white focus:outline-none focus:ring-2 focus:ring-[#21846b]"
+                  className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                 />
               </div>
               {cashAmount && Number(cashAmount) > 0 && (
-                <div className="bg-gray-900 rounded-lg p-3 text-sm space-y-1">
-                  <div className="flex justify-between text-gray-400">
+                <div className="bg-[#f4f6ef] rounded-lg p-3 text-sm space-y-1">
+                  <div className="flex justify-between text-[#607166]">
                     <span>
                       {cashType === "BONUS" ? "Bonus Credits" : "Real Credits"}
                     </span>
@@ -9734,12 +9508,12 @@ function AdminDashboardPageContent() {
                     </span>
                   </div>
                   <div
-                    className={`flex justify-between font-bold ${cashModal.type === "charge" ? "text-[#6aaa8f]" : "text-red-400"}`}
+                    className={`flex justify-between font-bold ${cashModal.type === "charge" ? "text-[#176b57]" : "text-red-700"}`}
                   >
                     <span>{cashModal.type === "charge" ? "+" : "-"}</span>
                     <span>{fmtNum(Number(cashAmount))}</span>
                   </div>
-                  <div className="border-t border-gray-700 pt-1 flex justify-between text-white font-bold">
+                  <div className="border-t border-[#e2e8df] pt-1 flex justify-between text-[#203b31] font-bold">
                     <span>After</span>
                     <span>
                       {fmtNum(
@@ -9755,10 +9529,10 @@ function AdminDashboardPageContent() {
                 </div>
               )}
             </div>
-            <div className="p-5 border-t border-gray-700 flex gap-2">
+            <div className="p-5 border-t border-[#e2e8df] flex gap-2">
               <button
                 onClick={() => setCashModal(null)}
-                className="flex-1 py-2.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-white font-bold text-sm"
+                className="flex-1 py-2.5 rounded-lg bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#203b31] font-bold text-sm"
               >
                 Cancel
               </button>
@@ -9785,22 +9559,22 @@ function AdminDashboardPageContent() {
           onClick={() => setDrilldown(null)}
         >
           <div
-            className="bg-gray-800 rounded-2xl w-full max-w-3xl border border-gray-700 shadow-2xl max-h-[85vh] flex flex-col"
+            className="bg-white rounded-2xl w-full max-w-3xl border border-[#e2e8df] shadow-2xl max-h-[85vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-5 border-b border-gray-700 flex justify-between items-start">
+            <div className="p-5 border-b border-[#e2e8df] flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold">
                   🔍 {drilldown.proName} Credit History
                 </h3>
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-[#607166] mt-1">
                   {drilldown.proEmail}
                   {drilldown.proPhone ? ` · ${drilldown.proPhone}` : ""}
                 </p>
               </div>
               <button
                 onClick={() => setDrilldown(null)}
-                className="text-gray-400 hover:text-white text-xl leading-none"
+                className="text-[#607166] hover:text-[#203b31] text-xl leading-none"
               >
                 ✕
               </button>
@@ -9820,30 +9594,30 @@ function AdminDashboardPageContent() {
                     {
                       l: "Total",
                       v: txs.reduce((s, t) => s + Number(t.amount), 0),
-                      c: "text-white",
+                      c: "text-[#203b31]",
                     },
                     {
                       l: "Credits Used",
                       v: sumByType(["DEDUCT_QUOTE"]),
-                      c: "text-red-400",
+                      c: "text-red-700",
                     },
                     {
                       l: "Top-up",
                       v: sumByType(["CHARGE", "ADMIN_CHARGE", "BONUS"]),
-                      c: "text-[#6aaa8f]",
+                      c: "text-[#176b57]",
                     },
                     {
                       l: "Refund",
                       v: sumByType(["REFUND", "ADMIN_REFUND"]),
-                      c: "text-orange-400",
+                      c: "text-orange-700",
                     },
                   ];
                   return (
-                    <div className="grid grid-cols-4 gap-2 p-4 border-b border-gray-700">
+                    <div className="grid grid-cols-4 gap-2 p-4 border-b border-[#e2e8df]">
                       {stats.map((s, i) => (
                         <div
                           key={i}
-                          className="bg-gray-900/60 rounded-lg p-3 text-center"
+                          className="bg-[#f4f6ef] rounded-lg p-3 text-center"
                         >
                           <p className="text-gray-500 text-xs font-bold uppercase">
                             {s.l}
@@ -9858,7 +9632,7 @@ function AdminDashboardPageContent() {
                   );
                 })()}
                 {/* Drill-down filter tabs */}
-                <div className="flex gap-1 p-3 border-b border-gray-700/50">
+                <div className="flex gap-1 p-3 border-b border-[#e2e8df]">
                   {(
                     [
                       ["all", "All"],
@@ -9873,7 +9647,7 @@ function AdminDashboardPageContent() {
                     <button
                       key={k}
                       onClick={() => setDrilldownFilter(k)}
-                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${drilldownFilter === k ? "bg-[#176b57] text-white" : "text-gray-400 hover:bg-gray-700"}`}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition ${drilldownFilter === k ? "bg-[#176b57] text-white" : "text-[#607166] hover:bg-[#eef2e9]"}`}
                     >
                       {label}
                     </button>
@@ -9883,7 +9657,7 @@ function AdminDashboardPageContent() {
                 <div className="overflow-auto flex-1">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-gray-700 text-gray-400 text-xs uppercase sticky top-0 bg-gray-800">
+                      <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase sticky top-0 bg-white">
                         <th className="p-2.5 text-left">Time</th>
                         <th className="p-2.5 text-left">Type</th>
                         <th className="p-2.5 text-right">Amount</th>
@@ -9908,25 +9682,25 @@ function AdminDashboardPageContent() {
                         .map((tx: any, i: number) => (
                           <tr
                             key={i}
-                            className="border-b border-gray-700/50 hover:bg-gray-700/20"
+                            className="border-b border-[#e2e8df] hover:bg-[#eef2e9]"
                           >
-                            <td className="p-2.5 text-gray-400 text-xs whitespace-nowrap">
+                            <td className="p-2.5 text-[#607166] text-xs whitespace-nowrap">
                               {fmtDate(tx.created_at)}
                             </td>
                             <td className="p-2.5">
                               <span
-                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#173c31]/50 text-[#a6cfba]" : "bg-red-900/50 text-red-300"}`}
+                                className={`text-xs font-bold px-2 py-0.5 rounded-full ${tx.amount > 0 ? "bg-[#e8f1e7] text-[#176b57]" : "bg-red-50 text-red-700"}`}
                               >
                                 {txLabel(tx.tx_type)}
                               </span>
                             </td>
                             <td
-                              className={`p-2.5 text-right font-bold ${tx.amount > 0 ? "text-[#6aaa8f]" : "text-red-400"}`}
+                              className={`p-2.5 text-right font-bold ${tx.amount > 0 ? "text-[#176b57]" : "text-red-700"}`}
                             >
                               {tx.amount > 0 ? "+" : ""}
                               {fmtNum(Math.abs(Number(tx.amount)))}
                             </td>
-                            <td className="p-2.5 text-right text-gray-400 text-xs">
+                            <td className="p-2.5 text-right text-[#607166] text-xs">
                               {fmtNum(Number(tx.balance_snapshot))}
                             </td>
                             <td className="p-2.5 text-gray-500 text-xs">
@@ -9955,14 +9729,14 @@ function AdminDashboardPageContent() {
       {/* ─── Modals Add ─── */}
       {isChatOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[80vh]">
-            <div className="p-4 border-b border-gray-800 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-white">
+          <div className="bg-[#f4f6ef] border border-[#e2e8df] rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[80vh]">
+            <div className="p-4 border-b border-[#e2e8df] flex justify-between items-center">
+              <h2 className="text-lg font-bold text-[#203b31]">
                 💬 Chat Log (ReadOnly)
               </h2>
               <button
                 onClick={() => setIsChatOpen(false)}
-                className="text-gray-400 hover:text-white"
+                className="text-[#607166] hover:text-[#203b31]"
               >
                 ✕
               </button>
@@ -9980,7 +9754,7 @@ function AdminDashboardPageContent() {
                       {isCustomer ? "Customer" : "Pro"}
                     </span>
                     <div
-                      className={`px-3 py-2 rounded-2xl max-w-[80%] text-sm ${isCustomer ? "bg-[#176b57] text-white rounded-br-none" : "bg-gray-800 text-gray-200 border border-gray-700 rounded-bl-none"}`}
+                      className={`px-3 py-2 rounded-2xl max-w-[80%] text-sm ${isCustomer ? "bg-[#176b57] text-white rounded-br-none" : "bg-white text-[#253d32] border border-[#e2e8df] rounded-bl-none"}`}
                     >
                       {msg.content}
                     </div>
@@ -10002,25 +9776,25 @@ function AdminDashboardPageContent() {
 
       {suspendModal?.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-gray-900 border border-red-900/50 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden shadow-red-900/20">
-            <div className="bg-red-950/40 p-5 border-b border-red-900/30">
-              <h2 className="text-red-400 font-bold text-lg mb-1">
+          <div className="bg-[#f4f6ef] border border-red-200 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden shadow-red-900/20">
+            <div className="bg-red-950/40 p-5 border-b border-red-200">
+              <h2 className="text-red-700 font-bold text-lg mb-1">
                 Enter Account Suspension Reason (Audit Log)
               </h2>
-              <p className="text-xs text-red-300/70 leading-relaxed">
+              <p className="text-xs text-red-700 leading-relaxed">
                 The reason entered will be permanently stored in the database
                 audit log (suspension_reason).
               </p>
             </div>
             <div className="p-5">
               <div className="mb-4">
-                <label className="block text-xs font-bold text-gray-400 mb-2">
+                <label className="block text-xs font-bold text-[#607166] mb-2">
                   CS Sanction Reason (min. 5 characters)
                 </label>
                 <textarea
                   value={suspendReason}
                   onChange={(e) => setSuspendReason(e.target.value)}
-                  className="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition resize-none placeholder-gray-600"
+                  className="w-full bg-gray-950 border border-[#e2e8df] rounded-xl px-4 py-3 text-sm text-[#203b31] focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition resize-none placeholder-gray-600"
                   placeholder="e.g., Permanent suspension due to fraudulent quotes and verbal abuse"
                   rows={3}
                 />
@@ -10031,13 +9805,13 @@ function AdminDashboardPageContent() {
                     setSuspendModal(null);
                     setSuspendReason("");
                   }}
-                  className="px-5 py-2.5 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition"
+                  className="px-5 py-2.5 rounded-lg text-sm font-bold text-[#607166] hover:text-[#203b31] transition"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleSuspendUserWithReason}
-                  className={`px-5 py-2.5 rounded-lg text-sm font-bold transition ${suspendReason.length >= 5 ? "bg-red-600 hover:bg-red-500 text-white" : "bg-red-900/50 text-red-500/50 cursor-not-allowed"}`}
+                  className={`px-5 py-2.5 rounded-lg text-sm font-bold transition ${suspendReason.length >= 5 ? "bg-red-600 hover:bg-red-500 text-white" : "bg-red-50 text-red-500/50 cursor-not-allowed"}`}
                 >
                   Execute Suspension
                 </button>
@@ -10051,16 +9825,16 @@ function AdminDashboardPageContent() {
       {csChatModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div
-            className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col"
+            className="bg-[#f4f6ef] border border-[#e2e8df] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col"
             style={{ maxHeight: "80vh" }}
           >
             {/* 헤더 */}
-            <div className="p-4 border-b border-gray-800 flex justify-between items-center flex-shrink-0">
+            <div className="p-4 border-b border-[#e2e8df] flex justify-between items-center flex-shrink-0">
               <div>
-                <h2 className="text-base font-bold text-white">
+                <h2 className="text-base font-bold text-[#203b31]">
                   💬 Chat History
                 </h2>
-                <p className="text-xs text-gray-400 mt-0.5">
+                <p className="text-xs text-[#607166] mt-0.5">
                   👤 {csChatModal.customerName} &nbsp;↔&nbsp; 🔧{" "}
                   {csChatModal.proName}
                 </p>
@@ -10073,7 +9847,7 @@ function AdminDashboardPageContent() {
                   setCsChatOffset(0);
                   setCsChatHasMore(false);
                 }}
-                className="text-gray-400 hover:text-white text-xl flex-shrink-0"
+                className="text-[#607166] hover:text-[#203b31] text-xl flex-shrink-0"
               >
                 ✕
               </button>
@@ -10086,7 +9860,7 @@ function AdminDashboardPageContent() {
                   Loading...
                 </div>
               ) : csChatRoomId === null ? (
-                <p className="text-center text-gray-600 py-10 text-xs bg-gray-800/50 border border-gray-800 rounded-xl border-dashed">
+                <p className="text-center text-gray-600 py-10 text-xs bg-white border border-[#e2e8df] rounded-xl border-dashed">
                   No chat room yet.
                 </p>
               ) : (
@@ -10097,7 +9871,7 @@ function AdminDashboardPageContent() {
                       <button
                         onClick={loadCsChatMore}
                         disabled={csChatLoading}
-                        className="text-xs text-[#6aaa8f] hover:text-[#a6cfba] bg-gray-800/50 border border-gray-700 px-3 py-1.5 rounded-lg transition disabled:opacity-50"
+                        className="text-xs text-[#176b57] hover:text-[#176b57] bg-white border border-[#e2e8df] px-3 py-1.5 rounded-lg transition disabled:opacity-50"
                       >
                         {csChatLoading ? "Loading..." : "Load earlier messages"}
                       </button>
@@ -10126,7 +9900,7 @@ function AdminDashboardPageContent() {
                             {senderName} · {fmtDate(msg.created_at)}
                           </span>
                           <div
-                            className={`max-w-[80%] px-3 py-2 rounded-xl text-xs leading-relaxed break-words ${isCustomer ? "bg-gray-700 text-gray-200" : "bg-[#153f35]/50 text-[#e8f3ed]"}`}
+                            className={`max-w-[80%] px-3 py-2 rounded-xl text-xs leading-relaxed break-words ${isCustomer ? "bg-[#eef2e9] text-[#253d32]" : "bg-[#e8f1e7] text-[#176b57]"}`}
                           >
                             {msg.content}
                           </div>
@@ -10149,16 +9923,18 @@ function AdminDashboardPageContent() {
       {/* ── CS 고수 상세 팝업 모달 ── */}
       {proDetailModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-          <div className="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+          <div className="bg-[#f4f6ef] border border-[#e2e8df] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
             {/* 헤더 */}
-            <div className="p-5 border-b border-gray-800 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-white">👤 Pro Details</h2>
+            <div className="p-5 border-b border-[#e2e8df] flex justify-between items-center">
+              <h2 className="text-lg font-bold text-[#203b31]">
+                👤 Pro Details
+              </h2>
               <button
                 onClick={() => {
                   setProDetailModal(null);
                   setProDetailData(null);
                 }}
-                className="text-gray-400 hover:text-white text-xl"
+                className="text-[#607166] hover:text-[#203b31] text-xl"
               >
                 ✕
               </button>
@@ -10166,14 +9942,14 @@ function AdminDashboardPageContent() {
 
             {/* 탭 네비게이션 */}
             {!proDetailLoading && proDetailData && (
-              <div className="flex gap-0 bg-gray-900 border-b border-gray-800">
+              <div className="flex gap-0 bg-[#f4f6ef] border-b border-[#e2e8df]">
                 {(["info", "ledger", "quotes", "reviews"] as const).map((t) => (
                   <button
                     key={t}
                     onClick={() =>
                       handleProDetailTabChange(t, proDetailModal.proId)
                     }
-                    className={`flex-1 py-2.5 text-xs font-semibold border-b-2 transition ${proDetailTab === t ? "border-[#6aaa8f] text-white bg-gray-800/50" : "border-transparent text-gray-500 hover:text-gray-300"}`}
+                    className={`flex-1 py-2.5 text-xs font-semibold border-b-2 transition ${proDetailTab === t ? "border-[#6aaa8f] text-[#203b31] bg-white" : "border-transparent text-gray-500 hover:text-[#607166]"}`}
                   >
                     {
                       {
@@ -10189,15 +9965,15 @@ function AdminDashboardPageContent() {
             )}
 
             {proDetailLoading ? (
-              <div className="p-10 text-center text-gray-400">Loading...</div>
+              <div className="p-10 text-center text-[#607166]">Loading...</div>
             ) : proDetailData ? (
               <div className="overflow-y-auto max-h-[65vh]">
                 {/* ── 기본정보 탭 ── */}
                 {proDetailTab === "info" && (
                   <div className="p-5 space-y-4">
                     {/* 프로필 헤더 */}
-                    <div className="flex items-center gap-4 bg-gray-800 p-4 rounded-xl border border-gray-700">
-                      <div className="w-14 h-14 rounded-full bg-gray-700 overflow-hidden flex items-center justify-center flex-shrink-0">
+                    <div className="flex items-center gap-4 bg-white p-4 rounded-xl border border-[#e2e8df]">
+                      <div className="w-14 h-14 rounded-full bg-[#eef2e9] overflow-hidden flex items-center justify-center flex-shrink-0">
                         {proDetailData.avatar_url ? (
                           <img
                             src={proDetailData.avatar_url}
@@ -10205,18 +9981,18 @@ function AdminDashboardPageContent() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="text-2xl text-gray-400">👤</span>
+                          <span className="text-2xl text-[#607166]">👤</span>
                         )}
                       </div>
                       <div>
-                        <p className="text-white font-bold text-lg">
+                        <p className="text-[#203b31] font-bold text-lg">
                           {proDetailData.nickname || proDetailData.name || "-"}
                         </p>
-                        <p className="text-gray-400 text-xs mt-0.5">
+                        <p className="text-[#607166] text-xs mt-0.5">
                           PRO · {proDetailData.status || "ACTIVE"}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className="text-yellow-400 text-xs">
+                          <span className="text-yellow-700 text-xs">
                             ⭐{" "}
                             {Number(proDetailData.average_rating || 0).toFixed(
                               1,
@@ -10228,11 +10004,11 @@ function AdminDashboardPageContent() {
                         </div>
                       </div>
                       <div className="ml-auto text-right">
-                        <p className="text-[#6aaa8f] font-bold">
+                        <p className="text-[#176b57] font-bold">
                           {fmtNum(proDetailData.current_cash || 0)}
                         </p>
                         {(proDetailData.bonus_cash || 0) > 0 && (
-                          <p className="text-green-400 text-xs">
+                          <p className="text-green-700 text-xs">
                             +🎁{fmtNum(proDetailData.bonus_cash)}
                           </p>
                         )}
@@ -10243,20 +10019,20 @@ function AdminDashboardPageContent() {
                     </div>
 
                     {/* 연락처 정보 */}
-                    <div className="bg-gray-800 p-4 rounded-xl border border-gray-700 space-y-2">
-                      <h3 className="text-xs font-bold text-gray-400 mb-3">
+                    <div className="bg-white p-4 rounded-xl border border-[#e2e8df] space-y-2">
+                      <h3 className="text-xs font-bold text-[#607166] mb-3">
                         📞 Contact
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <p className="text-xs text-gray-500">Email</p>
-                          <p className="text-sm text-white font-mono">
+                          <p className="text-sm text-[#203b31] font-mono">
                             {proDetailData.email || "-"}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Phone</p>
-                          <p className="text-sm text-white font-mono">
+                          <p className="text-sm text-[#203b31] font-mono">
                             {proDetailData.phone || "-"}
                           </p>
                         </div>
@@ -10264,37 +10040,35 @@ function AdminDashboardPageContent() {
                     </div>
 
                     {/* 기본 정보 */}
-                    <div className="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                      <h3 className="text-xs font-bold text-gray-400 mb-3">
+                    <div className="bg-white p-4 rounded-xl border border-[#e2e8df]">
+                      <h3 className="text-xs font-bold text-[#607166] mb-3">
                         📋 Basic Info
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
                           <p className="text-xs text-gray-500">Name</p>
-                          <p className="text-sm text-white">
+                          <p className="text-sm text-[#203b31]">
                             {proDetailData.name || "-"}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Nickname</p>
-                          <p className="text-sm text-white">
+                          <p className="text-sm text-[#203b31]">
                             {proDetailData.nickname || "-"}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Joined</p>
-                          <p className="text-sm text-white">
+                          <p className="text-sm text-[#203b31]">
                             {proDetailData.created_at
                               ? fmtDate(proDetailData.created_at)
                               : "-"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">
-                            Verification
-                          </p>
+                          <p className="text-xs text-gray-500">Verification</p>
                           <p
-                            className={`text-sm font-bold ${proDetailData.is_phone_verified ? "text-green-400" : "text-gray-500"}`}
+                            className={`text-sm font-bold ${proDetailData.is_phone_verified ? "text-green-700" : "text-gray-500"}`}
                           >
                             {proDetailData.is_phone_verified
                               ? "✅ Verified"
@@ -10303,13 +10077,13 @@ function AdminDashboardPageContent() {
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Region</p>
-                          <p className="text-sm text-white">
+                          <p className="text-sm text-[#203b31]">
                             {proDetailData.region || "-"}
                           </p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500">Facebook</p>
-                          <p className="text-sm text-white truncate">
+                          <p className="text-sm text-[#203b31] truncate">
                             {proDetailData.facebook_url || "-"}
                           </p>
                         </div>
@@ -10318,8 +10092,8 @@ function AdminDashboardPageContent() {
 
                     {/* 제공 서비스 */}
                     {proDetailData.services?.length > 0 && (
-                      <div className="bg-gray-800 p-4 rounded-xl border border-gray-700">
-                        <h3 className="text-xs font-bold text-gray-400 mb-3">
+                      <div className="bg-white p-4 rounded-xl border border-[#e2e8df]">
+                        <h3 className="text-xs font-bold text-[#607166] mb-3">
                           🛠 Services Offered
                         </h3>
                         <div className="flex flex-wrap gap-2">
@@ -10327,7 +10101,7 @@ function AdminDashboardPageContent() {
                             (s: string, i: number) => (
                               <span
                                 key={i}
-                                className="text-xs bg-[#173c31]/40 text-[#a6cfba] border border-[#153f35]/50 px-2 py-1 rounded-lg"
+                                className="text-xs bg-[#e8f1e7] text-[#176b57] border border-[#153f35]/50 px-2 py-1 rounded-lg"
                               >
                                 {s}
                               </span>
@@ -10342,14 +10116,14 @@ function AdminDashboardPageContent() {
                 {/* ── 캐시내역 탭 ── */}
                 {proDetailTab === "ledger" && (
                   <div className="p-5 space-y-3">
-                    <div className="flex items-center justify-between bg-gray-800 p-3 rounded-xl border border-gray-700">
-                      <span className="text-xs text-gray-400">
+                    <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-[#e2e8df]">
+                      <span className="text-xs text-[#607166]">
                         Credit Balance
                       </span>
-                      <span className="text-[#6aaa8f] font-bold">
+                      <span className="text-[#176b57] font-bold">
                         {fmtNum(proDetailData.current_cash || 0)}
                         {(proDetailData.bonus_cash || 0) > 0 && (
-                          <span className="text-green-400 text-xs ml-2">
+                          <span className="text-green-700 text-xs ml-2">
                             +🎁{fmtNum(proDetailData.bonus_cash)}
                           </span>
                         )}
@@ -10369,10 +10143,10 @@ function AdminDashboardPageContent() {
                           (row: any, i: number) => (
                             <div
                               key={i}
-                              className="flex items-center justify-between bg-gray-800/60 px-3 py-2.5 rounded-lg border border-gray-700/50"
+                              className="flex items-center justify-between bg-white px-3 py-2.5 rounded-lg border border-[#e2e8df]"
                             >
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs text-white font-medium">
+                                <p className="text-xs text-[#203b31] font-medium">
                                   {txLabel(row.tx_type)}
                                 </p>
                                 <p className="text-xs text-gray-500 truncate">
@@ -10384,7 +10158,7 @@ function AdminDashboardPageContent() {
                               </div>
                               <div className="text-right ml-3 flex-shrink-0">
                                 <p
-                                  className={`text-sm font-bold ${row.amount >= 0 ? "text-green-400" : "text-red-400"}`}
+                                  className={`text-sm font-bold ${row.amount >= 0 ? "text-green-700" : "text-red-700"}`}
                                 >
                                   {row.amount >= 0 ? "+" : ""}
                                   {fmtNum(Math.abs(row.amount))}
@@ -10404,7 +10178,7 @@ function AdminDashboardPageContent() {
                               handleProDetailLedgerMore(proDetailModal!.proId)
                             }
                             disabled={proDetailTabLoading}
-                            className="w-full py-2 text-xs text-gray-400 hover:text-white bg-gray-800/40 hover:bg-gray-700/60 border border-gray-700/50 rounded-lg transition disabled:opacity-50"
+                            className="w-full py-2 text-xs text-[#607166] hover:text-[#203b31] bg-white hover:bg-[#eef2e9] border border-[#e2e8df] rounded-lg transition disabled:opacity-50"
                           >
                             {proDetailTabLoading ? "Loading..." : "Load more"}
                           </button>
@@ -10431,7 +10205,7 @@ function AdminDashboardPageContent() {
                           (q: any, i: number) => (
                             <div
                               key={i}
-                              className="bg-gray-800/60 px-3 py-2.5 rounded-lg border border-gray-700/50"
+                              className="bg-white px-3 py-2.5 rounded-lg border border-[#e2e8df]"
                             >
                               <div className="flex items-center justify-between mb-1">
                                 <span
@@ -10439,7 +10213,7 @@ function AdminDashboardPageContent() {
                                 >
                                   {statusLabel(q.status)}
                                 </span>
-                                <span className="text-[#6aaa8f] font-bold text-sm">
+                                <span className="text-[#176b57] font-bold text-sm">
                                   {fmtNum(q.price || 0)}
                                 </span>
                               </div>
@@ -10460,12 +10234,12 @@ function AdminDashboardPageContent() {
                 {/* ── 리뷰 탭 ── */}
                 {proDetailTab === "reviews" && (
                   <div className="p-5 space-y-3">
-                    <div className="flex items-center gap-2 bg-gray-800 p-3 rounded-xl border border-gray-700">
-                      <span className="text-yellow-400 font-bold">
+                    <div className="flex items-center gap-2 bg-white p-3 rounded-xl border border-[#e2e8df]">
+                      <span className="text-yellow-700 font-bold">
                         ⭐{" "}
                         {Number(proDetailData.average_rating || 0).toFixed(1)}
                       </span>
-                      <span className="text-gray-400 text-xs">
+                      <span className="text-[#607166] text-xs">
                         ({proDetailData.review_count || 0} reviews)
                       </span>
                     </div>
@@ -10483,10 +10257,10 @@ function AdminDashboardPageContent() {
                           (rv: any, i: number) => (
                             <div
                               key={i}
-                              className="bg-gray-800/60 px-3 py-2.5 rounded-lg border border-gray-700/50"
+                              className="bg-white px-3 py-2.5 rounded-lg border border-[#e2e8df]"
                             >
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-yellow-400 text-xs font-bold">
+                                <span className="text-yellow-700 text-xs font-bold">
                                   {"⭐".repeat(Math.min(rv.rating || 0, 5))}{" "}
                                   {rv.rating}/5
                                 </span>
@@ -10494,7 +10268,7 @@ function AdminDashboardPageContent() {
                                   {fmtDate(rv.created_at)}
                                 </span>
                               </div>
-                              <p className="text-xs text-gray-300">
+                              <p className="text-xs text-[#607166]">
                                 {rv.comment || "-"}
                               </p>
                             </div>
@@ -10517,33 +10291,33 @@ function AdminDashboardPageContent() {
       {/* ─── 커스텀 모달 (관리자 승급/회수 알림) ─── */}
       {modal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-[#1e2433] rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 flex flex-col items-center gap-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 flex flex-col items-center gap-4">
             {modal.type === "success" && (
               <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
-                <span className="text-green-400 text-3xl">✓</span>
+                <span className="text-green-700 text-3xl">✓</span>
               </div>
             )}
             {modal.type === "error" && (
               <div className="w-16 h-16 rounded-full bg-red-500/20 flex items-center justify-center">
-                <span className="text-red-400 text-3xl">✕</span>
+                <span className="text-red-700 text-3xl">✕</span>
               </div>
             )}
             {modal.type === "confirm" && (
               <div className="w-16 h-16 rounded-full bg-orange-500/20 flex items-center justify-center">
-                <span className="text-orange-400 text-3xl">⚠</span>
+                <span className="text-orange-700 text-3xl">⚠</span>
               </div>
             )}
-            <h3 className="text-white text-xl font-bold text-center">
+            <h3 className="text-[#203b31] text-xl font-bold text-center">
               {modal.title}
             </h3>
-            <p className="text-gray-400 text-sm text-center leading-relaxed whitespace-pre-line">
+            <p className="text-[#607166] text-sm text-center leading-relaxed whitespace-pre-line">
               {modal.message}
             </p>
             {modal.type === "confirm" ? (
               <div className="flex gap-3 w-full mt-2">
                 <button
                   onClick={() => setModal(null)}
-                  className="flex-1 py-3 rounded-xl bg-gray-700 text-gray-300 font-medium hover:bg-gray-600 transition"
+                  className="flex-1 py-3 rounded-xl bg-[#eef2e9] text-[#607166] font-medium hover:bg-[#e1e8dc] transition"
                 >
                   Cancel
                 </button>
@@ -10572,7 +10346,7 @@ function AdminDashboardPageContent() {
       {/* ─── 정지 사유 입력 모달 ─── */}
       {suspendReasonModal?.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
-          <div className="bg-[#1e2433] rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 flex flex-col gap-4">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-4 flex flex-col gap-4">
             <div
               className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto ${suspendReasonModal.currentStatus === "SUSPENDED" ? "bg-green-500/20" : "bg-red-500/20"}`}
             >
@@ -10580,18 +10354,18 @@ function AdminDashboardPageContent() {
                 {suspendReasonModal.currentStatus === "SUSPENDED" ? "✅" : "🚫"}
               </span>
             </div>
-            <h3 className="text-white text-xl font-bold text-center">
+            <h3 className="text-[#203b31] text-xl font-bold text-center">
               {suspendReasonModal.currentStatus === "SUSPENDED"
                 ? "Unsuspend Account"
                 : "Suspend Account"}
             </h3>
-            <p className="text-gray-400 text-sm text-center">
+            <p className="text-[#607166] text-sm text-center">
               {suspendReasonModal.currentStatus === "SUSPENDED"
                 ? "Enter the reason for unsuspension (min. 5 characters, recorded in audit log)"
                 : "Enter the reason for suspension (min. 5 characters, recorded in audit log)"}
             </p>
             <textarea
-              className="w-full bg-[#2a3347] text-white rounded-xl p-3 text-sm resize-none border border-gray-600 focus:border-[#21846b] focus:outline-none"
+              className="w-full bg-white text-[#203b31] rounded-xl p-3 text-sm resize-none border border-[#e2e8df] focus:border-[#21846b] focus:outline-none"
               rows={3}
               placeholder="e.g., Repeated no-shows, false information, suspected fraud"
               value={suspendReasonModal.reason}
@@ -10604,7 +10378,7 @@ function AdminDashboardPageContent() {
             <div className="flex gap-3">
               <button
                 onClick={() => setSuspendReasonModal(null)}
-                className="flex-1 py-3 rounded-xl bg-gray-700 text-gray-300 font-medium hover:bg-gray-600 transition"
+                className="flex-1 py-3 rounded-xl bg-[#eef2e9] text-[#607166] font-medium hover:bg-[#e1e8dc] transition"
               >
                 Cancel
               </button>
@@ -10644,14 +10418,14 @@ function AdminDashboardPageContent() {
       {/* ─── 비활성 자동 로그아웃 경고 모달 ─── */}
       {showTimeoutWarning && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="bg-[#1e2433] rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-4 flex flex-col gap-4 text-center">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-4 flex flex-col gap-4 text-center">
             <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto bg-yellow-500/20">
               <span className="text-3xl">⚠️</span>
             </div>
-            <h3 className="text-white text-xl font-bold">
+            <h3 className="text-[#203b31] text-xl font-bold">
               Session Expiring Soon
             </h3>
-            <p className="text-gray-400 text-sm">
+            <p className="text-[#607166] text-sm">
               You will be automatically logged out in 30 seconds due to
               inactivity.
             </p>
@@ -10672,7 +10446,7 @@ export default function AdminDashboardPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="min-h-screen bg-[#0E121E] flex items-center justify-center text-white">
+        <div className="min-h-screen bg-white flex items-center justify-center text-[#203b31]">
           Loading...
         </div>
       }

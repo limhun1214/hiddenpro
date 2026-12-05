@@ -582,8 +582,17 @@ export default function ClientLayout({
           setShowProfileIncompleteModal,
         }}
       >
-        <div className={rootContainerClasses} data-app-page={isLandingPage ? "home" : isAdminPage ? "admin" : "internal"} data-route={currentPath}>
-          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:rounded-xl focus:bg-[#176b57] focus:px-5 focus:py-3 focus:font-semibold focus:text-white focus:shadow-lg">
+        <div
+          className={rootContainerClasses}
+          data-app-page={
+            isLandingPage ? "home" : isAdminPage ? "admin" : "internal"
+          }
+          data-route={currentPath}
+        >
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[10000] focus:rounded-xl focus:bg-[#176b57] focus:px-5 focus:py-3 focus:font-semibold focus:text-white focus:shadow-lg"
+          >
             {t("common.skipToContent")}
           </a>
 
@@ -598,21 +607,43 @@ export default function ClientLayout({
 
             {/* 모바일 전용 상단 헤더: 알림 벨 + 언어 전환 */}
             {(!isSpecialPage || (isLandingPage && !!userId)) && !isChatRoom && (
-              <header
-                className="hp-mobile-header lg:hidden sticky top-0 z-40 w-full border-b border-[#e1e7e3] bg-white/95 backdrop-blur-xl shrink-0"
-              >
+              <header className="hp-mobile-header lg:hidden sticky top-0 z-40 w-full border-b border-[#e1e7e3] bg-white/95 backdrop-blur-xl shrink-0">
                 <div className="flex items-center px-5 py-3 gap-2">
-                  <Link href="/" aria-label="HiddenPro" className="mr-auto flex items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57]">
-                    <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#173e31] text-white">
-                      <svg width="28" height="28" viewBox="0 0 40 40" fill="none"><path d="M12 9v22m0-11c0-8 13-8 13 0v11" stroke="#e2f2a6" strokeWidth="4" strokeLinecap="round"/><circle cx="32" cy="30" r="2.5" fill="#f7f8f2"/></svg>
+                  <Link
+                    href="/"
+                    aria-label="HiddenPro"
+                    className="mr-auto flex items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#173e31] text-white"
+                    >
+                      <svg
+                        width="28"
+                        height="28"
+                        viewBox="0 0 40 40"
+                        fill="none"
+                      >
+                        <path
+                          d="M12 9v22m0-11c0-8 13-8 13 0v11"
+                          stroke="#e2f2a6"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                        />
+                        <circle cx="32" cy="30" r="2.5" fill="#f7f8f2" />
+                      </svg>
                     </span>
-                    <span className="text-xl font-extrabold tracking-[-0.06em] text-[#142522]">Hidden<span className="text-[#176b57]">Pro</span></span>
+                    <span className="text-xl font-extrabold tracking-[-0.06em] text-[#142522]">
+                      Hidden<span className="text-[#176b57]">Pro</span>
+                    </span>
                   </Link>
                   {isProUser && (
                     <button
                       onClick={() => router.push("/pro/wallet")}
                       aria-label={t("pcTopNav.wallet")}
-                      aria-current={currentPath === "/pro/wallet" ? "page" : undefined}
+                      aria-current={
+                        currentPath === "/pro/wallet" ? "page" : undefined
+                      }
                       className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${currentPath === "/pro/wallet" ? "bg-[#e8f3ed] text-[#176b57]" : "text-[#64716b] hover:bg-[#f2f5f3]"}`}
                     >
                       <span
@@ -632,7 +663,9 @@ export default function ClientLayout({
                   <button
                     onClick={() => router.push("/notifications")}
                     aria-label={t("pcTopNav.notifications")}
-                    aria-current={currentPath === "/notifications" ? "page" : undefined}
+                    aria-current={
+                      currentPath === "/notifications" ? "page" : undefined
+                    }
                     className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${currentPath === "/notifications" ? "bg-[#e8f3ed] text-[#176b57]" : "text-[#64716b] hover:bg-[#f2f5f3]"}`}
                   >
                     <span
@@ -646,7 +679,10 @@ export default function ClientLayout({
                       notifications
                     </span>
                     {unreadNotifsCount > 0 && (
-                      <span aria-hidden="true" className="absolute top-2 right-2 flex h-2.5 w-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-2 right-2 flex h-2.5 w-2.5"
+                      >
                         <span
                           className={`relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white`}
                         ></span>
@@ -660,9 +696,19 @@ export default function ClientLayout({
 
             {isCheckingAuth &&
             (currentPath === "/pro" || currentPath.startsWith("/pro/")) ? (
-              <div id="main-content" tabIndex={-1} role="status" className="flex-1 flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <div aria-hidden="true" className="animate-spin rounded-full h-10 w-10 border-2 border-[#dce7df] border-t-[#176b57]"></div>
-                <span className="text-sm text-[#64716b]">{t("common.loading")}</span>
+              <div
+                id="main-content"
+                tabIndex={-1}
+                role="status"
+                className="flex-1 flex flex-col items-center justify-center min-h-[60vh] gap-4"
+              >
+                <div
+                  aria-hidden="true"
+                  className="animate-spin rounded-full h-10 w-10 border-2 border-[#dce7df] border-t-[#176b57]"
+                ></div>
+                <span className="text-sm text-[#64716b]">
+                  {t("common.loading")}
+                </span>
               </div>
             ) : (
               <>
@@ -670,7 +716,9 @@ export default function ClientLayout({
                   id="main-content"
                   tabIndex={-1}
                   data-app-content="true"
-                  data-page-kind={isLandingPage ? "home" : isAdminPage ? "admin" : "internal"}
+                  data-page-kind={
+                    isLandingPage ? "home" : isAdminPage ? "admin" : "internal"
+                  }
                   className={`hp-main-content flex-1 flex flex-col w-full min-w-0 ${isChatRoom ? "lg:overflow-y-auto custom-scrollbar" : ""} ${!hideNavBar ? "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0" : ""}`}
                 >
                   {children}
@@ -722,10 +770,14 @@ export default function ClientLayout({
                                   );
                               }}
                               className={`flex flex-col items-center justify-center w-full min-h-14 rounded-xl space-y-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57] ${
-                                isActive ? "text-[#176b57]" : "text-[#64716b] hover:text-[#142522]"
+                                isActive
+                                  ? "text-[#176b57]"
+                                  : "text-[#64716b] hover:text-[#142522]"
                               }`}
                             >
-                              <div className={`relative flex h-7 w-14 items-center justify-center rounded-full ${isActive ? "bg-[#e8f3ed]" : ""}`}>
+                              <div
+                                className={`relative flex h-7 w-14 items-center justify-center rounded-full ${isActive ? "bg-[#e8f3ed]" : ""}`}
+                              >
                                 <span
                                   aria-hidden="true"
                                   className="material-symbols-outlined text-[22px]"
@@ -803,14 +855,28 @@ export default function ClientLayout({
 
           {showLoginModal && (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#142522]/50 backdrop-blur-sm">
-              <div ref={noticeDialogRef} role="dialog" aria-modal="true" aria-labelledby="login-required-title" className="bg-[#f7f8f2] border border-[#dce4d6] rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto shadow-2xl">
+              <div
+                ref={noticeDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="login-required-title"
+                className="bg-[#f7f8f2] border border-[#dce4d6] rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto shadow-2xl"
+              >
                 <div className="bg-[#173e31] p-6 text-center">
                   <div className="w-16 h-16 bg-[#e2f2a6] text-[#173e31] rounded-2xl flex items-center justify-center mx-auto">
-                    <span aria-hidden="true" className="material-symbols-outlined text-3xl">lock</span>
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined text-3xl"
+                    >
+                      lock
+                    </span>
                   </div>
                 </div>
                 <div className="p-6 text-center">
-                  <h3 id="login-required-title" className="text-lg font-bold text-[#142522] mb-2">
+                  <h3
+                    id="login-required-title"
+                    className="text-lg font-bold text-[#142522] mb-2"
+                  >
                     {t("common.loginRequiredTitle")}
                   </h3>
                   <p className="text-sm text-gray-500 leading-relaxed mb-6 whitespace-pre-line">
@@ -840,7 +906,13 @@ export default function ClientLayout({
 
           {showProfileIncompleteModal && (
             <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-[#142522]/50 backdrop-blur-sm">
-              <div ref={noticeDialogRef} role="dialog" aria-modal="true" aria-labelledby="profile-incomplete-title" className="bg-white rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto shadow-2xl">
+              <div
+                ref={noticeDialogRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="profile-incomplete-title"
+                className="bg-white rounded-3xl w-full max-w-sm max-h-[90dvh] overflow-y-auto shadow-2xl"
+              >
                 {/* 아이콘 헤더 */}
                 <div className="bg-[#e8f3ed] p-6 text-center">
                   <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto shadow-lg">
@@ -850,7 +922,10 @@ export default function ClientLayout({
 
                 {/* 본문 */}
                 <div className="p-6 text-center">
-                  <h3 id="profile-incomplete-title" className="text-lg font-bold text-[#142522] mb-2">
+                  <h3
+                    id="profile-incomplete-title"
+                    className="text-lg font-bold text-[#142522] mb-2"
+                  >
                     {t("common.profileIncompleteTitle")}
                   </h3>
                   <p className="text-sm text-gray-500 leading-relaxed mb-4 whitespace-pre-line">

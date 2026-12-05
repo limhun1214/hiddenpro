@@ -6,6 +6,9 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
+import { fetchQuoteSendStatus, type QuoteSendStatus } from "@/lib/quoteBilling";
+import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
+import QuoteQuotaBanner from "@/components/pro/QuoteQuotaBanner";
 
 export default function ProWalletPage() {
   const t = useTranslations();
@@ -36,6 +39,9 @@ export default function ProWalletPage() {
   const [chargeAmountPending, setChargeAmountPending] = useState<number | null>(
     null,
   );
+  // 무료 운영 여부·결제(충전) 노출 여부·오늘 남은 견적 (서버 설정 기준)
+  const [quoteStatus, setQuoteStatus] = useState<QuoteSendStatus | null>(null);
+  const paymentEnabled = quoteStatus?.paymentEnabled === true;
 
   useEffect(() => {
     const fetchWalletData = async () => {
@@ -82,6 +88,12 @@ export default function ProWalletPage() {
         .order("requested_at", { ascending: false })
         .limit(10);
       if (payoutData) setPayoutHistory(payoutData);
+
+      try {
+        setQuoteStatus(await fetchQuoteSendStatus());
+      } catch (e: unknown) {
+        console.error("견적 상태 조회 에러:", e);
+      }
 
       setLoading(false);
     };
@@ -331,24 +343,35 @@ export default function ProWalletPage() {
             </div>
           )}
 
-          <div className="pt-2 w-full flex justify-center">
-            <button
-              onClick={() => setIsChargeModalOpen(true)}
-              className="w-full max-w-[300px] py-4 bg-[#176b57] hover:bg-[#124c40] text-white font-bold text-lg rounded-xl shadow-[0_32px_64px_-15px_rgba(0,15,93,0.18)] active:scale-[0.96] transition-all flex items-center justify-center gap-2"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="currentColor"
+          {/* 결제 오픈 전: 무료 안내 / 결제 오픈 후: 충전 버튼 */}
+          {!loading && quoteStatus?.freeMode && (
+            <p className="max-w-sm text-xs leading-relaxed text-[#526058] break-keep">
+              {t("quoteBilling.creditsLaterNote")}
+            </p>
+          )}
+          {paymentEnabled && (
+            <div className="pt-2 w-full flex justify-center">
+              <button
+                onClick={() => setIsChargeModalOpen(true)}
+                className="w-full max-w-[300px] py-4 bg-[#176b57] hover:bg-[#124c40] text-white font-bold text-lg rounded-xl shadow-[0_32px_64px_-15px_rgba(0,15,93,0.18)] active:scale-[0.96] transition-all flex items-center justify-center gap-2"
               >
-                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
-              </svg>
-              {t("wallet.chargeBtn")}
-            </button>
-          </div>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
+                </svg>
+                {t("wallet.chargeBtn")}
+              </button>
+            </div>
+          )}
         </section>
+
+        {/* ── 견적 발송 안내 (무료 여부·오늘 남은 견적) ── */}
+        {!loading && quoteStatus && <QuoteQuotaBanner status={quoteStatus} />}
 
         {/* ── Error ── */}
         {errorMsg && (
@@ -395,60 +418,62 @@ export default function ProWalletPage() {
           </section>
         )}
 
-        {/* ── Referral Banner (Bento Style) ── */}
-        <section className="relative overflow-hidden rounded-xl bg-[#cbe1d5]/30 p-6 cursor-pointer">
-          <div className="absolute top-1/2 right-3 -translate-y-1/2 opacity-20 pointer-events-none">
-            {/* card_giftcard: 리본 달린 직사각형 선물 카드 */}
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="140"
-              height="140"
-              viewBox="0 0 24 24"
-            >
-              {/* 카드 본체 */}
-              <rect
-                x="1"
-                y="8"
-                width="22"
-                height="13"
-                rx="1.5"
-                fill="#176b57"
-              />
-              {/* 가로 리본 줄무늬 */}
-              <rect
-                x="1"
-                y="12"
-                width="22"
-                height="3"
-                fill="white"
-                fillOpacity="0.3"
-              />
-              {/* 리본 왼쪽 루프 */}
-              <path d="M12 8 Q9 2 5 5 Q3 8 7 9 Z" fill="#176b57" />
-              {/* 리본 오른쪽 루프 */}
-              <path d="M12 8 Q15 2 19 5 Q21 8 17 9 Z" fill="#176b57" />
-              {/* 리본 매듭 */}
-              <ellipse cx="12" cy="8" rx="1.8" ry="1.5" fill="#176b57" />
-            </svg>
-          </div>
-          <div className="relative z-10 space-y-4">
-            <div className="space-y-1">
-              <h3 className="font-headline font-bold text-xl leading-tight text-[#22352c]">
-                {t("referral.inviteBanner")}
-              </h3>
-              <p className="text-[#526058] text-sm max-w-[240px]">
-                Share the Sapphire experience with your network and grow your
-                ledger.
-              </p>
+        {/* ── Referral Banner (Bento Style) — 추천인 프로그램 폐기로 비노출 ── */}
+        {REFERRAL_PROGRAM_ENABLED && (
+          <section className="relative overflow-hidden rounded-xl bg-[#cbe1d5]/30 p-6 cursor-pointer">
+            <div className="absolute top-1/2 right-3 -translate-y-1/2 opacity-20 pointer-events-none">
+              {/* card_giftcard: 리본 달린 직사각형 선물 카드 */}
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="140"
+                height="140"
+                viewBox="0 0 24 24"
+              >
+                {/* 카드 본체 */}
+                <rect
+                  x="1"
+                  y="8"
+                  width="22"
+                  height="13"
+                  rx="1.5"
+                  fill="#176b57"
+                />
+                {/* 가로 리본 줄무늬 */}
+                <rect
+                  x="1"
+                  y="12"
+                  width="22"
+                  height="3"
+                  fill="white"
+                  fillOpacity="0.3"
+                />
+                {/* 리본 왼쪽 루프 */}
+                <path d="M12 8 Q9 2 5 5 Q3 8 7 9 Z" fill="#176b57" />
+                {/* 리본 오른쪽 루프 */}
+                <path d="M12 8 Q15 2 19 5 Q21 8 17 9 Z" fill="#176b57" />
+                {/* 리본 매듭 */}
+                <ellipse cx="12" cy="8" rx="1.8" ry="1.5" fill="#176b57" />
+              </svg>
             </div>
-            <button
-              onClick={() => router.push("/referral")}
-              className="px-6 py-3 bg-[#436757] hover:bg-[#315342] text-white font-bold text-sm rounded-xl transition-colors"
-            >
-              Send Invite
-            </button>
-          </div>
-        </section>
+            <div className="relative z-10 space-y-4">
+              <div className="space-y-1">
+                <h3 className="font-headline font-bold text-xl leading-tight text-[#22352c]">
+                  {t("referral.inviteBanner")}
+                </h3>
+                <p className="text-[#526058] text-sm max-w-[240px]">
+                  Share the Sapphire experience with your network and grow your
+                  ledger.
+                </p>
+              </div>
+              <button
+                onClick={() => router.push("/referral")}
+                className="px-6 py-3 bg-[#436757] hover:bg-[#315342] text-white font-bold text-sm rounded-xl transition-colors"
+              >
+                Send Invite
+              </button>
+            </div>
+          </section>
+        )}
 
         {/* ── Credit History ── */}
         <section className="space-y-6">
@@ -610,7 +635,7 @@ export default function ProWalletPage() {
       </main>
 
       {/* ── Charge Modal ── */}
-      {isChargeModalOpen && (
+      {isChargeModalOpen && paymentEnabled && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-sm p-6 shadow-xl flex flex-col gap-4">
             <h2 className="text-xl font-bold text-center text-gray-900 mb-2">
