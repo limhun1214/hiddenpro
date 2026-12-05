@@ -128,3 +128,18 @@
 - [ ] 로그인 고객·PRO·관리자 실계정 회귀 및 결제/견적/채팅 흐름 검증
 - [x] Cloudflare 배포 어댑터 호환성 및 실제 운영 배포 — 2026-10-01 / fdb5e14 / hidden-pro.com 주요 경로·새 이미지·로그인 UI 확인
 - [ ] 네트워크 정상 환경에서 npm audit 재실행
+
+### 2026-12-06 검색 개선 1단계 (서비스 공개 페이지)
+
+- [x] 운영 기준(fdb5e14) 분리 worktree에서 typecheck·lint·프로덕션 빌드 통과
+- [x] Cloudflare 미리보기(seo-services-2026-12-06): /services·소개 16개 200, 없는 slug 404, canonical·noindex·한국어 쿠키, 375px 가로 넘침 없음, 요청서 미리 채우기(분야→서비스→세부 자동 진행)
+- [x] 운영 배포 — 2026-12-06 / main a10cdd0 / hidden-pro.com 신규·기존 공개 경로 200, sitemap 22개 URL, 관리자 승급 API 비인증 401 유지
+- [x] Google Search Console 도메인 속성 `hidden-pro.com` 등록(Cloudflare DNS TXT `google-site-verification` 확인, 이 TXT 기록은 삭제 금지) 및 `https://hidden-pro.com/sitemap.xml` 제출 — 2026-12-06 / 상태 성공, 발견 페이지 22개
+- [ ] Search Console URL 검사로 서비스 소개 16개 색인 생성 요청(하루 한도 고려해 나눠서)
+  - [x] 1차 9개 — 2026-12-06 / "색인 생성 요청됨" 확인: /services, aircon-cleaning, aircon-repair, house-cleaning, move-in-cleaning, pest-control, house-moving, plumbing-repair, drain-unclogging (10번째에서 일일 할당량 초과)
+  - [ ] 2차 8개(2026-12-07 이후): electrical-wiring, appliance-repair, painting, condo-interior, event-photo-video, party-catering, bir-tax-bookkeeping, business-registration
+- [ ] 2단계(모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크
+- [x] 작업 브랜치(codex/website-refresh-2026-09-28)를 main에 합치기 전 `origin/main`(a10cdd0) 먼저 병합
+- [ ] 관리자에서 서비스 추가·수정·비활성화 시 `node scripts/generate_seo_catalog.mjs` 재실행 후 배포
+- [ ] 모바일 개편 1단계 운영 반영 후 고객·고수 실계정으로 로그인해 휴대폰 상단바(알림·지갑)·하단 탭(받은 견적·받은 요청 배지) 확인
+- [ ] 모바일 개편 1단계와 함께 나간 2026-10-01 작업(무료 견적 모드·관리자 개편) 운영 화면 확인

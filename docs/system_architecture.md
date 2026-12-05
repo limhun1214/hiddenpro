@@ -258,8 +258,10 @@ export function QuotesClient() {
 common, legal, businessInfo, inquiry, notifications, myReviews, proReviews,
 profile, wallet, proRequestList, customerQuotes, footer, brandPanel, chatRoom,
 requestForm, proProfileModal, quoteModal, proBidding, toast, chatList,
-authComplete, landing, pcTopNav
+authComplete, landing, pcTopNav, referralEnded, servicePages
 ```
+
+> 예외(2026-12-06 디렉터 승인): `/services/[slug]`의 긴 소개 본문은 messages가 아니라 서버 전용 한/영 모듈 `src/lib/servicePages.ts`에 둔다. messages는 모든 화면의 브라우저로 전송되므로 긴 본문을 넣지 않는다. 공통 라벨은 `servicePages` 네임스페이스를 쓴다.
 
 **네임스페이스 명명 규칙**: 파일 경로 기반 camelCase
 

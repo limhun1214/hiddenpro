@@ -530,3 +530,14 @@ const { error } = await supabase.auth.refreshSession();
 - 새 기본 히어로: /images/hero-craftsman.webp. 2026-09-28 00:00 KST 이후 생성된 CMS 배너는 우선 적용. 과거 배너는 새 디자인에서 사용하지 않음.
 - 로그인/가입은 globals.css의 hp-auth-* 스타일을 사용하며, 딥그린 헤더·버튼과 크림 본문으로 메인과 색상을 통일. 인증 처리 화면과 로그인 필요 안내도 같은 팔레트 적용.
 - 상세 결과/남은 검토: docs/current/website-refresh-2026-09-28.md.
+
+## 2026-12-06 서비스 공개 페이지·검색 설정
+
+- `/services`: 활성 서비스 전체(분야별). 소개 페이지가 있는 서비스는 `/services/[slug]`로, 나머지는 요청서 미리 채우기 링크(`rel="nofollow"`)로 연결.
+- `/services/[slug]`: 소개 페이지 16개. 서버 컴포넌트 + `runtime = "edge"`, DB 호출 0회. canonical 절대 주소, JSON-LD는 BreadcrumbList·Service만(평점·가격 넣지 않음). 없는 slug는 `notFound()`.
+- 요청서 미리 채우기: `/request?categoryId=<depth1>&depth2=<depth2>&serviceType=<name>` (모두 한글 원값, `DynamicRequestForm` 자동 진행 규칙). 서비스가 목록에서 사라지면 `/request`로만 연결.
+- 본문 위치(디렉터 승인 예외): 긴 본문은 `src/lib/servicePages.ts`(서버 전용 한/영 데이터). messages json에 넣으면 `NextIntlClientProvider`가 모든 화면의 브라우저로 보내기 때문. 버튼·제목 같은 공통 라벨만 `servicePages` 네임스페이스.
+- 서비스 목록 `src/lib/serviceCatalog.ts`와 `public/sitemap.xml`은 `node scripts/generate_seo_catalog.mjs`(frontend에서 실행)가 생성. 공개(anon) 키로 활성 categories만 읽음. 관리자에서 서비스를 추가·수정·비활성화하거나 소개 페이지를 추가하면 다시 실행. 소개 페이지의 `nameEn`이 활성 목록에 없으면 실패한다.
+- `public/robots.txt`: 전체 허용, `/api/`·`/auth/`만 차단, Sitemap 줄. 운영에서는 Cloudflare 관리형 content-signal 내용이 앞에 붙는다.
+- 로그인 전용 구역(admin·chat·pro·profile·customer·quotes·notifications·referral·auth)은 segment `layout.tsx`의 `NOINDEX_METADATA`(`src/lib/site.ts`)로 noindex. robots.txt로 막지 않는다(막으면 noindex를 못 읽음).
+- 남은 2단계(공용 파일, 모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크.
