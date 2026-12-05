@@ -158,7 +158,10 @@ ${items}
 }
 
 async function main() {
-  const generatedOn = new Date().toISOString().slice(0, 10);
+  // 서비스 하루 기준 시간대(Asia/Manila)의 날짜, YYYY-MM-DD
+  const generatedOn = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+  }).format(new Date());
   const rows = await fetchCategories();
   const groups = buildGroups(rows);
 
