@@ -6,12 +6,13 @@ import { useTranslations } from "next-intl";
 
 export default function GlobalFooter() {
   const t = useTranslations();
+  // 휴대폰에서 손가락으로 누르기 쉽게 링크 높이를 44px로 둔다.
   const linkClass =
-    "w-fit text-sm leading-6 text-[#63716a] transition-colors hover:text-[#176b57] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57] rounded-sm";
+    "inline-flex min-h-11 w-fit items-center text-[15px] leading-6 text-[#56665f] transition-colors hover:text-[#176b57] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57] rounded-sm lg:min-h-0 lg:text-sm";
 
   return (
     <footer className="hp-footer shrink-0 border-t border-[#dfe6e1] bg-[#f0f4f1]">
-      <div className="max-w-7xl mx-auto px-6 py-12 lg:px-10 lg:py-16">
+      <div className="max-w-7xl mx-auto px-5 py-10 lg:px-10 lg:py-16">
         <div className="grid grid-cols-2 gap-x-8 gap-y-10 md:grid-cols-[1.5fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 md:col-span-1">
             <Link
@@ -42,7 +43,7 @@ export default function GlobalFooter() {
           </div>
           <nav
             aria-labelledby="footer-services"
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-0 lg:gap-3"
           >
             <h2
               id="footer-services"
@@ -57,7 +58,10 @@ export default function GlobalFooter() {
               {t("pcTopNav.requestQuote")}
             </Link>
           </nav>
-          <nav aria-labelledby="footer-support" className="flex flex-col gap-3">
+          <nav
+            aria-labelledby="footer-support"
+            className="flex flex-col gap-0 lg:gap-3"
+          >
             <h2
               id="footer-support"
               className="mb-1 text-sm font-bold text-[#142522]"
@@ -71,7 +75,10 @@ export default function GlobalFooter() {
               {t("footer.businessInfo")}
             </Link>
           </nav>
-          <nav aria-labelledby="footer-legal" className="flex flex-col gap-3">
+          <nav
+            aria-labelledby="footer-legal"
+            className="flex flex-col gap-0 lg:gap-3"
+          >
             <h2
               id="footer-legal"
               className="mb-1 text-sm font-bold text-[#142522]"

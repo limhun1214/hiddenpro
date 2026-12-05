@@ -1,5 +1,6 @@
 "use client";
 
+import "./home.css";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -32,46 +33,48 @@ type Review = {
 };
 // The September redesign replaces older artwork. Later CMS uploads still take priority.
 const HERO_REFRESH_AT = "2026-09-27T15:00:00.000Z";
-const HERO_IMAGE = "/images/hero-craftsman.webp";
+// 2026-12 모바일 개편 이미지 (ChatGPT 생성, 실제 고객·전문가 사진 아님)
+const HERO_IMAGE = "/images/home/hero-wide.webp";
+const PRO_IMAGE = "/images/home/pro.webp";
 const categoryArt: Record<
   string,
-  { title: string; icon: string; description: string; koDescription: string }
+  { title: string; icon: string; image: string; imageAlt: string }
 > = {
   "이사/청소": {
     title: "Moving & cleaning",
     icon: "cleaning_services",
-    description: "A fresh start for your space.",
-    koDescription: "새로운 공간, 산뜻한 시작.",
+    image: "/images/home/cat-moving-cleaning.webp",
+    imageAlt: "A cleaner wiping a kitchen counter",
   },
   "설치/수리": {
     title: "Installation & repair",
     icon: "handyman",
-    description: "Everyday fixes. Expert hands.",
-    koDescription: "일상의 수리, 전문가의 손길.",
+    image: "/images/home/cat-installation-repair.webp",
+    imageAlt: "A technician servicing a wall air conditioner",
   },
   "인테리어/시공": {
     title: "Interior & construction",
     icon: "chair",
-    description: "Make your space feel like you.",
-    koDescription: "내 취향을 담은 공간.",
+    image: "/images/home/cat-interior-construction.webp",
+    imageAlt: "A painter rolling paint onto a wall",
   },
   "비즈니스/외주": {
     title: "Business & freelance",
     icon: "work",
-    description: "Good ideas, brought to life.",
-    koDescription: "좋은 아이디어를 현실로.",
+    image: "/images/home/cat-business-outsourcing.webp",
+    imageAlt: "A freelancer working on a laptop",
   },
   "이벤트/파티": {
     title: "Events & celebrations",
     icon: "celebration",
-    description: "For moments that matter.",
-    koDescription: "오래 기억될 특별한 순간.",
+    image: "/images/home/cat-events-parties.webp",
+    imageAlt: "A family birthday celebration table",
   },
   "레슨/튜터링": {
     title: "Lessons & tutoring",
     icon: "auto_stories",
-    description: "Your next chapter starts here.",
-    koDescription: "새로운 배움의 시작.",
+    image: "/images/home/cat-lessons-tutoring.webp",
+    imageAlt: "A tutor helping a student with homework",
   },
 };
 
@@ -119,7 +122,6 @@ export default function LandingExperience({
   const [searchError, setSearchError] = useState(false);
   const [open, setOpen] = useState(false);
   const [activeResult, setActiveResult] = useState(-1);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const c = (english: string, korean: string) => (ko ? korean : english);
@@ -274,11 +276,29 @@ export default function LandingExperience({
         service_name: service.name,
         category_title: service.depth1,
       }));
+  // 휴대폰에서 바로 누를 수 있는 서비스: 분야마다 앞의 2개씩, 최대 8개.
+  const quickServices: SearchResult[] = (() => {
+    const perCategory = new Map<string, number>();
+    const picked: SearchResult[] = [];
+    for (const service of services) {
+      const count = perCategory.get(service.depth1) || 0;
+      if (count >= 2) continue;
+      perCategory.set(service.depth1, count + 1);
+      picked.push({
+        service_name: service.name,
+        category_title: service.depth1,
+      });
+      if (picked.length >= 8) break;
+    }
+    return picked;
+  })();
   const serviceLabel = (item: SearchResult) =>
     ko
       ? item.service_name
       : services.find((service) => service.name === item.service_name)
           ?.name_en || item.service_name;
+  const categoryLabel = (title: string) =>
+    ko ? title : categoryArt[title]?.title || title;
   const categoryHref = (category: Category) => {
     // Existing CMS links used a retired route; keep its selected category on the current form.
     if (category.link_url?.startsWith("/quotes/requests/request"))
@@ -291,10 +311,37 @@ export default function LandingExperience({
     return `/request?categoryId=${encodeURIComponent(category.title)}`;
   };
 
+  const isVideoBanner = !!banner?.media_type?.toLowerCase().includes("video");
+  const heroAlt = c(
+    "A HiddenPro professional welcomed at a customer's front door",
+    "고객의 집을 방문한 HiddenPro 전문가",
+  );
+  // CMS 배너(관리자 업로드)가 있으면 우선 사용한다.
+  const renderHeroMedia = (sizes: string) =>
+    isVideoBanner && banner ? (
+      <video
+        src={banner.media_url}
+        controls
+        playsInline
+        preload="metadata"
+        poster={HERO_IMAGE}
+        aria-label={c("Meet HiddenPro professionals", "HiddenPro 전문가 소개")}
+      />
+    ) : (
+      <Image
+        src={banner?.media_url || HERO_IMAGE}
+        alt={heroAlt}
+        fill
+        sizes={sizes}
+        unoptimized={!!banner?.media_url}
+      />
+    );
+
   return (
-    <div className="hp-landing">
+    <div className="home">
+      {/* PC 전용 상단 메뉴 (휴대폰·태블릿은 ClientLayout의 공통 상단바를 쓴다) */}
       {!isLoggedIn && (
-        <header className="hp-header">
+        <header className="hp-header home-desktop-only">
           <div className="hp-container hp-header-inner">
             <Link href="/" className="hp-brand" aria-label="HiddenPro home">
               <span className="hp-brand-symbol">
@@ -312,540 +359,400 @@ export default function LandingExperience({
             </nav>
             <div className="hp-header-actions">
               {isAdminUser && <LanguageSwitcher />}
-              <button onClick={onLogin} className="hp-login">
+              <button onClick={onLogin} className="ds-btn ds-btn--ghost">
                 {c("Log in", "로그인")}
               </button>
-              <button
-                onClick={onJoinPro}
-                className="hp-button hp-button-dark hp-header-pro"
-              >
+              <button onClick={onJoinPro} className="ds-btn ds-btn--dark">
                 {c("Join as a pro", "전문가 등록")}
-                <Icon name="north_east" />
-              </button>
-              <button
-                className="hp-menu-button"
-                aria-label={c("Toggle menu", "메뉴 열기/닫기")}
-                aria-expanded={mobileMenu}
-                aria-controls="landing-mobile-menu"
-                onClick={() => setMobileMenu((value) => !value)}
-              >
-                <Icon name={mobileMenu ? "close" : "menu"} />
               </button>
             </div>
           </div>
-          {mobileMenu && (
-            <nav
-              id="landing-mobile-menu"
-              className="hp-mobile-menu"
-              aria-label={c("Mobile navigation", "모바일 메뉴")}
-            >
-              <a href="#services" onClick={() => setMobileMenu(false)}>
-                {c("Explore services", "서비스 둘러보기")}
-              </a>
-              <a href="#how-it-works" onClick={() => setMobileMenu(false)}>
-                {c("How it works", "이용 방법")}
-              </a>
-              <a href="#for-pros" onClick={() => setMobileMenu(false)}>
-                {c("For professionals", "전문가 안내")}
-              </a>
-              <button
-                onClick={() => {
-                  setMobileMenu(false);
-                  onJoinPro();
-                }}
-              >
-                {c("Join as a pro", "전문가 등록")} ↗
-              </button>
-            </nav>
-          )}
         </header>
       )}
 
-      <section className="hp-hero hp-container" aria-labelledby="hero-title">
-        <div className="hp-hero-copy">
-          <p className="hp-eyebrow">
-            <span className="hp-status-dot" />
-            {c("LIFE, WITH A LITTLE HELP.", "일상에 필요한, 좋은 전문가.")}
-          </p>
-          <h1 id="hero-title">
-            {c("Big plans.", "하고 싶은 일.")}
-            <br />
-            {c("Little fixes.", "해결할 작은 일.")}
-            <br />
-            <span>{c("The right pro.", "딱 맞는 전문가.")}</span>
-          </h1>
-          <p className="hp-hero-description">
-            {c(
-              "From a fresh coat of paint to a fresh start. Find local experts who make your everyday a little better.",
-              "공간의 작은 변화부터 새로운 시작까지. 나의 일상을 더 편하게 만들어 줄 전문가를 만나보세요.",
-            )}
-          </p>
-          <div
-            className="hp-search-wrap"
-            ref={searchRef}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node))
-                setOpen(false);
-            }}
-          >
-            <form
-              className="hp-search"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (activeResult >= 0 && suggestions[activeResult])
-                  selectService(suggestions[activeResult]);
-                else {
-                  setOpen(true);
-                  inputRef.current?.focus();
-                }
+      {/* ── 첫 화면: 제목 + 검색 ── */}
+      <section className="home-hero" aria-labelledby="hero-title">
+        <div className="ds-container home-hero-grid">
+          <div className="home-hero-copy">
+            <h1 id="hero-title" className="ds-title">
+              {c(
+                "Find the right pro for any job",
+                "어떤 일이든 맞는 전문가를 찾아 드려요",
+              )}
+            </h1>
+            <p className="ds-body">
+              {c(
+                "Describe your job once and compare quotes from local professionals. It's free to ask.",
+                "필요한 일을 한 번만 적으면 가까운 전문가들의 견적을 비교할 수 있어요. 요청은 무료예요.",
+              )}
+            </p>
+            <div
+              className="home-search-wrap"
+              ref={searchRef}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node))
+                  setOpen(false);
               }}
             >
-              <Icon name="search" />
-              <label htmlFor="service-search" className="sr-only">
-                {c("What can we help with?", "어떤 서비스가 필요하세요?")}
-              </label>
-              <input
-                id="service-search"
-                ref={inputRef}
-                role="combobox"
-                aria-expanded={open}
-                aria-controls="service-results"
-                aria-autocomplete="list"
-                aria-activedescendant={
-                  activeResult >= 0
-                    ? `service-result-${activeResult}`
-                    : undefined
-                }
-                autoComplete="off"
-                placeholder={c(
-                  "What can we help with?",
-                  "어떤 서비스가 필요하세요?",
-                )}
-                value={query}
-                onFocus={() => setOpen(true)}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setOpen(true);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    setOpen(false);
-                    setActiveResult(-1);
-                  }
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
+              <form
+                className="home-search"
+                role="search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (activeResult >= 0 && suggestions[activeResult])
+                    selectService(suggestions[activeResult]);
+                  else {
                     setOpen(true);
-                    setActiveResult((index) =>
-                      Math.min(index + 1, suggestions.length - 1),
-                    );
-                  }
-                  if (event.key === "ArrowUp") {
-                    event.preventDefault();
-                    setActiveResult((index) => Math.max(index - 1, 0));
+                    inputRef.current?.focus();
                   }
                 }}
-              />
-              <button
-                type="submit"
-                className="hp-search-submit"
-                aria-label={c("Search services", "서비스 검색")}
               >
-                <span>{c("Find a pro", "검색")}</span>
-                <Icon name="arrow_forward" />
-              </button>
-            </form>
-            {open && (
-              <div className="hp-search-results">
-                <p className="hp-search-caption">
-                  {query.trim()
-                    ? c("MATCHING SERVICES", "검색 결과")
-                    : c("EXPLORE SERVICES", "서비스 둘러보기")}
-                </p>
-                <div role="status" aria-live="polite">
-                  {searching ? (
-                    <p className="hp-search-message">
-                      {c(
-                        "Finding the right services…",
-                        "서비스를 찾고 있어요…",
-                      )}
-                    </p>
-                  ) : searchError ? (
-                    <p className="hp-search-message">
-                      {c(
-                        "Search is unavailable. Please try again or browse services below.",
-                        "검색을 불러오지 못했어요. 다시 시도하거나 아래 서비스를 살펴보세요.",
-                      )}
-                    </p>
-                  ) : !suggestions.length ? (
-                    <p className="hp-search-message">
-                      {loading
-                        ? c("Loading services…", "서비스를 불러오는 중…")
-                        : c(
-                            "No services found. Browse all services to get started.",
-                            "검색 결과가 없어요. 전체 서비스에서 찾아보세요.",
-                          )}
-                    </p>
-                  ) : null}
-                </div>
-                <ul
-                  id="service-results"
-                  role="listbox"
-                  aria-label={c("Service suggestions", "서비스 추천")}
-                >
-                  {!searching &&
-                    suggestions.map((item, index) => (
-                      <li
-                        id={`service-result-${index}`}
-                        role="option"
-                        aria-selected={activeResult === index}
-                        key={`${item.category_title}-${item.service_name}`}
-                        className={activeResult === index ? "is-active" : ""}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => selectService(item)}
-                        >
-                          <span>
-                            {serviceLabel(item)}
-                            <small>
-                              {ko
-                                ? item.category_title
-                                : categoryArt[item.category_title]?.title ||
-                                  item.category_title}
-                            </small>
-                          </span>
-                          <Icon name="north_east" />
-                        </button>
-                      </li>
-                    ))}
-                </ul>
+                <Icon name="search" />
+                <label htmlFor="service-search" className="sr-only">
+                  {c(
+                    "What do you need help with?",
+                    "어떤 서비스가 필요하세요?",
+                  )}
+                </label>
+                <input
+                  id="service-search"
+                  ref={inputRef}
+                  role="combobox"
+                  type="search"
+                  enterKeyHint="search"
+                  aria-expanded={open}
+                  aria-controls="service-results"
+                  aria-autocomplete="list"
+                  aria-activedescendant={
+                    activeResult >= 0
+                      ? `service-result-${activeResult}`
+                      : undefined
+                  }
+                  autoComplete="off"
+                  placeholder={c(
+                    "e.g. aircon cleaning, plumbing",
+                    "예: 에어컨 청소, 배관 수리",
+                  )}
+                  value={query}
+                  onFocus={() => setOpen(true)}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setOpen(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      setOpen(false);
+                      setActiveResult(-1);
+                    }
+                    if (event.key === "ArrowDown") {
+                      event.preventDefault();
+                      setOpen(true);
+                      setActiveResult((index) =>
+                        Math.min(index + 1, suggestions.length - 1),
+                      );
+                    }
+                    if (event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setActiveResult((index) => Math.max(index - 1, 0));
+                    }
+                  }}
+                />
                 <button
-                  className="hp-search-all"
-                  onClick={() => beginRequest()}
+                  type="submit"
+                  className="home-search-submit"
+                  aria-label={c("Search services", "서비스 검색")}
                 >
-                  {c("Browse all services", "전체 서비스 보기")}
+                  <span className="home-search-submit-text">
+                    {c("Search", "검색")}
+                  </span>
                   <Icon name="arrow_forward" />
                 </button>
-              </div>
-            )}
-          </div>
-          <div className="hp-popular">
-            <span>{c("Explore", "추천")}</span>
-            {[...new Set(services.map((service) => service.depth1))]
-              .slice(0, 3)
-              .map((title) => (
-                <button
-                  key={title}
-                  onClick={() =>
-                    beginRequest(
-                      `/request?categoryId=${encodeURIComponent(title)}`,
-                    )
-                  }
-                >
-                  {ko ? title : categoryArt[title]?.title || title}
-                  <Icon name="north_east" />
-                </button>
-              ))}
-          </div>
-          <p className="hp-hero-note">
-            <Icon name="check_circle" />
-            {c(
-              "Compare quotes. Chat directly. Choose with confidence.",
-              "견적 비교부터 직접 상담까지, 내게 맞는 선택.",
-            )}
-          </p>
-        </div>
-        <div className="hp-hero-visual">
-          <div className="hp-photo-frame">
-            {banner?.media_type?.toLowerCase().includes("video") ? (
-              <video
-                className="hp-hero-photo"
-                src={banner.media_url}
-                controls
-                playsInline
-                preload="metadata"
-                poster={HERO_IMAGE}
-                aria-label={c(
-                  "Meet HiddenPro professionals",
-                  "HiddenPro 전문가 소개",
-                )}
-              />
-            ) : (
-              <Image
-                src={banner?.media_url || HERO_IMAGE}
-                alt={c(
-                  "A craftsman fitting an oak shelf in a sunlit home",
-                  "밝은 집에서 원목 선반을 설치하는 전문가",
-                )}
-                fill
-                priority
-                sizes="(max-width: 700px) 100vw, 48vw"
-                className="hp-hero-photo"
-                unoptimized={!!banner?.media_url}
-              />
-            )}
-            <div className="hp-photo-caption">
-              <span>
-                {c("GOOD PEOPLE. GREAT WORK.", "좋은 사람, 확실한 일솜씨.")}
-              </span>
-              <span>01 — HIDDENPRO</span>
+              </form>
+              {open && (
+                <div className="home-search-results">
+                  <p className="home-search-caption">
+                    {query.trim()
+                      ? c("Matching services", "검색 결과")
+                      : c("Suggested services", "추천 서비스")}
+                  </p>
+                  <div role="status" aria-live="polite">
+                    {searching ? (
+                      <p className="home-search-message">
+                        {c(
+                          "Finding the right services…",
+                          "서비스를 찾고 있어요…",
+                        )}
+                      </p>
+                    ) : searchError ? (
+                      <p className="home-search-message">
+                        {c(
+                          "Search is unavailable. Please try again or browse the categories below.",
+                          "검색을 불러오지 못했어요. 다시 시도하거나 아래 분야에서 찾아보세요.",
+                        )}
+                      </p>
+                    ) : !suggestions.length ? (
+                      <p className="home-search-message">
+                        {loading
+                          ? c("Loading services…", "서비스를 불러오는 중…")
+                          : c(
+                              "No services found. Try another word or browse all services.",
+                              "검색 결과가 없어요. 다른 단어로 찾거나 전체 서비스를 살펴보세요.",
+                            )}
+                      </p>
+                    ) : null}
+                  </div>
+                  <ul
+                    id="service-results"
+                    role="listbox"
+                    aria-label={c("Service suggestions", "서비스 추천")}
+                  >
+                    {!searching &&
+                      suggestions.map((item, index) => (
+                        <li
+                          id={`service-result-${index}`}
+                          role="option"
+                          aria-selected={activeResult === index}
+                          key={`${item.category_title}-${item.service_name}`}
+                          className={activeResult === index ? "is-active" : ""}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => selectService(item)}
+                          >
+                            <span>
+                              <strong>{serviceLabel(item)}</strong>
+                              <small>
+                                {categoryLabel(item.category_title)}
+                              </small>
+                            </span>
+                            <Icon name="chevron_right" />
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                  <button
+                    className="home-search-all"
+                    onClick={() => beginRequest()}
+                  >
+                    {c("Browse all services", "전체 서비스 보기")}
+                    <Icon name="arrow_forward" />
+                  </button>
+                </div>
+              )}
             </div>
+            <ul className="home-hero-note">
+              <li>
+                <Icon name="check_circle" />
+                {c("Free to request", "요청 무료")}
+              </li>
+              <li>
+                <Icon name="check_circle" />
+                {c("Compare quotes", "견적 비교")}
+              </li>
+              <li>
+                <Icon name="check_circle" />
+                {c("Chat before you choose", "고르기 전 채팅 상담")}
+              </li>
+            </ul>
           </div>
-          <div className="hp-visual-stamp" aria-hidden="true">
-            <Icon name="asterisk" />
+          <div className="home-hero-media home-desktop-only">
+            {renderHeroMedia("(min-width: 1024px) 50vw, 0px")}
           </div>
-          <div className="hp-project-note">
-            <span className="hp-project-icon">
-              <Icon name="task_alt" />
-            </span>
-            <div>
-              <strong>
-                {c(
-                  "One less thing on your list.",
-                  "할 일 목록이 하나 줄었어요.",
-                )}
-              </strong>
-              <span>
-                {c(
-                  "More time for what matters.",
-                  "소중한 일에 더 많은 시간을.",
-                )}
-              </span>
-            </div>
-            <Icon name="north_east" />
-          </div>
-          <span className="hp-side-caption" aria-hidden="true">
-            A LITTLE EXPERTISE GOES A LONG WAY.
-          </span>
         </div>
       </section>
 
-      <div className="hp-promise-strip">
-        <div className="hp-container">
-          {[
-            {
-              icon: "chat_bubble",
-              en: "Direct conversations",
-              ko: "전문가와 직접 상담",
-            },
-            {
-              icon: "compare_arrows",
-              en: "Quotes worth comparing",
-              ko: "한눈에 비교하는 견적",
-            },
-            {
-              icon: "tune",
-              en: "Your project. Your choice.",
-              ko: "내 프로젝트, 나의 선택",
-            },
-          ].map((item) => (
-            <span key={item.icon}>
-              <Icon name={item.icon} />
-              {ko ? item.ko : item.en}
-            </span>
-          ))}
-        </div>
-      </div>
-
+      {/* ── 분야 ── */}
       <section
         id="services"
-        className="hp-section hp-container"
+        className="ds-container home-section"
         aria-labelledby="services-title"
       >
-        <div className="hp-section-heading">
-          <div>
-            <p className="hp-eyebrow">
-              {c("A PRO FOR EVERY PROJECT", "어떤 일이든, 맞는 전문가")}
-            </p>
-            <h2 id="services-title">
-              {c("What’s on your list?", "어떤 도움이 필요하세요?")}
-            </h2>
-          </div>
-          <button className="hp-text-link" onClick={() => beginRequest()}>
-            {c("Explore all services", "전체 서비스 보기")}
-            <Icon name="north_east" />
+        <div className="home-section-head">
+          <h2 id="services-title" className="ds-section-title">
+            {c("Browse by category", "분야별로 찾기")}
+          </h2>
+          <button className="home-link" onClick={() => beginRequest()}>
+            {c("All services", "전체 보기")}
+            <Icon name="chevron_right" />
           </button>
         </div>
+        {catalogError && (
+          <div className="home-notice" role="status">
+            <span>
+              {c(
+                "Some services couldn’t load.",
+                "일부 서비스를 불러오지 못했어요.",
+              )}
+            </span>
+            <button
+              className="ds-btn ds-btn--secondary ds-btn--sm"
+              onClick={() => setReload((value) => value + 1)}
+            >
+              {c("Try again", "다시 시도")}
+            </button>
+          </div>
+        )}
         {loading ? (
           <div
-            className="hp-category-grid"
+            className="home-categories"
             aria-busy="true"
             aria-label={c("Loading services", "서비스 불러오는 중")}
           >
             {Array.from({ length: 6 }, (_, index) => (
-              <div key={index} className="hp-category-card hp-skeleton" />
+              <div key={index} className="home-skeleton" />
             ))}
           </div>
-        ) : (
-          <>
-            {catalogError && (
-              <div className="hp-inline-notice" role="status">
-                <span>
-                  {c(
-                    "Some services couldn’t load. Please try again.",
-                    "일부 서비스를 불러오지 못했어요. 다시 시도해 주세요.",
-                  )}
-                </span>
-                <button onClick={() => setReload((value) => value + 1)}>
-                  {c("Try again", "다시 시도")}
-                </button>
-              </div>
-            )}
-            <div className="hp-category-grid">
-              {visibleCategories.map((category, index) => {
-                const art = categoryArt[category.title];
-                return (
-                  <Link
-                    key={category.id}
-                    href={categoryHref(category)}
-                    onClick={(event) => {
-                      if (isProUser) {
-                        event.preventDefault();
-                        beginRequest();
-                      }
-                    }}
-                    className="hp-category-card"
-                  >
-                    <div className="hp-category-top">
-                      <span
-                        className={`hp-category-icon hp-category-icon-${index % 6}`}
-                      >
-                        <Icon name={art?.icon || "home_repair_service"} />
-                      </span>
-                      <span className="hp-category-number">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                    <div>
-                      <h3>
-                        {ko
-                          ? category.title
-                          : category.title_en || art?.title || category.title}
-                      </h3>
-                      <p>
-                        {ko
-                          ? category.description || art?.koDescription
-                          : category.description_en || art?.description}
-                      </p>
-                    </div>
-                    <span className="hp-category-arrow">
-                      <Icon name="north_east" />
+        ) : visibleCategories.length ? (
+          <div className="home-categories">
+            {visibleCategories.map((category) => {
+              const art = categoryArt[category.title];
+              return (
+                <Link
+                  key={category.id}
+                  href={categoryHref(category)}
+                  onClick={(event) => {
+                    if (isProUser) {
+                      event.preventDefault();
+                      beginRequest();
+                    }
+                  }}
+                  className="home-category"
+                >
+                  {art ? (
+                    <span className="home-category-image">
+                      <Image
+                        src={art.image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 768px) 16vw, 33vw"
+                      />
                     </span>
-                  </Link>
-                );
-              })}
-            </div>
-            {!catalogError && !visibleCategories.length && (
-              <p className="hp-inline-notice">
-                {c(
-                  "New services are on their way. Please check back soon.",
-                  "새로운 서비스를 준비하고 있어요. 잠시 후 다시 방문해 주세요.",
-                )}
-              </p>
-            )}
-          </>
+                  ) : (
+                    <span className="home-category-image home-category-image--icon">
+                      <Icon name="home_repair_service" />
+                    </span>
+                  )}
+                  <span className="home-category-name">
+                    {ko
+                      ? category.title
+                      : category.title_en || art?.title || category.title}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          !catalogError && (
+            <p className="ds-body">
+              {c(
+                "New services are on their way. Please check back soon.",
+                "새로운 서비스를 준비하고 있어요. 잠시 후 다시 방문해 주세요.",
+              )}
+            </p>
+          )
         )}
       </section>
 
-      <section id="how-it-works" className="hp-how-section">
-        <div className="hp-container hp-how-layout">
-          <div>
-            <p className="hp-eyebrow">
-              {c(
-                "LESS SEARCHING. MORE LIVING.",
-                "찾는 시간은 줄이고, 일상은 더 여유롭게.",
-              )}
-            </p>
-            <h2>
-              {c("From to-do", "해야 할 일에서")}
-              <br />
-              {c("to done.", "완료한 일로.")}
-              <span className="hp-heading-dot">●</span>
+      {/* ── 바로 요청 ── */}
+      {quickServices.length > 0 && (
+        <section
+          className="ds-container home-section"
+          aria-labelledby="quick-title"
+        >
+          <div className="home-section-head">
+            <h2 id="quick-title" className="ds-section-title">
+              {c("Start a request", "바로 요청하기")}
             </h2>
-            <p>
-              {c(
-                "Good help should be easy to find. Here’s how to make your next project happen.",
-                "좋은 전문가를 만나는 일은 쉬워야 하니까. 세 단계로 다음 프로젝트를 시작하세요.",
-              )}
-            </p>
-            <button
-              className="hp-button hp-button-dark"
-              onClick={() => beginRequest()}
-            >
-              {c("Tell us what you need", "필요한 서비스 요청하기")}
-              <Icon name="arrow_forward" />
-            </button>
           </div>
-          <div className="hp-steps">
+          <div className="home-quick">
+            {quickServices.map((item) => (
+              <button
+                key={`${item.category_title}-${item.service_name}`}
+                className="ds-chip"
+                onClick={() => selectService(item)}
+              >
+                {serviceLabel(item)}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ── 이용 방법 ── */}
+      <section
+        id="how-it-works"
+        className="ds-container home-section"
+        aria-labelledby="how-title"
+      >
+        <div className="home-section-head">
+          <h2 id="how-title" className="ds-section-title">
+            {c("How HiddenPro works", "이용 방법")}
+          </h2>
+        </div>
+        <div className="ds-card home-how">
+          <div className="home-how-media home-mobile-only">
+            {renderHeroMedia("(max-width: 1023px) 100vw, 0px")}
+          </div>
+          <ol className="home-steps">
             {[
               {
-                n: "01",
-                icon: "edit_note",
-                title: c(
-                  "Tell us about your project",
-                  "필요한 일을 알려주세요",
-                ),
+                title: c("Tell us what you need", "필요한 일을 알려 주세요"),
                 text: c(
-                  "A few details about what you need, where, and when. We’ll take it from there.",
-                  "어떤 일이 필요한지, 장소와 일정을 간단히 알려주세요.",
+                  "Answer a few quick questions about the job, place and time.",
+                  "어떤 일인지, 장소와 일정을 몇 가지 질문으로 알려 주세요.",
                 ),
               },
               {
-                n: "02",
-                icon: "forum",
-                title: c("Meet your options", "견적을 비교하고 상담하세요"),
+                title: c("Get quotes", "견적을 받아 보세요"),
                 text: c(
-                  "Receive quotes from professionals. Compare profiles and chat about the details.",
-                  "전문가의 견적과 프로필을 비교하고 채팅으로 자세히 이야기하세요.",
+                  "Local professionals send you quotes. Compare prices and profiles.",
+                  "가까운 전문가들이 견적을 보내요. 가격과 프로필을 비교하세요.",
                 ),
               },
               {
-                n: "03",
-                icon: "done_all",
-                title: c(
-                  "Choose your kind of expert",
-                  "내게 맞는 전문가를 선택하세요",
-                ),
+                title: c("Chat and choose", "채팅으로 상담하고 고르세요"),
                 text: c(
-                  "Find the right fit for your budget and your plans. Then make it happen.",
-                  "예산과 계획에 맞는 전문가와 함께 시작하세요.",
+                  "Ask questions in chat, then pick the pro that fits you.",
+                  "채팅으로 궁금한 점을 묻고 나에게 맞는 전문가를 고르세요.",
                 ),
               },
-            ].map((step) => (
-              <article className="hp-step" key={step.n}>
-                <span className="hp-step-number">{step.n}</span>
+            ].map((step, index) => (
+              <li className="home-step" key={step.title}>
+                <span className="home-step-number">{index + 1}</span>
                 <div>
                   <h3>{step.title}</h3>
                   <p>{step.text}</p>
                 </div>
-                <Icon name={step.icon} />
-              </article>
+              </li>
             ))}
-          </div>
+          </ol>
+          <button
+            className="ds-btn ds-btn--primary ds-btn--block"
+            onClick={() => beginRequest()}
+          >
+            {c("Request a service", "서비스 요청하기")}
+            <Icon name="arrow_forward" />
+          </button>
         </div>
       </section>
 
+      {/* ── 후기 (관리자가 메인 노출로 고른 실제 후기만) ── */}
       {reviews.length > 0 && !reviewError && (
-        <section className="hp-section hp-container">
-          <div className="hp-section-heading">
-            <div>
-              <p className="hp-eyebrow">
-                {c("REAL EXPERIENCES", "직접 경험한 이야기")}
-              </p>
-              <h2>
-                {c(
-                  "Good work gets talked about.",
-                  "좋은 경험은 후기로 남아요.",
-                )}
-              </h2>
-            </div>
-            <Icon name="format_quote" className="hp-large-quote" />
+        <section
+          className="ds-container home-section"
+          aria-labelledby="reviews-title"
+        >
+          <div className="home-section-head">
+            <h2 id="reviews-title" className="ds-section-title">
+              {c("What customers say", "고객 후기")}
+            </h2>
           </div>
-          <div className="hp-reviews">
+          <div className="home-reviews">
             {reviews.map((review) => (
-              <article className="hp-review" key={review.review_id}>
+              <article className="ds-card home-review" key={review.review_id}>
                 <div
-                  className="hp-review-stars"
+                  className="home-review-stars"
+                  role="img"
                   aria-label={`${review.rating} / 5`}
                 >
                   {Array.from({ length: 5 }, (_, i) => (
@@ -858,25 +765,25 @@ export default function LandingExperience({
                   ))}
                 </div>
                 <blockquote>{review.comment}</blockquote>
-                <div className="hp-review-author">
+                <div className="home-review-author">
                   {review.users?.avatar_url ? (
                     <Image
                       src={review.users.avatar_url}
                       alt=""
-                      width={40}
-                      height={40}
+                      width={36}
+                      height={36}
                       unoptimized
                     />
                   ) : (
-                    <span className="hp-review-avatar">
+                    <span className="home-review-avatar">
                       <Icon name="person" />
                     </span>
                   )}
-                  <strong>
+                  <span>
                     {review.users?.nickname ||
                       review.users?.name ||
                       c("HiddenPro customer", "HiddenPro 고객")}
-                  </strong>
+                  </span>
                 </div>
               </article>
             ))}
@@ -884,61 +791,70 @@ export default function LandingExperience({
         </section>
       )}
 
-      <section id="for-pros" className="hp-container hp-pro-section">
-        <div className="hp-pro-banner">
-          <div className="hp-pro-copy">
-            <p className="hp-eyebrow">
-              {c("GOOD AT WHAT YOU DO?", "당신의 전문성이 필요한 곳")}
-            </p>
-            <h2>
-              {c("Your skills.", "당신의 실력.")}
-              <br />
-              {c("Someone’s next big thing.", "누군가의 멋진 시작.")}
+      {/* ── 전문가 모집 ── */}
+      <section
+        id="for-pros"
+        className="ds-container home-section"
+        aria-labelledby="pro-title"
+      >
+        <div className="home-pro">
+          <div className="home-pro-media">
+            <Image
+              src={PRO_IMAGE}
+              alt={c(
+                "A professional checking new requests on her phone",
+                "휴대폰으로 새 요청을 확인하는 전문가",
+              )}
+              width={960}
+              height={640}
+              sizes="(min-width: 768px) 50vw, 100vw"
+            />
+          </div>
+          <div className="home-pro-copy">
+            <h2 id="pro-title">
+              {isProUser
+                ? c("New requests are waiting", "새 요청을 확인해 보세요")
+                : c(
+                    "Grow your business with HiddenPro",
+                    "HiddenPro에서 새 고객을 만나세요",
+                  )}
             </h2>
             <p>
               {c(
-                "Bring your expertise to HiddenPro. Discover new requests, connect with customers, and build what comes next.",
-                "HiddenPro에서 당신의 전문성을 펼쳐보세요. 새로운 요청을 찾고, 고객과 연결하고, 다음 기회를 만들어 보세요.",
+                "See requests in your area and send quotes to new customers.",
+                "내 지역의 요청을 확인하고 새 고객에게 견적을 보내 보세요.",
               )}
             </p>
             <button
-              className="hp-button hp-button-lime"
+              className="ds-btn ds-btn--lime"
               onClick={
                 isProUser ? () => router.push("/pro/requests") : onJoinPro
               }
             >
               {isProUser
                 ? c("View customer requests", "고객 요청 확인하기")
-                : c("Become a HiddenPro", "HiddenPro 전문가 시작하기")}
-              <Icon name="north_east" />
+                : c("Join as a pro", "전문가로 시작하기")}
+              <Icon name="arrow_forward" />
             </button>
-          </div>
-          <div className="hp-pro-art" aria-hidden="true">
-            <span className="hp-art-ring hp-art-ring-one" />
-            <span className="hp-art-ring hp-art-ring-two" />
-            <span className="hp-art-ring hp-art-ring-three" />
-            <span className="hp-art-star">✳</span>
-            <span className="hp-art-label">
-              GREAT WORK
-              <br />
-              STARTS WITH YOU.
-            </span>
           </div>
         </div>
       </section>
 
-      <section className="hp-container hp-faq-section">
-        <div>
-          <p className="hp-eyebrow">
-            {c("A LITTLE MORE CLARITY", "시작 전, 궁금한 이야기")}
-          </p>
-          <h2>{c("Good questions.", "자주 묻는 질문.")}</h2>
-          <Link className="hp-text-link" href="/support/inquiry">
-            {c("Get in touch", "고객 지원 문의")}
-            <Icon name="north_east" />
+      {/* ── 자주 묻는 질문 ── */}
+      <section
+        className="ds-container home-section"
+        aria-labelledby="faq-title"
+      >
+        <div className="home-section-head">
+          <h2 id="faq-title" className="ds-section-title">
+            {c("Questions", "자주 묻는 질문")}
+          </h2>
+          <Link className="home-link" href="/support/inquiry">
+            {c("Contact us", "문의하기")}
+            <Icon name="chevron_right" />
           </Link>
         </div>
-        <div className="hp-faq-list">
+        <div className="ds-card home-faq">
           {[
             {
               q: c(
@@ -967,7 +883,7 @@ export default function LandingExperience({
               ),
               a: c(
                 "Select “Join as a pro”, create your account, and complete your professional profile with your services and service area to start exploring requests.",
-                "‘전문가 등록’에서 가입한 후, 제공 서비스와 활동 지역 등 프로필을 완성하면 고객 요청을 살펴볼 수 있어요.",
+                "‘전문가로 시작하기’에서 가입한 후, 제공 서비스와 활동 지역 등 프로필을 완성하면 고객 요청을 살펴볼 수 있어요.",
               ),
             },
           ].map((item) => (

@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "icons": "node scripts/build_icon_list.mjs",
+    "prebuild": "node scripts/build_icon_list.mjs",
     "build": "next build",
     "build:pages": "npx --yes --package=@cloudflare/next-on-pages@1.13.16 --package=wrangler@4.100.0 next-on-pages",
     "start": "next start",

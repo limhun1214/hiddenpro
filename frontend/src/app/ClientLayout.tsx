@@ -498,6 +498,13 @@ export default function ClientLayout({
 
   const customerNav = [
     { label: t("pcTopNav.home"), href: "/", icon: "🏠", key: "home" },
+    // 앱 하단 탭: 고객·비로그인 사용자는 어디서든 바로 견적을 요청할 수 있게 한다.
+    {
+      label: t("pcTopNav.requestQuote"),
+      href: "/request",
+      icon: "📝",
+      key: "request",
+    },
     {
       label: t("pcTopNav.receivedQuotes"),
       href: "/quotes/received",
@@ -536,6 +543,7 @@ export default function ClientLayout({
 
   const NAV_ICONS: Record<string, string> = {
     home: "home",
+    request: "add_circle",
     quotes: "request_quote",
     chat: "chat",
     profile: "person",
@@ -551,7 +559,15 @@ export default function ClientLayout({
   const isAdminPage = currentPath.startsWith("/admin");
 
   const hideFooter = isChatRoom || isRequestForm || isAdminPage || !!userId;
-  const hideNavBar = isChatRoom || (isLandingPage && !userId) || isAdminPage;
+  // 앱처럼 하단 탭은 로그인 전에도 보인다(채팅방·관리자 화면 제외).
+  const hideNavBar = isChatRoom || isAdminPage;
+  const showMobileTopBar = !isChatRoom && !isAdminPage;
+
+  // 로그인이 필요한 곳을 비로그인 사용자가 누르면 메인의 로그인 창을 연다.
+  const openLogin = () => {
+    if (currentPath === "/") window.dispatchEvent(new Event("hp-open-login"));
+    else router.push("/?login=true");
+  };
 
   // 일반 화면은 문서 스크롤을 사용하고 채팅방만 고정 높이를 유지한다.
   const isSpecialPage = isLandingPage || isAdminPage;
@@ -588,6 +604,7 @@ export default function ClientLayout({
             isLandingPage ? "home" : isAdminPage ? "admin" : "internal"
           }
           data-route={currentPath}
+          data-tabbar={hideNavBar ? "off" : "on"}
         >
           <a
             href="#main-content"
@@ -605,22 +622,15 @@ export default function ClientLayout({
           >
             {(!isSpecialPage || (isLandingPage && !!userId)) && <PCTopNav />}
 
-            {/* 모바일 전용 상단 헤더: 알림 벨 + 언어 전환 */}
-            {(!isSpecialPage || (isLandingPage && !!userId)) && !isChatRoom && (
-              <header className="hp-mobile-header lg:hidden sticky top-0 z-40 w-full border-b border-[#e1e7e3] bg-white/95 backdrop-blur-xl shrink-0">
-                <div className="flex items-center px-5 py-3 gap-2">
-                  <Link
-                    href="/"
-                    aria-label="HiddenPro"
-                    className="mr-auto flex items-center gap-2 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#176b57]"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#173e31] text-white"
-                    >
+            {/* 휴대폰·태블릿 상단바 (앱 화면처럼 모든 화면 공통) */}
+            {showMobileTopBar && (
+              <header className="ds-topbar hp-mobile-header lg:hidden shrink-0">
+                <div className="ds-topbar-inner">
+                  <Link href="/" aria-label="HiddenPro" className="ds-brand">
+                    <span aria-hidden="true" className="ds-brand-mark">
                       <svg
-                        width="28"
-                        height="28"
+                        width="26"
+                        height="26"
                         viewBox="0 0 40 40"
                         fill="none"
                       >
@@ -633,63 +643,69 @@ export default function ClientLayout({
                         <circle cx="32" cy="30" r="2.5" fill="#f7f8f2" />
                       </svg>
                     </span>
-                    <span className="text-xl font-extrabold tracking-[-0.06em] text-[#142522]">
-                      Hidden<span className="text-[#176b57]">Pro</span>
+                    <span>
+                      Hidden<span className="ds-brand-pro">Pro</span>
                     </span>
                   </Link>
-                  {isProUser && (
-                    <button
-                      onClick={() => router.push("/pro/wallet")}
-                      aria-label={t("pcTopNav.wallet")}
-                      aria-current={
-                        currentPath === "/pro/wallet" ? "page" : undefined
-                      }
-                      className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${currentPath === "/pro/wallet" ? "bg-[#e8f3ed] text-[#176b57]" : "text-[#64716b] hover:bg-[#f2f5f3]"}`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="material-symbols-outlined text-[22px]"
-                        style={{
-                          fontVariationSettings:
-                            currentPath === "/pro/wallet"
-                              ? "'FILL' 1"
-                              : "'FILL' 0",
-                        }}
-                      >
-                        account_balance_wallet
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => router.push("/notifications")}
-                    aria-label={t("pcTopNav.notifications")}
-                    aria-current={
-                      currentPath === "/notifications" ? "page" : undefined
-                    }
-                    className={`relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${currentPath === "/notifications" ? "bg-[#e8f3ed] text-[#176b57]" : "text-[#64716b] hover:bg-[#f2f5f3]"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="material-symbols-outlined text-[22px]"
-                      style={{
-                        fontVariationSettings:
-                          unreadNotifsCount > 0 ? "'FILL' 1" : "'FILL' 0",
-                      }}
-                    >
-                      notifications
-                    </span>
-                    {unreadNotifsCount > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-2 right-2 flex h-2.5 w-2.5"
+                  {isAdminUser && <LanguageSwitcher />}
+                  {userId ? (
+                    <>
+                      {isProUser && (
+                        <button
+                          onClick={() => router.push("/pro/wallet")}
+                          aria-label={t("pcTopNav.wallet")}
+                          aria-current={
+                            currentPath === "/pro/wallet" ? "page" : undefined
+                          }
+                          className="ds-icon-btn"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="material-symbols-outlined"
+                            style={{
+                              fontVariationSettings:
+                                currentPath === "/pro/wallet"
+                                  ? "'FILL' 1"
+                                  : "'FILL' 0",
+                            }}
+                          >
+                            account_balance_wallet
+                          </span>
+                        </button>
+                      )}
+                      <button
+                        onClick={() => router.push("/notifications")}
+                        aria-label={t("pcTopNav.notifications")}
+                        aria-current={
+                          currentPath === "/notifications" ? "page" : undefined
+                        }
+                        className="ds-icon-btn"
                       >
                         <span
-                          className={`relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white`}
-                        ></span>
-                      </span>
-                    )}
-                  </button>
-                  {isAdminUser && <LanguageSwitcher />}
+                          aria-hidden="true"
+                          className="material-symbols-outlined"
+                          style={{
+                            fontVariationSettings:
+                              unreadNotifsCount > 0 ? "'FILL' 1" : "'FILL' 0",
+                          }}
+                        >
+                          notifications
+                        </span>
+                        {unreadNotifsCount > 0 && (
+                          <span aria-hidden="true" className="ds-dot" />
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    !isCheckingAuth && (
+                      <button
+                        onClick={openLogin}
+                        className="ds-btn ds-btn--secondary ds-btn--sm"
+                      >
+                        {t("common.loginRequiredBtn")}
+                      </button>
+                    )
+                  )}
                 </div>
               </header>
             )}
@@ -727,17 +743,23 @@ export default function ClientLayout({
                 {!hideNavBar && (
                   <nav
                     aria-label={t("common.primaryNavigation")}
-                    className="hp-bottom-nav fixed bottom-0 left-0 w-full bg-white/95 backdrop-blur-xl border-t border-[#e1e7e3] z-40 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+                    className="ds-tabbar hp-bottom-nav lg:hidden"
                   >
-                    <ul className="flex justify-between items-center h-14 max-w-md mx-auto">
+                    <ul>
                       {currentNav.map((item) => {
                         const isActive =
                           (currentPath.startsWith(item.href) &&
                             item.href !== "/") ||
                           currentPath === item.href;
+                        const showBadge =
+                          (item.key === "chat" && unreadChatsCount > 0) ||
+                          (item.key === "quotes" && hasNewQuotes) ||
+                          (item.key === "requests" && hasNewRequests) ||
+                          (item.key === "notifications" &&
+                            unreadNotifsCount > 0);
 
                         return (
-                          <li key={item.key} className="flex-1">
+                          <li key={item.key}>
                             <Link
                               href={item.href}
                               prefetch={false}
@@ -750,7 +772,7 @@ export default function ClientLayout({
                                   item.href !== "/request"
                                 ) {
                                   e.preventDefault();
-                                  router.push("/");
+                                  openLogin();
                                   return;
                                 }
                                 if (
@@ -769,18 +791,12 @@ export default function ClientLayout({
                                     new Event("gnb-tab-reset"),
                                   );
                               }}
-                              className={`flex flex-col items-center justify-center w-full min-h-14 rounded-xl space-y-1 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57] ${
-                                isActive
-                                  ? "text-[#176b57]"
-                                  : "text-[#64716b] hover:text-[#142522]"
-                              }`}
+                              className="ds-tab"
                             >
-                              <div
-                                className={`relative flex h-7 w-14 items-center justify-center rounded-full ${isActive ? "bg-[#e8f3ed]" : ""}`}
-                              >
+                              <span className="ds-tab-icon">
                                 <span
                                   aria-hidden="true"
-                                  className="material-symbols-outlined text-[22px]"
+                                  className="material-symbols-outlined"
                                   style={{
                                     fontVariationSettings: isActive
                                       ? "'FILL' 1"
@@ -789,56 +805,11 @@ export default function ClientLayout({
                                 >
                                   {NAV_ICONS[item.key] || "circle"}
                                 </span>
-
-                                {item.key === "notifications" &&
-                                  unreadNotifsCount > 0 && (
-                                    <span className="absolute -top-1 -right-2 flex h-3 w-3">
-                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                      <span
-                                        className={`relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white`}
-                                      ></span>
-                                    </span>
-                                  )}
-
-                                {item.key === "chat" &&
-                                  unreadChatsCount > 0 && (
-                                    <span className="absolute -top-1 -right-2 flex h-3 w-3">
-                                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                      <span
-                                        className={`relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white`}
-                                      ></span>
-                                    </span>
-                                  )}
-
-                                {item.key === "quotes" && hasNewQuotes && (
-                                  <span className="absolute -top-1 -right-2 flex h-3 w-3">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white"></span>
-                                  </span>
+                                {showBadge && (
+                                  <span aria-hidden="true" className="ds-dot" />
                                 )}
-
-                                {item.key === "requests" && hasNewRequests && (
-                                  <span className="absolute -top-1 -right-2 flex h-3 w-3">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 border-2 border-white"></span>
-                                  </span>
-                                )}
-
-                                {isProUser && item.key === "wallet" && (
-                                  <span
-                                    className={`absolute -bottom-1 -right-8 flex h-4 px-1 rounded-full bg-yellow-400 items-center justify-center text-[10px] font-black text-white border-2 border-white shadow-sm whitespace-nowrap`}
-                                  >
-                                    {walletBalance !== null
-                                      ? walletBalance.toLocaleString()
-                                      : "C"}
-                                  </span>
-                                )}
-                              </div>
-                              <span
-                                className={`text-[11px] ${isActive ? "font-bold" : "font-medium"}`}
-                              >
-                                {item.label}
                               </span>
+                              <span className="ds-tab-label">{item.label}</span>
                             </Link>
                           </li>
                         );
@@ -892,7 +863,7 @@ export default function ClientLayout({
                     <button
                       onClick={() => {
                         setShowLoginModal(false);
-                        router.push("/?login=true");
+                        openLogin();
                       }}
                       className="flex-[2] py-3 bg-[#173e31] text-white font-bold rounded-xl hover:bg-[#245d47] transition-colors text-sm"
                     >

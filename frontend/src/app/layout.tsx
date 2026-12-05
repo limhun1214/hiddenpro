@@ -1,12 +1,17 @@
 import React from "react";
 import ClientLayout from "./ClientLayout";
 import "./globals.css";
+import "./design-system.css";
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
+import { MATERIAL_SYMBOL_NAMES } from "@/lib/iconNames";
 
+// 앱(홈 화면 설치·앱 포장)으로 실행될 때 화면 끝까지 쓰고, 노치·홈 막대 여백은
+// design-system.css의 env(safe-area-inset-*)로 처리한다.
 export const viewport: Viewport = {
-  themeColor: "#176b57",
+  themeColor: "#ffffff",
+  viewportFit: "cover",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,7 +28,20 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: title, template: "%s | HiddenPro" },
     description,
     applicationName: "HiddenPro",
-    icons: { icon: "/favicon.svg", apple: "/favicon.svg" },
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: [
+        { url: "/favicon.svg", type: "image/svg+xml" },
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180" },
+    },
+    appleWebApp: {
+      capable: true,
+      title: "HiddenPro",
+      statusBarStyle: "default",
+    },
+    formatDetection: { telephone: false },
     openGraph: {
       type: "website",
       siteName: "HiddenPro",
@@ -49,8 +67,11 @@ function GoogleFonts() {
         href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
         rel="stylesheet"
       />
+      {/* 아이콘은 실제로 쓰는 것만 받는다(약 1.1MB → 수십 KB).
+          새 아이콘을 쓰면 `node scripts/build_icon_list.mjs`(prebuild 자동)로 목록을 갱신한다.
+          display=block: 글꼴이 오기 전 아이콘 이름 글자가 잠깐 보이는 현상을 막는다. */}
       <link
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        href={`https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=${MATERIAL_SYMBOL_NAMES}&display=block`}
         rel="stylesheet"
       />
     </>

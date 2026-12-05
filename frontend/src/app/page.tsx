@@ -68,6 +68,16 @@ export default function HomePage() {
   >("login");
   const [authError, setAuthError] = useState("");
   const authLock = React.useRef(false);
+  // 상단바·하단 탭의 로그인 버튼(ClientLayout)이 메인에 있을 때 이 창을 연다.
+  React.useEffect(() => {
+    const openLogin = () => {
+      setAuthMode("login");
+      setAuthError("");
+      setShowLoginModal(true);
+    };
+    window.addEventListener("hp-open-login", openLogin);
+    return () => window.removeEventListener("hp-open-login", openLogin);
+  }, []);
   // ── [확장] 정지 계정 경고 배너 ──
   const [showSuspendedBanner, setShowSuspendedBanner] = useState(false);
   const [showWithdrawnBanner, setShowWithdrawnBanner] = useState(false);

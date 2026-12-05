@@ -1,0 +1,478 @@
+/*
+ * HiddenPro 공통 디자인 규칙 — 2026-12 모바일 우선 개편
+ *
+ * 원칙
+ * - 휴대폰(375px)이 기준이다. 넓은 화면은 min-width 미디어 쿼리로 더한다.
+ * - 글자 크기는 아래 단계만 쓴다. 본문 15~16px, 가장 작은 글자 12px.
+ * - 누르는 요소는 높이 48px(최소 44px). 입력창 글자는 16px(아이폰 자동 확대 방지).
+ * - 색은 변수로만 쓴다. 새 화면에서 #색상 코드를 직접 쓰지 않는다.
+ * - 기존 hp-* 스타일은 그대로 두고, 새 화면·개편 화면은 ds-* 부품을 쓴다.
+ */
+
+:root {
+  --ds-ink: #142522;
+  --ds-ink-2: #2f3f3a;
+  --ds-muted: #56665f;
+  --ds-green: #176b57;
+  --ds-green-strong: #124c40;
+  --ds-forest: #173e31;
+  --ds-green-soft: #e8f3ed;
+  --ds-lime: #e2f2a6;
+  --ds-cream: #f7f8f2;
+  --ds-surface: #ffffff;
+  --ds-line: #dde3da;
+  --ds-line-strong: #c7d4cc;
+  --ds-danger: #b42318;
+
+  --ds-text-xs: 12px;
+  --ds-text-sm: 14px;
+  --ds-text-base: 15px;
+  --ds-text-md: 16px;
+  --ds-text-lg: 18px;
+  --ds-text-xl: 22px;
+  --ds-text-2xl: 28px;
+  --ds-text-3xl: 40px;
+
+  --ds-radius-sm: 10px;
+  --ds-radius-md: 14px;
+  --ds-radius-lg: 20px;
+  --ds-radius-pill: 999px;
+
+  --ds-tap: 48px;
+  --ds-gutter: 20px;
+  --ds-topbar-h: 60px;
+  --ds-tabbar-h: 64px;
+
+  --ds-shadow-sm:
+    0 1px 2px rgb(20 37 34 / 0.06), 0 4px 14px rgb(20 37 34 / 0.05);
+  --ds-shadow-lg: 0 18px 50px rgb(11 36 30 / 0.2);
+}
+
+/* ── 전역 모바일 안전 규칙 ─────────────────────────────── */
+@media (max-width: 1023px) {
+  /* 아이폰은 16px보다 작은 입력창을 누르면 화면을 확대한다. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+      [type="file"]
+    ):not([type="color"]),
+  textarea:not([data-ds-allow-small]),
+  select:not([data-ds-allow-small]) {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* ── 레이아웃 ─────────────────────────────────────────── */
+.ds-container {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: var(--ds-gutter);
+}
+@media (min-width: 1024px) {
+  .ds-container {
+    padding-inline: 40px;
+  }
+}
+
+/* ── 글자 ─────────────────────────────────────────────── */
+.ds-title {
+  margin: 0;
+  color: var(--ds-ink);
+  font-family:
+    "Plus Jakarta Sans", "Manrope", "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
+  font-size: var(--ds-text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.ds-section-title {
+  margin: 0;
+  color: var(--ds-ink);
+  font-family:
+    "Plus Jakarta Sans", "Manrope", "Apple SD Gothic Neo", "Malgun Gothic",
+    sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.ds-body {
+  margin: 0;
+  color: var(--ds-muted);
+  font-size: var(--ds-text-base);
+  line-height: 1.6;
+}
+@media (min-width: 1024px) {
+  .ds-title {
+    font-size: var(--ds-text-3xl);
+  }
+  .ds-section-title {
+    font-size: var(--ds-text-2xl);
+  }
+  .ds-body {
+    font-size: var(--ds-text-md);
+  }
+}
+
+/* ── 버튼 ─────────────────────────────────────────────── */
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--ds-tap);
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-md);
+  font-size: var(--ds-text-md);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    transform 0.1s;
+}
+.ds-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.ds-btn:disabled {
+  opacity: 0.5;
+}
+.ds-btn .material-symbols-outlined {
+  font-size: 20px;
+}
+.ds-btn--primary {
+  background: var(--ds-green);
+  color: #fff;
+}
+.ds-btn--primary:hover:not(:disabled) {
+  background: var(--ds-green-strong);
+}
+.ds-btn--dark {
+  background: var(--ds-forest);
+  color: #fff;
+}
+.ds-btn--dark:hover:not(:disabled) {
+  background: #245d47;
+}
+.ds-btn--lime {
+  background: var(--ds-lime);
+  color: var(--ds-forest);
+}
+.ds-btn--lime:hover:not(:disabled) {
+  background: #d4e88c;
+}
+.ds-btn--secondary {
+  border-color: var(--ds-line-strong);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+.ds-btn--secondary:hover:not(:disabled) {
+  border-color: var(--ds-green);
+  color: var(--ds-green);
+}
+.ds-btn--ghost {
+  background: transparent;
+  color: var(--ds-green);
+}
+.ds-btn--ghost:hover:not(:disabled) {
+  background: var(--ds-green-soft);
+}
+.ds-btn--block {
+  width: 100%;
+}
+.ds-btn--sm {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--ds-radius-sm);
+  font-size: var(--ds-text-sm);
+}
+
+/* 아이콘만 있는 버튼 (최소 44px) */
+.ds-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ds-muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.ds-icon-btn:hover {
+  background: #f0f4f1;
+  color: var(--ds-ink);
+}
+.ds-icon-btn[aria-current="page"] {
+  background: var(--ds-green-soft);
+  color: var(--ds-green);
+}
+.ds-icon-btn .material-symbols-outlined {
+  font-size: 24px;
+}
+.ds-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #e5484d;
+}
+
+/* ── 입력·칩·카드 ─────────────────────────────────────── */
+.ds-input {
+  width: 100%;
+  min-height: var(--ds-tap);
+  padding: 12px 14px;
+  border: 1px solid var(--ds-line-strong);
+  border-radius: 12px;
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-md);
+}
+.ds-input:focus {
+  border-color: var(--ds-green);
+  outline: 2px solid var(--ds-green);
+  outline-offset: 1px;
+}
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+}
+.ds-chip:hover {
+  border-color: var(--ds-green);
+  background: var(--ds-green-soft);
+}
+.ds-card {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-sm);
+}
+
+/* ── 상단바 (휴대폰·태블릿) ───────────────────────────── */
+.ds-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  /* 앱(전체 화면)으로 실행될 때 노치·상태 표시줄 아래로 내려 준다. */
+  padding-top: env(safe-area-inset-top);
+  border-bottom: 1px solid var(--ds-line);
+  background: rgb(255 255 255 / 0.96);
+  backdrop-filter: blur(16px);
+}
+.ds-topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--ds-topbar-h);
+  padding: 0 12px 0 var(--ds-gutter);
+}
+.ds-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  border-radius: 10px;
+  color: var(--ds-ink);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  text-decoration: none;
+}
+.ds-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ds-forest);
+}
+.ds-brand-pro {
+  color: var(--ds-green);
+}
+
+/* ── 하단 탭 (휴대폰·태블릿) ──────────────────────────── */
+.ds-tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  border-top: 1px solid var(--ds-line);
+  background: rgb(255 255 255 / 0.97);
+  backdrop-filter: blur(16px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.ds-tabbar ul {
+  display: flex;
+  max-width: 560px;
+  height: var(--ds-tabbar-h);
+  margin: 0 auto;
+  padding: 0 4px;
+  list-style: none;
+}
+.ds-tabbar li {
+  flex: 1;
+  min-width: 0;
+}
+.ds-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  color: var(--ds-muted);
+  font-size: var(--ds-text-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.ds-tab[aria-current="page"] {
+  color: var(--ds-green);
+  font-weight: 800;
+}
+.ds-tab-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--ds-radius-pill);
+}
+.ds-tab[aria-current="page"] .ds-tab-icon {
+  background: var(--ds-green-soft);
+}
+.ds-tab-icon .material-symbols-outlined {
+  font-size: 24px;
+}
+.ds-tab-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-tab .ds-dot {
+  top: 1px;
+  right: 10px;
+}
+
+/* 하단 탭이 있는 화면은 푸터가 탭에 가리지 않게 한다. */
+@media (max-width: 1023px) {
+  .hp-app-shell[data-tabbar="on"] .hp-footer {
+    padding-bottom: calc(
+      var(--ds-tabbar-h) + 16px + env(safe-area-inset-bottom)
+    );
+  }
+}
+
+/* ── 앱으로 실행될 때 (홈 화면 설치·앱 포장) ─────────────
+ * 브라우저 주소창이 없으므로 웹 전용 요소를 숨기고, 당겨서 새로고침·
+ * 바운스로 화면이 흔들리지 않게 한다. 화면 안 버튼 글자는 길게 눌러도 선택되지 않게 한다.
+ */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body {
+    overscroll-behavior-y: none;
+  }
+  .hp-footer {
+    display: none;
+  }
+}
+.ds-topbar,
+.ds-tabbar,
+.ds-btn,
+.ds-chip,
+.ds-tab {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* ── 로그인 창: 휴대폰에서는 아래에서 올라오는 창 ─────── */
+@keyframes ds-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.hp-auth-status,
+.hp-auth-terms {
+  font-size: 13px;
+}
+.hp-auth-provider {
+  font-size: var(--ds-text-md);
+}
+@media (max-width: 639px) {
+  .hp-auth-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .hp-auth-dialog {
+    max-width: none;
+    max-height: 92dvh;
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: ds-sheet-up 0.22s ease-out;
+  }
+  .hp-auth-header {
+    padding: 20px 20px 22px;
+  }
+  .hp-auth-brand {
+    margin-bottom: 14px;
+  }
+  .hp-auth-header h3 {
+    font-size: 24px;
+  }
+  .hp-auth-close {
+    top: 14px;
+    right: 14px;
+    width: 44px;
+    height: 44px;
+  }
+  .hp-auth-body {
+    gap: 16px;
+    padding: 20px 20px 24px;
+  }
+  .hp-auth-provider {
+    min-height: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-auth-dialog {
+    animation: none;
+  }
+  .ds-btn:active:not(:disabled) {
+    transform: none;
+  }
+}
