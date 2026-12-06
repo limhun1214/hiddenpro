@@ -271,6 +271,145 @@
   box-shadow: var(--ds-shadow-sm);
 }
 
+/* ── 2단계 공통 부품: 흐름 화면 제목줄·선택지·말풍선·아래 창 ── */
+
+/* 흐름 화면(요청서·상세)의 제목줄: 가운데 제목, 왼쪽 뒤로가기(44px) */
+.ds-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--ds-topbar-h) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 56px 0;
+  border-bottom: 1px solid rgb(20 37 34 / 0.07);
+  background: rgb(255 255 255 / 0.96);
+  backdrop-filter: blur(16px);
+}
+.ds-appbar-title {
+  overflow: hidden;
+  color: var(--ds-ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-appbar-back {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  color: var(--ds-ink);
+}
+/* 큰 화면에는 PC 상단 메뉴가 따로 있으므로 제목줄을 고정하지 않는다. */
+@media (min-width: 1024px) {
+  .ds-appbar {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* 한 개를 고르는 큰 선택지 (최소 52px) */
+.ds-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-base);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.1s;
+}
+.ds-option:hover {
+  border-color: var(--ds-green);
+}
+.ds-option:active {
+  transform: scale(0.99);
+}
+.ds-option[aria-pressed="true"] {
+  border-color: var(--ds-green);
+  background: var(--ds-green);
+  color: #fff;
+}
+.ds-option--quiet {
+  background: #f3f5f2;
+  color: var(--ds-muted);
+}
+.ds-chip[aria-pressed="true"] {
+  border-color: var(--ds-green);
+  background: var(--ds-green);
+  color: #fff;
+}
+
+/* 대화형 흐름의 말풍선 */
+.ds-bubble {
+  max-width: 85%;
+  padding: 12px 14px;
+  border-radius: 18px;
+  font-size: var(--ds-text-base);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.ds-bubble--in {
+  border: 1px solid var(--ds-line);
+  border-top-left-radius: 6px;
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+.ds-bubble--out {
+  border-top-right-radius: 6px;
+  background: var(--ds-green);
+  color: #fff;
+}
+
+/* 확인 창: 휴대폰에서는 아래에서 올라오는 창, 큰 화면에서는 가운데 창 */
+.ds-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(20 37 34 / 0.5);
+  backdrop-filter: blur(4px);
+}
+.ds-sheet {
+  width: 100%;
+  max-width: 420px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 24px;
+  border-radius: 24px;
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-lg);
+}
+@media (max-width: 639px) {
+  .ds-sheet-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .ds-sheet {
+    max-width: none;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    animation: ds-sheet-up 0.22s ease-out;
+  }
+}
+
 /* ── 상단바 (휴대폰·태블릿) ───────────────────────────── */
 .ds-topbar {
   position: sticky;
@@ -453,6 +592,7 @@
 .ds-topbar,
 .ds-tabbar,
 .ds-topbar-cta,
+.ds-option,
 .ds-btn,
 .ds-chip,
 .ds-tab {
@@ -519,8 +659,12 @@
   .hp-auth-dialog {
     animation: none;
   }
+  .ds-sheet {
+    animation: none;
+  }
   .ds-btn:active:not(:disabled),
   .ds-topbar-cta:active,
+  .ds-option:active,
   .ds-tab:active .ds-tab-icon {
     transform: none;
   }

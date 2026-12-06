@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
@@ -48,6 +49,19 @@ const DEPTH2_EN: Record<string, string> = {
   "예체능/취미": "Arts, Sports & Hobbies",
   "취업/직무 준비": "Career & Job Preparation",
 };
+
+// 분야 카드 사진: 메인 화면 분야 사진과 같은 것을 쓴다 (한국어·영어 이름 모두).
+const DEPTH1_IMAGE: Record<string, string> = {
+  "이사/청소": "/images/home/cat-moving-cleaning.webp",
+  "설치/수리": "/images/home/cat-installation-repair.webp",
+  "인테리어/시공": "/images/home/cat-interior-construction.webp",
+  "비즈니스/외주": "/images/home/cat-business-outsourcing.webp",
+  "이벤트/파티": "/images/home/cat-events-parties.webp",
+  "레슨/튜터링": "/images/home/cat-lessons-tutoring.webp",
+};
+const depth1Image = (opt: string): string | undefined =>
+  DEPTH1_IMAGE[opt] ??
+  DEPTH1_IMAGE[Object.keys(DEPTH1_EN).find((k) => DEPTH1_EN[k] === opt) ?? ""];
 
 const DEPTH1_STITCH: Record<string, { icon: string; desc: string }> = {
   "이사/청소": {
@@ -7763,18 +7777,18 @@ export default function DynamicRequestForm() {
   const options = getOptionsForCurrentStep();
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto min-h-screen bg-[#f7f7f2] lg:overflow-y-auto relative">
+    <div className="flex flex-col w-full max-w-3xl mx-auto min-h-screen bg-[#f7f8f2] lg:overflow-y-auto relative">
       {/* Header */}
-      <div className="flex-none flex items-center justify-center px-6 h-16 bg-white/80 backdrop-blur-xl shadow-[0_2px_32px_0_rgba(0,15,93,0.06)] z-50 relative">
+      <div className="ds-appbar flex-none">
         {currentIndex > 0 && !isFinished && (
           <button
             onClick={handleBackToCategories}
-            className="absolute left-4 p-2 rounded-full hover:bg-gray-100 transition-colors"
+            className="ds-icon-btn ds-appbar-back"
             aria-label="Back to categories"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5 text-[#124c40]"
+              className="h-6 w-6"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -7788,30 +7802,34 @@ export default function DynamicRequestForm() {
             </svg>
           </button>
         )}
-        <h1 className="font-['Manrope'] text-[17px] font-bold text-[#124c40]">
-          {t("requestForm.headerTitle")}
-        </h1>
+        <h1 className="ds-appbar-title">{t("requestForm.headerTitle")}</h1>
       </div>
 
       {/* Chat History Flow */}
-      <div className="flex-1 overflow-y-auto no-scrollbar p-4 space-y-6 pb-32 scroll-smooth">
+      <div className="flex-1 overflow-y-auto no-scrollbar px-4 pt-5 space-y-5 pb-32 scroll-smooth">
         {history.map((h, i) => (
-          <div key={i} className="space-y-4">
+          <div key={i} className="space-y-2">
             <div className="flex justify-start">
-              <div className="flex flex-col gap-1 max-w-[85%]">
-                <div className="bg-gray-50 border border-gray-200 text-gray-900 p-3 rounded-2xl rounded-tl-none shadow-sm text-sm">
-                  {h.stepText}
-                </div>
-              </div>
+              <div className="ds-bubble ds-bubble--in">{h.stepText}</div>
             </div>
             <div className="flex justify-end flex-col items-end w-full">
-              <div className="bg-[#176b57] text-white p-3 rounded-2xl rounded-tr-none shadow-sm max-w-[80%] text-sm break-keep break-words">
-                {h.userAnswer}
-              </div>
+              <div className="ds-bubble ds-bubble--out">{h.userAnswer}</div>
               <button
                 onClick={() => handleEdit(i)}
-                className="text-xs text-gray-400 mt-1 hover:text-[#176b57] underline text-right"
+                className="inline-flex min-h-[44px] items-center gap-1 px-2 text-[13px] font-semibold text-[#56665f] hover:text-[#176b57]"
               >
+                <svg
+                  aria-hidden="true"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+                </svg>
                 {t("requestForm.edit")}
               </button>
             </div>
@@ -7826,21 +7844,21 @@ export default function DynamicRequestForm() {
                 className={
                   currentQuestion.id === "depth1"
                     ? "w-full"
-                    : "bg-gray-50 border border-gray-200 text-gray-900 p-4 rounded-2xl rounded-tl-none shadow-sm text-sm w-full"
+                    : "w-full rounded-[20px] rounded-tl-md border border-[#dde3da] bg-white p-4 text-[#142522] shadow-sm"
                 }
               >
                 {currentQuestion.id === "depth1" ? (
-                  <div className="mb-6 px-1 pt-2">
-                    <p className="font-['Manrope'] text-3xl font-extrabold text-[#22352c] leading-tight tracking-tight">
+                  <div className="mb-5 px-1 pt-1">
+                    <p className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#142522] lg:text-[32px]">
                       {currentQuestion.text}
                     </p>
-                    <p className="text-[#526058] text-base leading-relaxed mt-3 max-w-md">
+                    <p className="mt-2 max-w-md text-[15px] leading-relaxed text-[#56665f]">
                       Tell us what you need and we&apos;ll match you with the
                       best pros in your area.
                     </p>
                   </div>
                 ) : (
-                  <p className="mb-4 font-medium text-[15px] text-gray-900">
+                  <p className="mb-4 text-base font-semibold leading-snug text-[#142522]">
                     {currentQuestion.text}
                   </p>
                 )}
@@ -7857,47 +7875,55 @@ export default function DynamicRequestForm() {
                     {currentQuestion.id === "depth1"
                       ? // Stitch hero category cards for depth1
                         (() => {
-                          const iconBgColors = [
-                            "bg-[#cbe1d5]",
-                            "bg-[#ffdad3]",
-                            "bg-[#e8f3ed]",
-                            "bg-[#cbe1d5]",
-                            "bg-[#e8f3ed]",
-                            "bg-[#cbe1d5]",
-                          ];
-                          return options.map((opt: string, idx: number) => {
+                          return options.map((opt: string) => {
                             const stitch = DEPTH1_STITCH[opt];
-                            const iconBg =
-                              iconBgColors[idx % iconBgColors.length];
+                            const image = depth1Image(opt);
                             return (
                               <button
                                 key={opt}
                                 onClick={() => commitAnswer(opt, opt)}
-                                className="group w-full flex items-center gap-6 p-6 rounded-xl bg-white shadow-[0_4px_20px_0_rgba(0,15,93,0.03)] border border-transparent hover:border-[#cbe1d5] transition-all active:scale-[0.98] text-left"
+                                className="group flex w-full items-center gap-4 rounded-[18px] border border-[#dde3da] bg-white p-3 pr-4 text-left transition hover:border-[#176b57] active:scale-[0.99]"
                               >
-                                <div
-                                  className={`w-14 h-14 rounded-xl ${iconBg} flex items-center justify-center flex-shrink-0`}
-                                >
-                                  <span
-                                    className="material-symbols-outlined text-[#176b57] text-3xl"
-                                    style={{
-                                      fontVariationSettings: "'FILL' 0",
-                                    }}
-                                  >
-                                    {stitch?.icon || "category"}
-                                  </span>
-                                </div>
+                                {image ? (
+                                  <Image
+                                    src={image}
+                                    alt=""
+                                    width={64}
+                                    height={64}
+                                    className="h-16 w-16 flex-shrink-0 rounded-[14px] object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-[14px] bg-[#e8f3ed]">
+                                    <span
+                                      className="material-symbols-outlined text-[#176b57] text-3xl"
+                                      style={{
+                                        fontVariationSettings: "'FILL' 0",
+                                      }}
+                                    >
+                                      {stitch?.icon || "category"}
+                                    </span>
+                                  </div>
+                                )}
                                 <div className="flex-1 min-w-0">
-                                  <p className="font-['Manrope'] font-bold text-lg text-[#124c40]">
+                                  <p className="text-[17px] font-bold leading-snug text-[#142522]">
                                     {opt}
                                   </p>
-                                  <p className="text-sm text-[#526058] mt-0.5">
+                                  <p className="mt-0.5 text-sm leading-snug text-[#56665f]">
                                     {stitch?.desc || ""}
                                   </p>
                                 </div>
-                                <span className="material-symbols-outlined text-[#69756d] group-hover:text-[#124c40] transition-colors flex-shrink-0">
-                                  chevron_right
-                                </span>
+                                <svg
+                                  aria-hidden="true"
+                                  className="h-5 w-5 flex-shrink-0 text-[#8a958f] transition-colors group-hover:text-[#176b57]"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                  strokeWidth={2}
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                >
+                                  <path d="m9 6 6 6-6 6" />
+                                </svg>
                               </button>
                             );
                           });
@@ -7913,21 +7939,22 @@ export default function DynamicRequestForm() {
                                   commitAnswer(opt, opt);
                                 }
                               }}
-                              className={`w-full py-3 px-4 rounded-xl border font-medium transition whitespace-normal text-left ${selectedSingle === opt ? "bg-[#176b57] text-white border-[#176b57]" : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"}`}
+                              aria-pressed={selectedSingle === opt}
+                              className="ds-option whitespace-normal"
                             >
                               {opt}
                             </button>
 
                             {opt === "기타" && selectedSingle === "기타" && (
-                              <div className="mt-2 animate-fade-in-up flex flex-col gap-2 bg-gray-100 p-3 rounded-xl border border-gray-200">
+                              <div className="mt-2 animate-fade-in-up flex flex-col gap-2 rounded-[14px] border border-[#dde3da] bg-[#f7f8f2] p-3">
                                 <textarea
                                   value={otherText}
                                   onChange={(e) => setOtherText(e.target.value)}
                                   placeholder="원하시는 이사/운송 형태를 상세히 적어주세요."
-                                  className="w-full border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl focus:ring-2 focus:ring-[#176b57] text-sm min-h-[80px] placeholder:text-gray-400"
+                                  className="ds-input !min-h-[96px] resize-none placeholder:text-[#8a958f]"
                                   maxLength={255}
                                 />
-                                <div className="text-right text-xs text-gray-400">
+                                <div className="text-right text-xs text-[#56665f]">
                                   {otherText.length} / 255자
                                 </div>
                                 <button
@@ -7940,7 +7967,7 @@ export default function DynamicRequestForm() {
                                     }
                                   }}
                                   disabled={!otherText.trim()}
-                                  className="w-full bg-[#176b57] text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                                  className="ds-btn ds-btn--primary ds-btn--block"
                                 >
                                   {t("requestForm.select")}
                                 </button>
@@ -7966,14 +7993,14 @@ export default function DynamicRequestForm() {
                           value={tempDate}
                           onChange={(e) => setTempDate(e.target.value)}
                           min={todayPHT}
-                          className="border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl focus:ring-2 focus:ring-[#176b57] w-full"
+                          className="ds-input"
                         />
                         <button
                           onClick={() =>
                             tempDate && commitAnswer(tempDate, tempDate)
                           }
                           disabled={!tempDate}
-                          className="w-full bg-[#176b57] text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                          className="ds-btn ds-btn--primary ds-btn--block"
                         >
                           {t("requestForm.next")}
                         </button>
@@ -7995,14 +8022,14 @@ export default function DynamicRequestForm() {
                           tempText &&
                           commitAnswer(tempText, tempText)
                         }
-                        className="border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl focus:ring-2 focus:ring-[#176b57] w-full placeholder:text-gray-400"
+                        className="ds-input placeholder:text-[#8a958f]"
                         placeholder="Please enter here"
                       />
                     ) : (
                       <textarea
                         value={tempText}
                         onChange={(e) => setTempText(e.target.value)}
-                        className="border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl focus:ring-2 focus:ring-[#176b57] w-full min-h-[100px] placeholder:text-gray-400"
+                        className="ds-input !min-h-[120px] resize-none placeholder:text-[#8a958f]"
                         placeholder={t("requestForm.notesPlaceholder")}
                       />
                     )}
@@ -8010,7 +8037,7 @@ export default function DynamicRequestForm() {
                       {currentQuestion.skippable && (
                         <button
                           onClick={handleSkip}
-                          className="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold"
+                          className="ds-btn ds-btn--secondary flex-1"
                         >
                           {t("requestForm.skip")}
                         </button>
@@ -8020,7 +8047,7 @@ export default function DynamicRequestForm() {
                           tempText && commitAnswer(tempText, tempText)
                         }
                         disabled={!tempText}
-                        className="flex-1 bg-[#176b57] text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                        className="ds-btn ds-btn--primary flex-1"
                       >
                         {t("requestForm.next")}
                       </button>
@@ -8037,7 +8064,7 @@ export default function DynamicRequestForm() {
                         setRegionReg(e.target.value);
                         setRegionCity("");
                       }}
-                      className="border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl"
+                      className="ds-input"
                     >
                       <option value="">Region 선택</option>
                       {Object.keys(PHILIPPINES_REGIONS).map((r) => (
@@ -8050,7 +8077,7 @@ export default function DynamicRequestForm() {
                       value={regionCity}
                       onChange={(e) => setRegionCity(e.target.value)}
                       disabled={!regionReg}
-                      className="border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl disabled:opacity-50"
+                      className="ds-input disabled:opacity-50"
                     >
                       <option value="">City 선택</option>
                       {regionReg &&
@@ -8072,7 +8099,7 @@ export default function DynamicRequestForm() {
                         )
                       }
                       disabled={!regionReg || !regionCity}
-                      className="w-full bg-[#176b57] text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                      className="ds-btn ds-btn--primary ds-btn--block"
                     >
                       {t("requestForm.next")}
                     </button>
@@ -8102,7 +8129,8 @@ export default function DynamicRequestForm() {
                                 });
                               }
                             }}
-                            className={`py-2 px-4 rounded-full border text-sm font-medium transition ${isSel ? "bg-[#176b57] text-white border-[#176b57]" : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"}`}
+                            aria-pressed={isSel}
+                            className="ds-chip"
                           >
                             {opt}
                           </button>
@@ -8115,10 +8143,10 @@ export default function DynamicRequestForm() {
                           value={otherText}
                           onChange={(e) => setOtherText(e.target.value)}
                           placeholder="어떤 짐인지 상세히 적어주세요. (예: 안마의자 1개)"
-                          className="w-full border border-gray-200 bg-gray-50 text-gray-900 p-3 rounded-xl focus:ring-2 focus:ring-[#176b57] text-sm min-h-[80px] placeholder:text-gray-400"
+                          className="ds-input !min-h-[96px] resize-none placeholder:text-[#8a958f]"
                           maxLength={255}
                         />
-                        <div className="text-right text-xs text-gray-400 mt-1">
+                        <div className="text-right text-xs text-[#56665f] mt-1">
                           {otherText.length} / 255자
                         </div>
                       </div>
@@ -8127,7 +8155,7 @@ export default function DynamicRequestForm() {
                       {currentQuestion.skippable && (
                         <button
                           onClick={handleSkip}
-                          className="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold"
+                          className="ds-btn ds-btn--secondary flex-1"
                         >
                           {t("requestForm.skip")}
                         </button>
@@ -8148,7 +8176,7 @@ export default function DynamicRequestForm() {
                           }
                         }}
                         disabled={multiSelection.length === 0}
-                        className="flex-1 bg-[#176b57] text-white py-3 rounded-xl font-bold disabled:opacity-50"
+                        className="ds-btn ds-btn--primary flex-1"
                       >
                         {t("requestForm.select")}
                       </button>
@@ -8162,13 +8190,13 @@ export default function DynamicRequestForm() {
                     {imagesState.map((img, idx) => (
                       <div
                         key={idx}
-                        className="bg-gray-100 border border-gray-200 rounded-xl p-3 flex flex-col gap-3 relative"
+                        className="relative flex flex-col gap-3 rounded-[14px] border border-[#dde3da] bg-white p-3"
                       >
-                        <div className="flex gap-3 items-center">
+                        <div className="flex gap-3 items-center pr-9">
                           <img
                             alt="Request attachment preview"
                             src={img.url}
-                            className="w-16 h-16 object-cover rounded-lg border border-gray-200"
+                            className="w-16 h-16 flex-shrink-0 object-cover rounded-[10px] border border-[#dde3da]"
                           />
                           <div className="flex-1">
                             <input
@@ -8178,19 +8206,21 @@ export default function DynamicRequestForm() {
                               onChange={(e) =>
                                 updateImageDesc(idx, e.target.value)
                               }
-                              className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg p-2 text-sm focus:outline-none focus:border-[#176b57] placeholder:text-gray-400"
+                              className="ds-input !min-h-[44px] !py-2 placeholder:text-[#8a958f]"
                             />
-                            <span className="text-xs text-gray-400 mt-1 block px-1">
+                            <span className="text-xs text-[#56665f] mt-1 block px-1">
                               {img.description.length}/100
                             </span>
                           </div>
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          className="absolute top-2 right-2 p-1 bg-black/40 hover:bg-black/60 rounded-full text-white backdrop-blur"
+                          aria-label="Remove photo"
+                          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white"
                         >
                           <svg
-                            className="w-4 h-4"
+                            aria-hidden="true"
+                            className="h-7 w-7 rounded-full bg-black/50 p-1.5"
                             fill="none"
                             stroke="currentColor"
                             viewBox="0 0 24 24"
@@ -8207,7 +8237,7 @@ export default function DynamicRequestForm() {
                     ))}
 
                     {imagesState.length < 5 && (
-                      <div className="relative border-2 border-dashed border-[#176b57]/30 rounded-xl bg-gray-100 hover:bg-gray-50 transition flex flex-col items-center justify-center p-6 cursor-pointer">
+                      <div className="relative flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-[14px] border-2 border-dashed border-[#176b57]/30 bg-white p-6 transition hover:bg-[#f3f8f5]">
                         <input
                           type="file"
                           multiple
@@ -8267,7 +8297,7 @@ export default function DynamicRequestForm() {
                       {currentQuestion.skippable && (
                         <button
                           onClick={handleSkip}
-                          className="flex-1 bg-gray-100 text-gray-500 py-3 rounded-xl font-bold"
+                          className="ds-btn ds-btn--secondary flex-1"
                         >
                           {t("requestForm.skip")}
                         </button>
@@ -8281,7 +8311,7 @@ export default function DynamicRequestForm() {
                               : t("requestForm.imageSkipped"),
                           )
                         }
-                        className="flex-1 bg-[#176b57] text-white py-3 rounded-xl font-bold"
+                        className="ds-btn ds-btn--primary flex-1"
                       >
                         {t("requestForm.next")}
                       </button>
@@ -8296,7 +8326,7 @@ export default function DynamicRequestForm() {
                       onClick={() =>
                         commitAnswer("지금 작성할게요", "💬 지금 작성할게요")
                       }
-                      className="bg-gray-50 text-gray-900 py-3 px-4 rounded-xl border border-[#176b57]/30 font-medium text-left hover:bg-gray-100"
+                      className="ds-option"
                     >
                       {t("requestForm.detailsNow")}
                     </button>
@@ -8307,7 +8337,7 @@ export default function DynamicRequestForm() {
                           "🤝 Will discuss with the pro",
                         )
                       }
-                      className="bg-gray-100 text-gray-500 py-3 px-4 rounded-xl border border-gray-200 font-medium text-left hover:bg-gray-50"
+                      className="ds-option ds-option--quiet"
                     >
                       {t("requestForm.detailsLater")}
                     </button>
@@ -8319,8 +8349,8 @@ export default function DynamicRequestForm() {
         )}
 
         {isFinished && (
-          <div className="flex flex-col items-center gap-4 bg-gray-50 p-6 rounded-2xl shadow-sm border border-gray-200 animate-fade-in-up">
-            <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center text-green-600">
+          <div className="ds-card flex flex-col items-center gap-4 p-6 animate-fade-in-up">
+            <div className="w-16 h-16 bg-[#e8f3ed] rounded-full flex items-center justify-center text-[#176b57]">
               <svg
                 className="w-8 h-8"
                 fill="none"
@@ -8336,17 +8366,17 @@ export default function DynamicRequestForm() {
               </svg>
             </div>
             <div className="text-center">
-              <h2 className="text-xl font-bold text-gray-900">
+              <h2 className="text-xl font-bold text-[#142522]">
                 {t("requestForm.allDone")}
               </h2>
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-[15px] leading-relaxed text-[#56665f] mt-2">
                 {t("requestForm.allDoneSub")}
               </p>
             </div>
             <button
               onClick={submitAction}
               disabled={isSubmitting}
-              className={`w-full bg-[#176b57] text-white font-bold py-4 rounded-xl shadow-lg mt-2 ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
+              className="ds-btn ds-btn--primary ds-btn--block mt-2 !min-h-[52px]"
             >
               {isSubmitting
                 ? t("requestForm.submitting")
@@ -8360,15 +8390,35 @@ export default function DynamicRequestForm() {
 
       {/* Phone Overlay */}
       {showPhoneModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-gray-100 rounded-3xl w-full max-w-sm p-6 shadow-2xl flex flex-col gap-4 border border-gray-200">
-            <div className="mx-auto w-12 h-12 bg-[#176b57]/10 rounded-full flex items-center justify-center mb-2">
-              <span className="text-2xl">📱</span>
+        <div className="ds-sheet-backdrop animate-fade-in">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="request-phone-title"
+            className="ds-sheet flex flex-col gap-4"
+          >
+            <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+              <svg
+                aria-hidden="true"
+                className="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="6.5" y="2.75" width="11" height="18.5" rx="2.5" />
+                <path d="M10.5 17.75h3" />
+              </svg>
             </div>
-            <h2 className="text-xl font-bold text-center text-gray-900">
+            <h2
+              id="request-phone-title"
+              className="text-xl font-bold text-center text-[#142522]"
+            >
               {t("requestForm.phoneTitle")}
             </h2>
-            <p className="text-sm text-gray-500 text-center leading-relaxed">
+            <p className="text-[15px] text-[#56665f] text-center leading-relaxed">
               {t("requestForm.phoneDesc")}
             </p>
             <input
@@ -8376,19 +8426,19 @@ export default function DynamicRequestForm() {
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
               placeholder={t("requestForm.phonePlaceholder")}
-              className="p-4 bg-gray-50 border border-gray-200 text-gray-900 rounded-2xl focus:ring-2 focus:ring-[#176b57] focus:outline-none transition text-center text-lg font-medium tracking-wider mt-2 placeholder:text-gray-400"
+              className="ds-input mt-1 !min-h-[56px] text-center !text-lg font-semibold tracking-wider placeholder:text-[#8a958f]"
             />
-            <div className="flex gap-3 mt-4">
+            <div className="flex gap-3 mt-2">
               <button
                 onClick={() => setShowPhoneModal(false)}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-500 font-bold py-4 rounded-2xl transition text-sm"
+                className="ds-btn ds-btn--secondary flex-1 !min-h-[52px]"
               >
                 {t("requestForm.phoneLater")}
               </button>
               <button
                 onClick={handlePhoneVerifyAndSubmit}
                 disabled={verifyingPhone}
-                className="flex-[2] bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-4 rounded-2xl shadow-lg transition text-sm disabled:opacity-50"
+                className="ds-btn ds-btn--primary flex-[2] !min-h-[52px]"
               >
                 {verifyingPhone ? (
                   <span className="flex items-center justify-center gap-2">

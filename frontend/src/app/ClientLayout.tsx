@@ -563,7 +563,8 @@ export default function ClientLayout({
   const hideFooter = isChatRoom || isRequestForm || isAdminPage || !!userId;
   // 앱처럼 하단 탭은 로그인 전에도 보인다(채팅방·관리자 화면 제외).
   const hideNavBar = isChatRoom || isAdminPage;
-  const showMobileTopBar = !isChatRoom && !isAdminPage;
+  // 요청서는 자체 제목줄(뒤로가기·제목)이 있어 공통 상단바를 겹쳐 보이지 않는다.
+  const showMobileTopBar = !isChatRoom && !isAdminPage && !isRequestForm;
 
   // 로그인이 필요한 곳을 비로그인 사용자가 누르면 메인의 로그인 창을 연다.
   const openLogin = () => {
