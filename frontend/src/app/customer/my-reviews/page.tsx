@@ -214,12 +214,13 @@ export default function CustomerMyReviewsPage() {
         );
         const nameMap: Record<string, string> = {};
         const avatarMap: Record<string, string | null> = {};
+        // 다른 사람 이름은 user_cards(안전한 칸만)에서 한 번에 읽는다 (고수마다 한 번씩 부르던 N+1 제거)
+        const { data: proCards } = await supabase
+          .from("user_cards")
+          .select("user_id, name, nickname, avatar_url")
+          .in("user_id", proIds);
         for (const pid of proIds) {
-          const { data: userData } = await supabase
-            .from("users")
-            .select("name, nickname, avatar_url")
-            .eq("user_id", pid)
-            .single();
+          const userData = (proCards || []).find((u: any) => u.user_id === pid);
           nameMap[pid] =
             userData?.nickname || userData?.name || t("myReviews.unknownPro");
           avatarMap[pid] = userData?.avatar_url || null;
