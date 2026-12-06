@@ -73,7 +73,7 @@ export default async function ServicesHubPage() {
         />
 
         <header className="mt-6 max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#176b57]">
+          <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-[#176b57]">
             {t("hubEyebrow")}
           </p>
           <h1 className="mt-3 text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">
@@ -109,7 +109,7 @@ export default async function ServicesHubPage() {
                   className="group flex h-full min-h-16 items-center justify-between gap-3 rounded-2xl border border-[#dde3da] bg-white px-4 py-4 transition-colors hover:border-[#176b57] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57]"
                 >
                   <span>
-                    <span className="block text-xs font-semibold text-[#647f57]">
+                    <span className="block text-[13px] font-semibold text-[#56704a]">
                       {groupLabel}
                     </span>
                     <span className="mt-1 block font-bold leading-snug">
@@ -162,7 +162,7 @@ export default async function ServicesHubPage() {
                             className="flex min-h-11 items-center justify-between gap-3 py-2 text-[15px] font-semibold text-[#142522] hover:text-[#176b57] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57]"
                           >
                             <span>{label}</span>
-                            <span className="shrink-0 rounded-full bg-[#e2edda] px-2 py-0.5 text-xs font-bold text-[#173e31]">
+                            <span className="shrink-0 rounded-full bg-[#e2edda] px-2 py-0.5 text-[13px] font-bold text-[#173e31]">
                               {t("guideBadge")}
                             </span>
                           </Link>

@@ -162,7 +162,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
         <header className="mt-6">
           {groupLabel && (
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#176b57]">
+            <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-[#176b57]">
               {groupLabel}
             </p>
           )}
@@ -276,7 +276,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
                   >
                     <span>{item.label}</span>
                     {item.isGuide && (
-                      <span className="shrink-0 rounded-full bg-[#e2edda] px-2 py-0.5 text-xs font-bold text-[#173e31]">
+                      <span className="shrink-0 rounded-full bg-[#e2edda] px-2 py-0.5 text-[13px] font-bold text-[#173e31]">
                         {t("guideBadge")}
                       </span>
                     )}

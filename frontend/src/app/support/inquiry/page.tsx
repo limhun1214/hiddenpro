@@ -210,19 +210,17 @@ function InquiryContent() {
     switch (status) {
       case "pending":
         return (
-          <span className="bg-yellow-400/10 text-yellow-600 text-xs font-bold px-3 py-1 rounded-full border border-yellow-400/20">
+          <span className="ds-badge !bg-[#fff8e8] !text-[#8a5a12]">
             {t("inquiry.statusPending")}
           </span>
         );
       case "in_progress":
         return (
-          <span className="bg-[#176b57]/10 text-[#176b57] text-xs font-bold px-3 py-1 rounded-full border border-[#176b57]/20">
-            {t("inquiry.statusInProgress")}
-          </span>
+          <span className="ds-badge">{t("inquiry.statusInProgress")}</span>
         );
       case "resolved":
         return (
-          <span className="bg-green-50 text-green-600 text-xs font-bold px-3 py-1 rounded-full border border-green-200">
+          <span className="ds-badge ds-badge--green">
             {t("inquiry.statusResolved")}
           </span>
         );
@@ -233,51 +231,48 @@ function InquiryContent() {
 
   if (!user)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#124c40]"></div>
+      <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center">
+        <div
+          role="status"
+          aria-label="Loading"
+          className="animate-spin rounded-full h-8 w-8 border-2 border-[#dde3da] border-t-[#176b57]"
+        ></div>
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-[#f7f7f2] text-[#22352c] flex flex-col pb-32 font-body">
+    <div className="min-h-full bg-[#f7f8f2] text-[#142522] flex flex-col pb-24 font-body">
       {/* 내부 헤더 */}
-      <header className="w-full bg-white/80 backdrop-blur-md border-b border-[#d8dfd7]/40 shadow-[0_0_32px_0_rgba(0,15,93,0.06)] sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto px-6 h-16 flex items-center justify-between">
+      <header className="w-full">
+        <div className="max-w-2xl mx-auto px-2 h-14 flex items-center justify-between sm:px-6">
           <button
             onClick={() => router.back()}
-            className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-slate-100/50 transition-colors active:scale-90"
+            aria-label="Back"
+            className="ds-icon-btn !text-[#142522]"
           >
-            <span className="material-symbols-outlined text-[#124c40]">
+            <span aria-hidden="true" className="material-symbols-outlined">
               arrow_back
             </span>
           </button>
-          <h1 className="font-headline font-bold text-lg tracking-tight text-[#124c40]">
+          <h1 className="text-[17px] font-bold text-[#142522]">
             {t("inquiry.pageTitle")}
           </h1>
-          <div className="w-10"></div>
+          <div aria-hidden="true" className="w-11"></div>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-2xl mx-auto px-6 pt-8">
+      <main className="flex-1 w-full max-w-2xl mx-auto px-4 pt-2 sm:px-8">
         {/* 탭 바 */}
-        <nav className="flex items-center justify-start gap-8 mb-10">
+        <nav className="ds-segment mb-6">
           <button
             onClick={() => setActiveTab("WRITE")}
-            className={`relative font-headline font-bold text-sm tracking-wide whitespace-nowrap pb-1 transition-colors ${
-              activeTab === "WRITE"
-                ? "text-[#124c40] after:content-[''] after:absolute after:bottom-[-2px] after:left-1/2 after:-translate-x-1/2 after:w-5 after:h-[3px] after:bg-[#124c40] after:rounded-full"
-                : "text-slate-400 hover:text-[#124c40]"
-            }`}
+            aria-pressed={activeTab === "WRITE"}
           >
             {t("inquiry.tabWrite")}
           </button>
           <button
             onClick={() => setActiveTab("HISTORY")}
-            className={`relative font-headline font-bold text-sm tracking-wide whitespace-nowrap pb-1 transition-colors ${
-              activeTab === "HISTORY"
-                ? "text-[#124c40] after:content-[''] after:absolute after:bottom-[-2px] after:left-1/2 after:-translate-x-1/2 after:w-5 after:h-[3px] after:bg-[#124c40] after:rounded-full"
-                : "text-slate-400 hover:text-[#124c40]"
-            }`}
+            aria-pressed={activeTab === "HISTORY"}
           >
             {t("inquiry.tabHistory")}
           </button>
@@ -287,23 +282,24 @@ function InquiryContent() {
         {activeTab === "WRITE" && (
           <>
             {/* 히어로 브랜딩 */}
-            <section className="mb-12 flex flex-col items-start gap-6">
-              <div className="flex items-center gap-6 w-full">
+            <section className="mb-6 flex flex-col items-start gap-6">
+              <div className="flex items-center gap-4 w-full">
                 <div className="flex-1">
-                  <span className="text-xs font-bold text-[#176b57] tracking-[0.15em] uppercase mb-2 block">
+                  <span className="text-[13px] font-bold text-[#176b57] mb-1 block">
                     Service Excellence
                   </span>
-                  <h2 className="font-headline font-extrabold text-3xl text-[#124c40] leading-tight">
+                  <h2 className="text-[22px] font-bold text-[#142522] leading-snug sm:text-[26px]">
                     How can we elevate your experience?
                   </h2>
                 </div>
                 <div className="flex-shrink-0">
-                  <div className="w-24 h-24 rounded-2xl bg-white shadow-lg border border-[#e0e3e6] flex items-center justify-center">
+                  <div className="w-[72px] h-[72px] rounded-[18px] bg-white border border-[#dde3da] flex items-center justify-center">
                     <svg
                       viewBox="0 0 96 96"
                       fill="none"
                       xmlns="http://www.w3.org/2000/svg"
-                      className="w-20 h-20"
+                      aria-hidden="true"
+                      className="w-16 h-16"
                     >
                       {/* 배경 원형 */}
                       <circle cx="48" cy="48" r="40" fill="#edf0e8" />
@@ -364,18 +360,18 @@ function InquiryContent() {
             </section>
 
             {/* 문의 폼 */}
-            <form onSubmit={handleSubmit} className="space-y-8">
+            <form onSubmit={handleSubmit} className="space-y-5">
               {/* 카테고리 */}
               <div className="group">
-                <label className="text-xs font-bold text-[#124c40] tracking-widest uppercase mb-2 block px-1">
+                <label className="text-[15px] font-semibold text-[#142522] mb-2 block px-1">
                   {t("inquiry.categoryLabel")}{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="text-[#b42318]">*</span>
                 </label>
                 <div className="relative">
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full appearance-none bg-[#f1f3ed] border border-[#d8dfd7] focus:border-[#176b57] px-4 py-4 rounded-lg font-medium text-[#22352c] focus:outline-none transition-all cursor-pointer"
+                    className="ds-input appearance-none !pr-11 cursor-pointer"
                     required
                   >
                     <option value="" disabled>
@@ -395,8 +391,11 @@ function InquiryContent() {
                     </option>
                     <option value="OTHER">{t("inquiry.categoryOther")}</option>
                   </select>
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                    <span className="material-symbols-outlined">
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-[#56665f]">
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined"
+                    >
                       expand_more
                     </span>
                   </div>
@@ -406,7 +405,7 @@ function InquiryContent() {
               {/* 거래 ID (결제 카테고리만) */}
               {category === "PAYMENT" && (
                 <div className="group">
-                  <label className="text-xs font-bold text-[#124c40] tracking-widest uppercase mb-2 block px-1">
+                  <label className="text-[15px] font-semibold text-[#142522] mb-2 block px-1">
                     {t("inquiry.transactionIdLabel")}
                   </label>
                   <input
@@ -414,10 +413,10 @@ function InquiryContent() {
                     value={transactionId}
                     onChange={(e) => setTransactionId(e.target.value)}
                     placeholder={t("inquiry.transactionIdPlaceholder")}
-                    className="w-full bg-[#f1f3ed] border border-[#d8dfd7] focus:border-[#176b57] px-4 py-4 rounded-lg font-medium text-[#22352c] placeholder:text-slate-400 focus:outline-none transition-all"
+                    className="ds-input placeholder:text-[#8a958f]"
                     maxLength={100}
                   />
-                  <p className="text-xs text-slate-400 font-medium mt-1 px-1">
+                  <p className="text-[13px] text-[#56665f] mt-1.5 px-1">
                     {t("inquiry.transactionIdHint")}
                   </p>
                 </div>
@@ -425,16 +424,16 @@ function InquiryContent() {
 
               {/* 제목 */}
               <div className="group">
-                <label className="text-xs font-bold text-[#124c40] tracking-widest uppercase mb-2 block px-1">
+                <label className="text-[15px] font-semibold text-[#142522] mb-2 block px-1">
                   {t("inquiry.titleLabel")}{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="text-[#b42318]">*</span>
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t("inquiry.titlePlaceholder")}
-                  className="w-full bg-[#f1f3ed] border border-[#d8dfd7] focus:border-[#176b57] px-4 py-4 rounded-lg font-medium text-[#22352c] placeholder:text-slate-400 focus:outline-none transition-all"
+                  className="ds-input placeholder:text-[#8a958f]"
                   required
                   maxLength={100}
                 />
@@ -442,15 +441,15 @@ function InquiryContent() {
 
               {/* 내용 */}
               <div className="group">
-                <label className="text-xs font-bold text-[#124c40] tracking-widest uppercase mb-2 block px-1">
+                <label className="text-[15px] font-semibold text-[#142522] mb-2 block px-1">
                   {t("inquiry.contentLabel")}{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="text-[#b42318]">*</span>
                 </label>
                 <textarea
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   placeholder={t("inquiry.contentPlaceholder")}
-                  className="w-full bg-[#f1f3ed] border border-[#d8dfd7] focus:border-[#176b57] px-4 py-4 rounded-lg font-medium text-[#22352c] placeholder:text-slate-400 focus:outline-none transition-all resize-none min-h-[150px]"
+                  className="ds-input resize-none !min-h-[150px] placeholder:text-[#8a958f]"
                   required
                   minLength={10}
                 />
@@ -458,7 +457,7 @@ function InquiryContent() {
 
               {/* 사진 첨부 */}
               <div>
-                <label className="text-xs font-bold text-[#124c40] tracking-widest uppercase mb-4 block px-1">
+                <label className="text-[15px] font-semibold text-[#142522] mb-2 block px-1">
                   {t("inquiry.photoLabel")} ({t("inquiry.photoOptional")})
                 </label>
 
@@ -474,13 +473,17 @@ function InquiryContent() {
                         alt={`Attachment ${idx + 1}`}
                         className="w-full h-full object-cover"
                       />
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <div className="absolute right-0 top-0">
                         <button
                           type="button"
                           onClick={() => handleRemoveImage(idx)}
-                          className="bg-[#176b57]/90 text-white rounded-full w-8 h-8 flex items-center justify-center text-xs font-bold"
+                          aria-label={`Remove attachment ${idx + 1}`}
+                          className="flex h-11 w-11 items-center justify-center"
                         >
-                          <span className="material-symbols-outlined text-sm">
+                          <span
+                            aria-hidden="true"
+                            className="material-symbols-outlined flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-[18px] text-white"
+                          >
                             delete
                           </span>
                         </button>
@@ -502,12 +505,15 @@ function InquiryContent() {
                       />
                       <label
                         htmlFor="inquiry-image-input"
-                        className="aspect-square rounded-xl bg-white border-2 border-dashed border-[#d8dfd7] flex flex-col items-center justify-center group hover:bg-slate-50 cursor-pointer transition-all"
+                        className="aspect-square rounded-xl bg-white border-2 border-dashed border-[#c9d2c8] flex flex-col items-center justify-center group hover:bg-[#f7f8f2] cursor-pointer transition-all"
                       >
-                        <span className="material-symbols-outlined text-slate-400 group-hover:text-[#124c40] transition-colors text-xl">
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-[#56665f] group-hover:text-[#176b57] transition-colors text-xl"
+                        >
                           add_a_photo
                         </span>
-                        <span className="text-xs mt-1 font-bold text-slate-400 group-hover:text-[#124c40] transition-colors">
+                        <span className="text-[13px] mt-0.5 font-semibold text-[#56665f] group-hover:text-[#176b57] transition-colors">
                           Add
                         </span>
                       </label>
@@ -517,18 +523,21 @@ function InquiryContent() {
               </div>
 
               {/* 제출 버튼 */}
-              <div className="pt-6">
+              <div className="pt-2">
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full py-5 rounded-xl bg-[#176b57] hover:bg-[#124c40] text-white text-base font-headline font-bold shadow-[0_8px_24px_rgba(0,32,160,0.2)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="ds-btn ds-btn--primary ds-btn--block !min-h-[52px]"
                 >
                   {isSubmitting ? t("inquiry.submitting") : t("inquiry.submit")}
-                  <span className="material-symbols-outlined text-sm">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined"
+                  >
                     send
                   </span>
                 </button>
-                <p className="text-center text-xs text-slate-400 mt-6 px-4 leading-relaxed font-medium">
+                <p className="text-center text-[13px] text-[#56665f] mt-4 px-4 leading-relaxed">
                   {t("inquiry.formDesc")}
                 </p>
               </div>
@@ -541,19 +550,22 @@ function InquiryContent() {
           <div className="pb-4">
             {loadingHistory ? (
               <div className="flex flex-col items-center justify-center py-20 gap-3">
-                <div className="w-8 h-8 border-b-2 border-[#124c40] rounded-full animate-spin"></div>
-                <p className="text-slate-400 text-sm">
+                <div className="w-8 h-8 border-2 border-[#dde3da] border-t-[#176b57] rounded-full animate-spin"></div>
+                <p role="status" className="text-[#56665f] text-[15px]">
                   {t("inquiry.loadingHistory")}
                 </p>
               </div>
             ) : inquiries.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 gap-4">
-                <div className="w-16 h-16 rounded-full bg-[#edf0e8] flex items-center justify-center">
-                  <span className="material-symbols-outlined text-slate-400 text-3xl">
+                <div className="w-16 h-16 rounded-full bg-[#eef1ec] flex items-center justify-center">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[#8a958f] text-3xl"
+                  >
                     inbox
                   </span>
                 </div>
-                <p className="text-slate-400 font-medium text-sm">
+                <p className="text-[#56665f] font-medium text-[15px]">
                   {t("inquiry.noInquiries")}
                 </p>
               </div>
@@ -574,25 +586,32 @@ function InquiryContent() {
                     : [];
 
                   return (
-                    <div
-                      key={iq.id}
-                      className="bg-white rounded-xl overflow-hidden border border-[#d8dfd7]/60"
-                    >
+                    <div key={iq.id} className="ds-card overflow-hidden">
                       <div
                         onClick={() => setExpandedId(isExpanded ? null : iq.id)}
-                        className="p-4 cursor-pointer flex flex-col gap-2 hover:bg-[#f1f3ed] transition"
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExpanded}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setExpandedId(isExpanded ? null : iq.id);
+                          }
+                        }}
+                        className="p-4 cursor-pointer flex flex-col gap-2 hover:bg-[#f7f8f2] transition"
                       >
                         <div className="flex justify-between items-center w-full">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-bold text-[#526058] bg-[#edf0e8] px-2.5 py-1 rounded-md">
-                              {catLabel}
-                            </span>
-                            <span className="text-xs text-slate-400">
+                            <span className="ds-badge">{catLabel}</span>
+                            <span className="text-[13px] text-[#56665f]">
                               {new Date(iq.created_at).toLocaleDateString()}
                             </span>
                             {imgs.length > 0 && (
-                              <span className="text-xs text-slate-400 flex items-center gap-0.5">
-                                <span className="material-symbols-outlined text-xs">
+                              <span className="text-[13px] text-[#56665f] flex items-center gap-0.5">
+                                <span
+                                  aria-hidden="true"
+                                  className="material-symbols-outlined text-[15px]"
+                                >
                                   attach_file
                                 </span>
                                 {imgs.length}
@@ -602,11 +621,12 @@ function InquiryContent() {
                           <StatusBadge status={iq.status} />
                         </div>
                         <div className="flex justify-between items-center w-full">
-                          <h3 className="font-bold text-[#22352c] line-clamp-1 flex-1 pr-3 text-sm">
+                          <h3 className="font-bold text-[#142522] line-clamp-1 flex-1 pr-3 text-base">
                             {iq.title}
                           </h3>
                           <span
-                            className="material-symbols-outlined text-slate-400 text-lg transition-transform duration-200"
+                            aria-hidden="true"
+                            className="material-symbols-outlined text-[#56665f] text-[22px] transition-transform duration-200"
                             style={{
                               transform: isExpanded ? "rotate(180deg)" : "none",
                             }}
@@ -617,12 +637,12 @@ function InquiryContent() {
                       </div>
 
                       {isExpanded && (
-                        <div className="bg-[#f1f3ed] px-4 pb-4 pt-3 border-t border-[#d8dfd7]/40 space-y-4">
+                        <div className="bg-[#f7f8f2] px-4 pb-4 pt-3 border-t border-[#eef1ec] space-y-4">
                           <div>
-                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">
+                            <span className="text-[13px] font-semibold text-[#56665f] mb-1.5 block">
                               {t("inquiry.myQuestion")}
                             </span>
-                            <p className="text-slate-500 text-sm whitespace-pre-wrap leading-relaxed">
+                            <p className="text-[#2f3f3a] text-[15px] whitespace-pre-wrap leading-relaxed">
                               {iq.content}
                             </p>
 
@@ -647,7 +667,7 @@ function InquiryContent() {
                           </div>
 
                           {iq.status === "resolved" && iq.admin_reply && (
-                            <div className="bg-[#176b57]/10 border border-[#176b57]/20 rounded-xl p-4">
+                            <div className="bg-[#f1f8f3] border border-[#cfe3d7] rounded-[14px] p-4">
                               <div className="flex items-center gap-2 mb-2">
                                 <span
                                   className="material-symbols-outlined text-[#176b57] text-lg"
@@ -655,12 +675,12 @@ function InquiryContent() {
                                 >
                                   support_agent
                                 </span>
-                                <span className="text-xs font-bold text-[#176b57] uppercase tracking-wider">
+                                <span className="text-[13px] font-bold text-[#176b57]">
                                   {t("inquiry.adminReply")}
                                 </span>
                               </div>
                               <div
-                                className="text-[#22352c] text-sm whitespace-pre-wrap leading-relaxed border-t border-[#176b57]/15 pt-2"
+                                className="text-[#142522] text-[15px] whitespace-pre-wrap leading-relaxed border-t border-[#cfe3d7] pt-2"
                                 dangerouslySetInnerHTML={{
                                   __html: iq.admin_reply,
                                 }}
@@ -706,8 +726,12 @@ export default function InquiryPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#f7f7f2] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#124c40]"></div>
+        <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center">
+          <div
+            role="status"
+            aria-label="Loading"
+            className="animate-spin rounded-full h-8 w-8 border-2 border-[#dde3da] border-t-[#176b57]"
+          ></div>
         </div>
       }
     >

@@ -6,6 +6,7 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getLocale } from "next-intl/server";
 import { MATERIAL_SYMBOL_NAMES } from "@/lib/iconNames";
+import { SITE_URL } from "@/lib/site";
 
 // 앱(홈 화면 설치·앱 포장)으로 실행될 때 화면 끝까지 쓰고, 노치·홈 막대 여백은
 // design-system.css의 env(safe-area-inset-*)로 처리한다.
@@ -25,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
     : "From home care to lessons and business services, find local experts on HiddenPro. Share what you need, compare quotes, and connect with the right professional.";
 
   return {
+    // 상대 주소로 적은 대표 주소·공유 이미지를 https://hidden-pro.com 기준 절대 주소로 바꾼다.
+    metadataBase: new URL(SITE_URL),
     title: { default: title, template: "%s | HiddenPro" },
     description,
     applicationName: "HiddenPro",

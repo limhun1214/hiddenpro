@@ -57,6 +57,9 @@ export default function GlobalFooter() {
             <Link href="/request" className={linkClass}>
               {t("pcTopNav.requestQuote")}
             </Link>
+            <Link href="/services" className={linkClass}>
+              {t("servicePages.allServicesTitle")}
+            </Link>
           </nav>
           <nav
             aria-labelledby="footer-support"

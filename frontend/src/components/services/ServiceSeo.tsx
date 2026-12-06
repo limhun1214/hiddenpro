@@ -26,7 +26,7 @@ export function Breadcrumbs({
   label: string;
 }) {
   return (
-    <nav aria-label={label} className="text-sm text-[#64726b]">
+    <nav aria-label={label} className="text-sm text-[#56665f]">
       <ol className="flex flex-wrap items-center gap-1">
         {crumbs.map((crumb, index) => (
           <li key={crumb.name} className="flex items-center gap-1">
@@ -41,7 +41,7 @@ export function Breadcrumbs({
             {crumb.href ? (
               <Link
                 href={crumb.href}
-                className="rounded hover:text-[#176b57] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57]"
+                className="-mx-1 inline-flex min-h-[44px] items-center rounded px-1 hover:text-[#176b57] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#176b57]"
               >
                 {crumb.name}
               </Link>

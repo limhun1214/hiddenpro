@@ -37,10 +37,10 @@ export default function GlobalError({
           <p style={{ color: "#176b57", fontWeight: 800, fontSize: 22 }}>
             HiddenPro
           </p>
-          <h1 style={{ fontSize: 30, letterSpacing: "-1px" }}>
+          <h1 style={{ fontSize: 26, letterSpacing: "-0.5px" }}>
             A small interruption.
           </h1>
-          <p style={{ fontSize: 14, color: "#64726b", lineHeight: 1.8 }}>
+          <p style={{ fontSize: 15, color: "#56665f", lineHeight: 1.8 }}>
             Please try again in a moment.
             <br />
             잠시 후 다시 시도해 주세요.
@@ -53,10 +53,11 @@ export default function GlobalError({
               color: "white",
               fontWeight: 700,
               padding: "15px 25px",
+              minHeight: 52,
               borderRadius: 10,
               border: "none",
               cursor: "pointer",
-              fontSize: 14,
+              fontSize: 16,
             }}
           >
             Try again · 다시 시도

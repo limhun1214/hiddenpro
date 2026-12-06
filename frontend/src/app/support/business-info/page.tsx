@@ -31,53 +31,61 @@ export default function BusinessInfoPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <div className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
-          <div className="max-w-3xl mx-auto px-4 h-14 flex justify-between items-center">
+      <div className="min-h-full bg-white flex flex-col">
+        <div className="border-b border-[#eef1ec] bg-white">
+          <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
             <button
               onClick={() => router.back()}
-              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition-colors active:scale-90"
+              aria-label="Back"
+              className="ds-icon-btn !text-[#142522]"
             >
-              <span className="material-symbols-outlined text-[#176b57]">
+              <span aria-hidden="true" className="material-symbols-outlined">
                 arrow_back
               </span>
             </button>
-            <h1 className="font-bold text-gray-900">
+            <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
               {t("businessInfo.title")}
             </h1>
-            <div className="w-10"></div>
+            <div aria-hidden="true" className="w-11"></div>
           </div>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-[#176b57] animate-spin"></div>
+          <div
+            role="status"
+            aria-label="Loading"
+            className="w-8 h-8 rounded-full border-2 border-[#dde3da] border-t-[#176b57] animate-spin"
+          ></div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white text-gray-900 flex flex-col pb-32 overflow-x-hidden">
-      <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex justify-between items-center">
+    <div className="min-h-full bg-white text-[#142522] flex flex-col pb-24 overflow-x-hidden">
+      <header className="border-b border-[#eef1ec] bg-white">
+        <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
           <button
             onClick={() => router.back()}
-            className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition-colors active:scale-90"
+            aria-label="Back"
+            className="ds-icon-btn !text-[#142522]"
           >
-            <span className="material-symbols-outlined text-[#176b57]">
+            <span aria-hidden="true" className="material-symbols-outlined">
               arrow_back
             </span>
           </button>
-          <h1 className="font-bold text-gray-900">{t("businessInfo.title")}</h1>
-          <div className="w-10"></div>
+          <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
+            {t("businessInfo.title")}
+          </h1>
+          <div aria-hidden="true" className="w-11"></div>
         </div>
       </header>
-      <main className="flex-1 w-full max-w-3xl mx-auto px-5 pt-8 md:px-8">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 pt-6 sm:px-8 md:pt-10">
         {/* 에디토리얼 헤더 */}
-        <div className="mb-10">
-          <span className="text-[#176b57] font-bold tracking-widest text-xs uppercase mb-3 block">
+        <div className="mb-8">
+          <span className="text-[#176b57] font-bold text-[13px] mb-2 block">
             Business
           </span>
-          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight">
+          <h2 className="text-[26px] md:text-4xl font-extrabold text-[#142522] tracking-[-0.01em] leading-tight">
             {t("businessInfo.title")}
           </h2>
         </div>
@@ -85,78 +93,78 @@ export default function BusinessInfoPage() {
         <div
           className="
             prose max-w-none
-            prose-headings:font-bold prose-headings:text-gray-900
-            prose-p:text-gray-500 prose-p:leading-relaxed
-            prose-li:text-gray-500 prose-li:my-1
+            prose-headings:font-bold prose-headings:text-[#142522]
+            prose-p:text-[#2f3f3a] prose-p:leading-relaxed
+            prose-li:text-[#2f3f3a] prose-li:my-1
             prose-a:text-[#176b57] prose-a:underline prose-a:underline-offset-2
-            prose-strong:text-gray-900
-            prose-hr:border-gray-200
-            prose-blockquote:border-l-[#a6cfba] prose-blockquote:text-gray-500
-            prose-code:text-[#176b57] prose-code:bg-gray-100
+            prose-strong:text-[#142522]
+            prose-hr:border-[#eef1ec]
+            prose-blockquote:border-l-[#a6cfba] prose-blockquote:text-[#56665f]
+            prose-code:text-[#176b57] prose-code:bg-[#f1f8f3]
             whitespace-pre-wrap break-keep leading-relaxed
           "
         >
           {bizInfoHtml ? (
             <div dangerouslySetInnerHTML={{ __html: bizInfoHtml }} />
           ) : (
-            <div className="space-y-4 text-gray-500">
+            <div className="space-y-4 text-[15px] text-[#2f3f3a]">
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.companyName")}
                 </strong>{" "}
                 HiddenPro Philippines Inc.
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.representative")}
                 </strong>{" "}
                 [대표자 성함]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.businessReg")}
                 </strong>{" "}
                 [000-000-000]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.tin")}
                 </strong>{" "}
                 [000-000-000-000]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.ecommerce")}
                 </strong>{" "}
                 [현지 허가 번호 또는 DTI Permit No.]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.headquarters")}
                 </strong>{" "}
                 [12F, XYZ Building, Bonifacio Global City, Taguig, Metro Manila,
                 Philippines]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.support")}
                 </strong>{" "}
                 [+63-2-XXXX-XXXX] {t("businessInfo.supportHours")}
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.email")}
                 </strong>{" "}
                 [help@hiddenpro.ph]
               </p>
               <p>
-                <strong className="text-gray-900">
+                <strong className="text-[#142522]">
                   {t("businessInfo.hosting")}
                 </strong>{" "}
                 Amazon Web Services (AWS)
               </p>
-              <hr className="my-6 border-gray-200" />
-              <p className="text-gray-400 text-sm">
+              <hr className="my-6 border-[#eef1ec]" />
+              <p className="text-[#56665f] text-[13px]">
                 {t("businessInfo.disclaimer")}
               </p>
             </div>

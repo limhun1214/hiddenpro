@@ -571,10 +571,10 @@ export default function LandingExperience({
           <h2 id="services-title" className="ds-section-title">
             {c("Browse by category", "분야별로 찾기")}
           </h2>
-          <button className="home-link" onClick={() => beginRequest()}>
+          <Link className="home-link" href="/services">
             {c("All services", "전체 보기")}
             <Icon name="chevron_right" />
-          </button>
+          </Link>
         </div>
         {catalogError && (
           <div className="home-notice" role="status">

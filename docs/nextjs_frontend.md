@@ -522,7 +522,7 @@ const { error } = await supabase.auth.refreshSession();
 ## 2026-09-28 UI 리뉴얼 반영
 
 - 브랜드: forest #176b57 / ink #142522 / cream #f7f8f2. 본문 Manrope, 제목 Plus Jakarta Sans. 전역 토큰·포커스·reduced-motion 및 반응형 스타일은 frontend/src/app/globals.css.
-- 랜딩 데이터/검색/마케팅 뷰는 components/landing/LandingExperience.tsx, 인증/계정 상태는 app/page.tsx로 분리.
+- 랜딩 데이터/검색/마케팅 뷰는 components/landing/LandingExperience.tsx, 인증/계정 상태는 app/HomePageClient.tsx로 분리 (2026-12-06부터 app/page.tsx는 canonical만 가진 서버 껍데기).
 - main-content 바로가기, lg 기준 PC/모바일 내비 분기, 모바일 safe-area 적용. 일반 페이지는 문서 스크롤, 채팅방은 기존 고정 높이.
 - Next.js 15.5.26: cookies는 await, client-only dynamic은 Client Component 안에서 선언, 동적 페이지 params는 useParams 사용.
 - Cloudflare Pages 빌드: `npm run build:pages`로 어댑터/빌드 도구 버전을 고정. 동적 404는 기존 Pages 어댑터가 지원하지 않아 `experimental.globalNotFound`와 별도 정적 404 문서를 사용. 일반 페이지와 기존 route-level notFound는 기존 언어/인증 레이아웃 유지.
@@ -540,4 +540,18 @@ const { error } = await supabase.auth.refreshSession();
 - 서비스 목록 `src/lib/serviceCatalog.ts`와 `public/sitemap.xml`은 `node scripts/generate_seo_catalog.mjs`(frontend에서 실행)가 생성. 공개(anon) 키로 활성 categories만 읽음. 관리자에서 서비스를 추가·수정·비활성화하거나 소개 페이지를 추가하면 다시 실행. 소개 페이지의 `nameEn`이 활성 목록에 없으면 실패한다.
 - `public/robots.txt`: 전체 허용, `/api/`·`/auth/`만 차단, Sitemap 줄. 운영에서는 Cloudflare 관리형 content-signal 내용이 앞에 붙는다.
 - 로그인 전용 구역(admin·chat·pro·profile·customer·quotes·notifications·referral·auth)은 segment `layout.tsx`의 `NOINDEX_METADATA`(`src/lib/site.ts`)로 noindex. robots.txt로 막지 않는다(막으면 noindex를 못 읽음).
-- 남은 2단계(공용 파일, 모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크.
+- 2단계(2026-12-06 완료): 루트 layout `metadataBase = SITE_URL`, 홈 canonical `/`(app/page.tsx 서버 껍데기), 요청서 canonical `/request`, 푸터 "전체 서비스"와 메인 "전체 보기"를 `/services` 링크로.
+
+## 2026-12-06 모바일 앱형 디자인 개편 (1~4단계)
+
+앱 출시를 전제로 휴대폰 화면을 기준으로 다시 그렸다. 로직·DB·금융 RPC·미들웨어·로그인 뒤 흐름은 바꾸지 않았다.
+
+- **부품은 `src/app/design-system.css`의 `ds-*`** (globals.css 다음에 읽힘): 상단 바 `ds-topbar`, 하단 탭 `ds-tabbar`, 버튼 `ds-btn`(--primary·--secondary·--ghost·--dark·--lime·--sm·--block), 입력 `ds-input`, 카드 `ds-card`, 칩 `ds-chip[aria-pressed]`, 선택지 `ds-option[aria-pressed]`, 두세 칸 탭 `ds-segment > button[aria-pressed]`, 이름표 `ds-badge`(--green·--lime·--danger), 말풍선 `ds-bubble`, 흐름 화면 제목줄 `ds-appbar`, 창 `ds-sheet-backdrop` + `ds-sheet`(640px 미만은 아래에서 올라오는 시트, `--flush` + head/body/foot).
+- **함정: Tailwind 유틸리티는 `ds-*`에 진다.** ds 부품의 크기·색·글자를 바꿀 땐 `!`를 붙인다 (예: `ds-input !min-h-[120px]`, `ds-btn disabled:!opacity-100`).
+- **치수 규칙**: 글자 13px 이상(하단 탭 이름표·바닥글 저작권 줄 12px만 예외), 누르는 곳 44×44px 이상, 입력칸 글자 16px(아이폰 확대 방지), 색 대비 4.5:1 이상(회색 글자는 #56665f 이상 진하게).
+- **아이콘**: 이모지·글자 기호(✕ ★ ⋮ ←) 대신 `components/common/AppIcon.tsx`(탭·알림·지갑 등 직접 그린 선 아이콘)와 `UiIcons.tsx`(닫기·별·화살표·더하기). Material Symbols는 쓰는 이름만 받는다: 목록 `src/lib/iconNames.ts`는 `npm run icons`(prebuild에서도 실행)가 만든다.
+- **제목줄**: 상단 바(56px)가 보이는 화면은 화면 안 제목을 붙박이(sticky)로 두지 않는다(겹침). 상단 바를 숨기는 흐름 화면(요청서·채팅방)만 `ds-appbar`. 아래 고정 버튼은 `bottom-[calc(var(--ds-tabbar-h)+env(safe-area-inset-bottom))] lg:bottom-0`.
+- **안전 영역**: `viewport-fit=cover` + `env(safe-area-inset-*)` (상단 바·하단 탭·시트 아래 버튼 줄·채팅방 머리).
+- **확인 방법**: 375·768·1280px에서 작은 글씨·작은 버튼·가로 넘침 개수를 숫자로 잰다. 로그인 화면은 디렉터 로그인 후 같은 방식으로 잰다.
+- **추천인 배너**: 프로필의 "Invite your friends" 배너는 폐기된 프로그램이므로 `REFERRAL_PROGRAM_ENABLED`(lib/features.ts)로 감췄다(코드는 남김).
+- 단계별 화면: 1단계 상단 바·탭·메인·로그인 / 2단계 요청서·받은 견적·채팅·알림·내 리뷰 / 3단계 받은 요청·견적 보내기·지갑·받은 리뷰·프로필 / 4단계 약관·사업자 정보·문의하기·404·오류 화면·서비스 안내 글자 크기. 관리자 화면은 PC 전용이라 그대로 둠.
