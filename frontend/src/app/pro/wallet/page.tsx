@@ -311,9 +311,9 @@ export default function ProWalletPage() {
       <main className="px-4 space-y-5 pt-5 max-w-3xl mx-auto w-full sm:px-8 lg:pt-8">
         {/* ── Balance Hero ── */}
         <section className="ds-card flex flex-col items-center text-center space-y-3 px-5 py-7">
-          <p className="text-[15px] font-semibold text-[#56665f]">
+          <h1 className="text-[15px] font-semibold text-[#56665f]">
             {t("wallet.title")}
-          </p>
+          </h1>
           <h2 className="font-headline text-[40px] font-extrabold leading-none tracking-[-0.02em] text-[#176b57]">
             {loading
               ? "..."

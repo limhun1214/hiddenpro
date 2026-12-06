@@ -606,9 +606,9 @@ export default function CustomerQuotesClient() {
 
         {/* Section Header */}
         <div className="flex justify-between items-end mb-4">
-          <h2 className="text-xl font-bold tracking-[-0.01em] text-[#142522]">
+          <h1 className="text-xl font-bold tracking-[-0.01em] text-[#142522]">
             {t("customerQuotes.pageTitle")}
-          </h2>
+          </h1>
           <span className="text-[13px] font-semibold text-[#56665f]">
             {displayRequests.length}{" "}
             {activeTab === "IN_PROGRESS" ? "ACTIVE" : "CLOSED"}

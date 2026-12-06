@@ -550,6 +550,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px; /* 로고 링크도 누르는 곳 44px */
   margin-right: auto;
   border-radius: 10px;
   color: var(--ds-ink);
