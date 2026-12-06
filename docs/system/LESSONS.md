@@ -15,6 +15,7 @@ _새로운 함정이나 해결책을 발견하면 `lessons/` 폴더에 상세 �
 
 | 날짜       | 요약 (이슈 및 아키텍처 결정)                                                                                                                                                            | 참조 문서                                                                                      |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 2026-12-06 | 요청서 휴대폰 인증 뒤 localStorage에 남은 예전 요청서(pendingRequestData)가 대신 제출되던 문제 → 로그인 복귀 흐름일 때만(ref 표시) 저장본 제출, 쓰면 바로 삭제. Supabase SQL 편집기 자동화는 monaco setValue로 넣어야 괄호 자동 닫힘 오류가 없다 | [상세](../../lessons/request_form_stale_pending_submit.md) |
 | 2026-12-06 | 미리보기 로그인은 Supabase Redirect URLs에 `https://*.hiddenpro.pages.dev/**`가 있어야 함(없으면 운영으로 튕기고 양쪽 다 실패). 기존 고객은 고수 가입으로 역할이 안 바뀜 → DB 전환 후 재로그인. [상세](../../lessons/preview_login_and_test_accounts.md) |
 | 2026-12-06 | 공용 폴더 병렬 세션: 내 파일만 경로 지정 커밋, 운영과 같은 파일은 cmp 확인 후 먼저 커밋하고 병합. ChatGPT 새 이미지는 개수가 아니라 새 src로 감지                                       | [shared_folder_parallel_sessions.md](../../lessons/shared_folder_parallel_sessions.md)         |
 | 2026-12-06 | 미배포(DB 선행) 커밋이 섞인 브랜치 대신 운영 main 기준 worktree로 분리 배포. worktree에 node_modules 정션을 쓰면 로컬 next start/dev가 RSC 매니페스트 오류로 전부 500 → 미리보기로 검증 | [lessons/isolated_deploy_from_production.md](../../lessons/isolated_deploy_from_production.md) |

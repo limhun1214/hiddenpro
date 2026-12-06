@@ -10,6 +10,5 @@
 
 ## [Next To-Do]
 
-- 모바일 개편 미측정 화면(2026-12-06 운영 반영 ab8f6a9): 받은 견적 카드·견적 상세 창·고수 견적 보내기·채팅방은 운영 데이터 0건이라 빈 화면만 확인. 첫 실제 요청이 생기면 375px로 재측정 — 방법은 `lessons/preview_login_and_test_accounts.md`.
 - 테스트 고수 계정 `bapzocs@gmail.com`(2026-12-06 고객→고수 전환). 실제 출시 전 `database/20261206_test_pro_bapzocs.sql`의 되돌리기 SQL로 원복할지 결정.
 

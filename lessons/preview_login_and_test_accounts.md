@@ -22,3 +22,13 @@
 ## 측정 방법
 
 - 에고 브라우저에서 로그인 상태를 유지한 채 `page.cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, mobile: true })` 로 휴대폰 너비를 흉내 내고, `page.evaluate()` 로 13px 미만 글자·44px 미만 누르는 곳·가로 넘침·16px 미만 입력칸을 센다. 끝나면 `Emulation.clearDeviceMetricsOverride`.
+
+## 함정 3 이후 — 시험 데이터로 잰 결과와 지우는 법 (2026-12-06 실행)
+
+- 테스트 고객 `limhun7112` 로 운영(hidden-pro.com)에서 요청서 2건 → 미리보기에서 고수 `bapzocs` 로 견적 1건(1500) → 고객이 채팅 1개. 무료 운영이라 캐시 차감 0건.
+- 견적 카드·견적 상세 창·고수 견적 보내기 확인 창·보낸 견적 탭·채팅 목록·채팅방 모두 375px 측정 통과(고친 것은 main b678126).
+- 지우기: `database/20261206_test_flow_cleanup.sql`. `match_requests` 를 지우면 `match_quotes`·`chat_rooms`·`chat_messages`·`reports`·`reviews` 가 FK cascade 로 함께 지워진다. 알림(`notifications`)은 따로 지운다. 상태 UPDATE 는 노쇼·환불 트리거가 돌 수 있어 쓰지 않는다.
+- Supabase SQL 편집기 자동화 주의:
+  - 글자를 입력하면 편집기가 괄호·따옴표를 자동으로 닫아 끝에 `)` 가 붙는다 → `window.monaco.editor.getModels()[0].setValue(sql)` 로 넣고 `getEditors()[0].focus()` 후 Ctrl+Enter.
+  - DELETE·UPDATE 가 있으면 "Potential issue detected" 확인 창이 뜬다 → `Run query` 를 눌러야 실행된다.
+  - 결과 칸이 길면 잘리므로 긴 목록은 한 줄씩 나오게 쿼리를 짠다.
