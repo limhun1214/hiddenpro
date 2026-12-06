@@ -1,5 +1,7 @@
 # HiddenPro 웹 리뉴얼 — 2026-09-28
 
+> 이 문서는 2026-10-01 기준 기록이며 현재와 다를 수 있음 (현재 홈은 `app/page.tsx` 서버 껍데기 + `HomePageClient.tsx`, 디자인은 `design-system.css` `ds-*`).
+
 ## 적용 범위
 
 - 메인을 딥그린·크림색의 새로운 편집형 레이아웃으로 재구성. 큰 타이포그래피, 서비스 탐색, 실제 후기, 이용 단계, 전문가 등록, FAQ 구성.
@@ -37,10 +39,10 @@
 
 ## 운영 배포 및 후속 확인
 
-1. `middleware.ts`는 프로젝트 문서가 별도 검토를 요구하는 영역으로 변경하지 않음. 기존 `getSession()`/`user_metadata.role` 신뢰 및 예외 시 통과 구조는 검증된 사용자·DB 권한 기준의 fail-closed 방식으로 별도 보안 수정 필요. 이번 API 수정만으로 모든 접근 제어가 안전하다고 보장할 수 없음.
+1. (당시 기록) `middleware.ts` 는 변경하지 않았고 `user_metadata.role` 을 믿는 구조가 남아 있었다. **2026-12-06 보안 강화로 해결됨**: 미들웨어·`adminAuth.ts` 는 `app_metadata` 만 믿고 DB 가 `app_metadata` 를 동기화한다 (`docs/supabase_schema.md` 2-A.1). 예외 시 통과(fail-open)하는 `catch` 구조는 별도 검토 대상이다.
 2. 로그인한 고객/PRO/관리자의 실계정 화면과 실제 견적 발송·결제·환불·채팅 전송은 미실행. 운영 데이터에 영향을 주는 회귀 테스트는 별도 필요.
 3. `npm audit`은 레지스트리 보안 API 네트워크 오류로 결과를 얻지 못함. 취약점 0건으로 판정하지 않음.
 4. 2026-10-01 Cloudflare 미리보기/운영 배포 완료. `https://hidden-pro.com/`에서 새 메인 이미지와 로그인 창 확인, 요청서를 포함한 주요 공개 경로 200 검증. 배포 ID와 호환성 수정 내역은 [배포 기록](deployment-2026-09-28.md) 참조.
 5. 매우 큰 기존 파일(`admin/page.tsx`, `DynamicRequestForm.tsx`)의 기능별 분리는 후속 유지보수 과제.
 
-기존 사용자 변경 `docs/current/task.md`는 그대로 보존했다.
+(참고: 당시 보존했던 `docs/current/task.md` 는 일회성 버그 메모(추천인 조회 RPC)로, 해당 RPC 가 이미 운영 DB 에 있어 2026-12-06 에 삭제했다.)

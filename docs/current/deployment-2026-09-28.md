@@ -1,5 +1,7 @@
 # 2026-09-28 웹 리뉴얼 배포 기록
 
+> 이 문서는 2026-10-01 기준 배포 기록이며 현재와 다를 수 있음 (현재 배포 방식은 `npm run build:pages`, 운영 주소 hidden-pro.com).
+
 - 사용자 지시: 디자인·새 메인 이미지·로그인 색상 변경 운영 배포.
 - 기존 운영: Cloudflare Pages `hiddenpro`, 도메인 `hidden-pro.com` 및 `hiddenpro.pages.dev`.
 - 원격 저장소: `limhun1214/hiddenpro`, 운영 브랜치 `main`.
@@ -29,5 +31,5 @@
 - 운영 HTTP 검증: `/`, `/request`, `/legal/TERMS`, `/legal/PRIVACY`, `/support/business-info`, `/support/customer/refund` 200. 없는 주소 404. 새 이미지 200 (126,616 bytes). 비인증 `/api/admin/promote` POST 401.
 - 미리보기 추가 검증: 한국어 쿠키의 `lang=ko`, PC/390px 요청서 카테고리 선택 후 다음 질문 표시, 콘솔 오류 없음.
 - 운영 브라우저: 교체된 craftsman 이미지 실제 로딩 및 녹색/크림 로그인 모달 확인. 증빙 `redesign-preview/production-home-desktop.png`, `production-login-desktop.png`.
-- 소셜 로그인 완료 및 실제 견적 제출·결제·채팅 전송은 수행하지 않음. 기존 middleware 관련 보안 부채는 체크리스트에 남김.
-- 복구: 필요 시 위의 기존 정상 배포 `b52d5502-d085-4710-978e-826604e2cac9`를 Cloudflare Pages rollback 대상으로 사용. 사용자 문서 `docs/current/task.md` 보존, 운영 DB 변경 없음.
+- 소셜 로그인 완료 및 실제 견적 제출·결제·채팅 전송은 수행하지 않음. 당시 남긴 middleware 보안 부채는 2026-12-06 보안 강화로 해결됨.
+- 복구: 필요 시 위의 기존 정상 배포 `b52d5502-d085-4710-978e-826604e2cac9`를 Cloudflare Pages rollback 대상으로 사용. 운영 DB 변경 없음. (`docs/current/task.md` 는 2026-12-06 에 삭제됨)

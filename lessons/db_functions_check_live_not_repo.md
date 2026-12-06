@@ -7,7 +7,7 @@
 
 - `refund_unread_quotes`가 미열람 견적을 항상 보너스 크레딧으로 환불한다 (`database/verify_and_deploy_refund_trigger.sql`)
 - 요청서를 EXPIRED로 바꾸는 작업이나 예약 작업(cron)이 없다
-- 보너스 크레딧 만료가 구현되지 않았다 (`docs/abuse_prevention.md`)
+- 보너스 크레딧 만료가 구현되지 않았다 (당시 `docs/abuse_prevention.md` 의 서술, 2026-12-06 에 문서를 고쳤다)
 
 운영 DB를 읽기 전용으로 확인하니 셋 다 틀렸다.
 

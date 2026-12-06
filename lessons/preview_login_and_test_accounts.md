@@ -11,7 +11,7 @@
 ## 함정 2 — 이미 가입한 고객 계정은 "고수로 가입"해도 고수가 되지 않는다
 
 - `app/auth/complete/page.tsx`: 기존 회원은 DB 역할을 그대로 쓰고(역할 충돌 안내만 표시) 새 역할로 바꾸지 않는다.
-- 고객 → 고수 전환은 DB에서 `users.role = 'PRO'` + `pro_profiles` 1줄(pro_id, current_cash 0) 추가. 그 뒤 **로그아웃 → 다시 로그인**해야 `user_metadata.role`(미들웨어가 읽는 값)이 맞춰진다.
+- 고객 → 고수 전환은 DB에서 `users.role = 'PRO'` + `pro_profiles` 1줄(pro_id, current_cash 0) 추가. 그 뒤 **로그아웃 → 다시 로그인**해야 새 토큰에 역할이 반영된다 (2026-12-06 보안 강화 이후에는 DB 트리거 `trg_sync_role_to_app_metadata` 가 `app_metadata.role` 을 자동으로 맞추고 미들웨어는 그 값을 읽는다. 그 전에는 `user_metadata.role` 이었다).
 - 2026-12-06 테스트 고수: `bapzocs@gmail.com`. SQL·되돌리기: `database/20261206_test_pro_bapzocs.sql`.
 
 ## 함정 3 — 운영 DB에 데이터가 없으면 로그인 화면의 절반은 빈 화면만 보인다

@@ -2,7 +2,7 @@
 
 > **문서 위치**: `docs/nextjs_frontend.md`
 > **적용 대상**: 안티그래비티(실행 에이전트) 및 아키텍츠(설계 에이전트) 모두
-> **최종 업데이트**: 2026-03-22
+> **최종 업데이트**: 2026-12-06 (구조·권한 현황 반영)
 > **규모 기준**: 100만 MAU / 10만 CCU
 > **목적**: Next.js 프론트엔드 컴포넌트 구조, 라우팅, 상태 관리, 무관용 에러 처리 원칙 기록
 
@@ -85,15 +85,18 @@ if (error?.code === "PGRST116") {
 
 ## 2. 프로젝트 디렉터리 구조
 
-> **중요**: `middleware.ts`는 절대 임의 수정 금지.
+> **중요**: `middleware.ts`는 임의 수정 금지 (2026-12-06 `app_metadata` 기준으로 권한을 판단하도록 한 번 보안 수정됨).
 
 ```
 frontend/src/
 ├── middleware.ts                              ← 절대 수정 금지 (RBAC 라우팅 보호)
 ├── app/                                       ← Next.js App Router
-│   ├── page.tsx                               ← 랜딩 겸 통합 메인 (로그인/가입)
+│   ├── page.tsx                               ← 서버 껍데기 (canonical) → HomePageClient.tsx (로그인/가입) + components/landing/LandingExperience.tsx
+│   ├── ClientLayout.tsx                       ← 전역 배지·실시간 구독·내비 (전역 상태)
+│   ├── design-system.css, globals.css         ← `ds-*` 부품과 전역 토큰
 │   ├── admin/
-│   │   └── page.tsx                           ← 관리자 대시보드
+│   │   ├── layout.tsx                         ← noindex 설정
+│   │   └── page.tsx                           ← 관리자 대시보드 (+ `api/admin/promote/route.ts` 권한 변경 API)
 │   ├── auth/
 │   │   ├── callback/route.ts                  ← 소셜 로그인 콜백 처리
 │   │   └── complete/page.tsx                  ← 가입 완료 + 역할 설정
@@ -112,11 +115,12 @@ frontend/src/
 │   │   ├── reviews/page.tsx                   ← 고수 리뷰 내역
 │   │   └── wallet/page.tsx                    ← 지갑/Credits
 │   ├── profile/page.tsx                       ← 고객/고수 공용 프로필
-│   ├── referral/page.tsx                      ← 추천인 페이지 (Invite & Earn)
+│   ├── referral/page.tsx                      ← 추천인 페이지 (프로그램 종료, 종료 안내 화면)
 │   ├── quotes/
 │   │   ├── received/page.tsx                  ← 고객 받은 견적 목록
-│   │   ├── received/CustomerQuotesClient.tsx  ← 고객 견적 목록 클라이언트
-│   │   └── requests/request/page.tsx          ← 견적 요청서 작성
+│   │   └── received/CustomerQuotesClient.tsx  ← 고객 견적 목록 클라이언트
+│   ├── request/page.tsx                       ← 견적 요청서 작성 (`/request`: RequestPageGuard + DynamicRequestForm)
+│   ├── services/page.tsx, services/[slug]/page.tsx ← 서비스 공개 페이지 (서버 컴포넌트, SEO)
 │   └── support/
 │       ├── business-info/page.tsx             ← 사업자 정보 안내
 │       ├── inquiry/page.tsx                   ← 1:1 문의
@@ -139,10 +143,11 @@ frontend/src/
 │   └── ui/
 │       └── Toast.tsx                          ← 전역 Toast 알림
 ├── context/
-│   └── NavStateContext.tsx                    ← 전역 네비게이션 상태
+│   └── NavStateContext.tsx                    ← 내비 상태 Context (값은 ClientLayout 이 채움)
 ├── lib/
 │   ├── constants.ts                           ← 전역 상수
-│   ├── mockAuth.ts
+│   ├── mockAuth.ts                            ← 전화번호 "인증" 저장 (실제 OTP 아님)
+│   ├── adminAuth.ts, site.ts, features.ts, serviceCatalog.ts, servicePages.ts, chatSystemMessages.ts, serviceNameLocalizer.ts, quoteBilling.ts, iconNames.ts
 │   └── supabase.ts                            ← createBrowserClient 사용 (createClient 금지)
 └── utils/
     └── imageOptimizer.ts                      ← 이미지 WebP 최적화 유틸
@@ -173,17 +178,17 @@ middleware.ts 는 절대 임의 수정 금지.
 > **보안 원칙**: 미들웨어의 리다이렉트 + DB RLS 정책을 이중으로 적용하여 방어.
 > 프론트엔드 버튼 숨김/조건부 렌더링만으로 권한 통제를 대신하는 것은 **보안 취약점**이므로 금지.
 
-### 3.3 역할 동기화 3-Point 원칙
+### 3.3 역할 동기화 원칙 (2026-12-06 변경)
 
-역할(role) 변경 시 반드시 아래 3곳을 **동시에** 업데이트해야 한다:
+**역할의 기준은 DB `public.users.role`·`status` 하나뿐이다.** 트리거 `trg_sync_role_to_app_metadata` 가 값이 바뀔 때마다 `auth.users.raw_app_meta_data` 의 `role`·`status` 를 자동으로 맞춘다. 사람이 세 곳을 따로 고치지 않는다.
 
 ```
-1. DB: public.users.role
-2. JWT user_metadata
-3. JWT app_metadata
+1. DB: public.users.role / status      ← 유일한 기준 (관리자 API·RPC 가 여기만 바꾼다)
+2. JWT app_metadata (자동 동기화)       ← middleware.ts·lib/adminAuth.ts 가 보안 판단에 사용
+3. JWT user_metadata                    ← 사용자가 직접 고칠 수 있음. 화면 안내(이동)용으로만 쓰고 보안 판단에는 쓰지 않는다
 ```
 
-하나라도 누락되면 미들웨어 세션 불일치 버그 발생.
+역할이 바뀐 사용자는 **로그아웃 후 다시 로그인**해야 새 토큰에 반영된다. DB 규칙은 `docs/supabase_schema.md` 2-A.1.
 
 ### 3.4 인증 클라이언트 강제 규칙
 
@@ -209,7 +214,7 @@ const {
 ### 3.5 AUP 규정 준수 (Acceptable Use Policy)
 
 1. **금융/결제 로직 수정 시**: 방어적 백엔드 아키텍처(RLS, 권한 분리)를 최우선으로 적용.
-   - 프론트엔드에서 직접 `UPDATE cash_ledger` 또는 `UPDATE users SET available_credits` 절대 금지
+   - 프론트엔드에서 직접 `UPDATE cash_ledger` 또는 `UPDATE pro_profiles SET current_cash` (또는 `bonus_cash`) 절대 금지
    - 반드시 SECURITY DEFINER RPC 함수로만 처리
 
 2. **AI 기능 구현 시**: 챗봇/에이전트 등 사용자 상호작용 UI에는 반드시 **'AI 고지(Disclosure)' UI**를 포함
@@ -291,21 +296,22 @@ useEffect(() => {
 }, []); // 의존성 배열이 빈 배열이어도 StrictMode에서 2번 호출
 
 // ✅ 올바른 방법 — 상위에서 1번만 패칭 후 Context로 전달
-// NavStateContext.tsx 에서 최상단 1회 패칭 → 하위 컴포넌트는 Context 소비
-const { user } = useNavState();
+// ClientLayout.tsx 가 최상단에서 1회 패칭 → NavStateContext 로 하위 컴포넌트에 전달
+const { isLoggedIn } = useContext(NavStateContext);
 ```
 
 ### 5.2 전역 상태 사용 원칙 (NavStateContext)
 
-`NavStateContext.tsx`는 아래 데이터만 전역 관리한다:
+`NavStateContext.tsx`(값은 `app/ClientLayout.tsx` 가 채운다)는 아래 데이터만 전역 관리한다:
 
-- 현재 로그인 사용자 정보 (`user`, `role`)
-- 배지(Badge) 카운트 (미읽음 알림, 미읽음 채팅)
+- 로그인 상태·역할 (`isLoggedIn`, `isProUser`, `isAdminUser`), 지갑 잔액(`walletBalance`)
+- 배지(Badge) 카운트 (`unreadNotifsCount`, `unreadChatsCount`, `hasNewQuotes`, `hasNewRequests`)
 - 네비게이션 상태 (활성 탭)
 
 ```typescript
 // 전역 상태 소비 — Context 사용
-const { user, unreadCount, refreshBadge } = useNavState();
+// 실제 값 이름은 NavStateContext.tsx 참조
+const { isLoggedIn, unreadNotifsCount } = useContext(NavStateContext);
 
 // 지역 상태는 해당 컴포넌트 내 useState로만 관리
 const [localData, setLocalData] = useState(null);
@@ -479,7 +485,7 @@ const { error } = await supabase.auth.refreshSession();
 - [ ] `SELECT *` 대신 필요한 컬럼만 명시 여부 확인
 - [ ] Supabase 클라이언트가 `createBrowserClient`(`@supabase/ssr`) 사용인지 확인 (`createClient` 금지)
 - [ ] 세션 확인 시 `getUser()` 사용 여부 확인 (`getSession()`만 사용 금지)
-- [ ] 역할 변경 시 DB + JWT user_metadata + app_metadata 3곳 동시 동기화 확인
+- [ ] 역할·권한 판단은 `app_metadata`(또는 DB 역할)로 하고 `user_metadata` 를 믿지 않았는지 확인
 - [ ] AI 기능 구현 시 'AI 고지(Disclosure)' UI 포함 여부 확인
 
 ---
@@ -497,11 +503,11 @@ const { error } = await supabase.auth.refreshSession();
 - **고객**: 견적요청, 받은견적 등
 - **고수**: 받은요청, C아이콘(Credits), 알림 등
 
-## 10. 핵심 UI/UX 화면 설계 및 전환율(CVR) 최적화 규칙
+## 11. 핵심 UI/UX 화면 설계 및 전환율(CVR) 최적화 규칙
 
 이 섹션은 비즈니스 수익 창출과 직결된 프론트엔드 화면 명세이다. 컴포넌트 개발 시 아래의 '버튼 위치', '데이터 노출 방식', '유저 행동 유도(CTA)' 규칙을 100% 준수해야 한다.
 
-### 10.1 [고객] 동적 챗봇 요청서 (Dynamic Request Form)
+### 11.1 [고객] 동적 챗봇 요청서 (Dynamic Request Form)
 
 고객 이탈 방지 및 끝까지 완료 유도를 위한 설계:
 
@@ -509,7 +515,7 @@ const { error } = await supabase.auth.refreshSession();
 - **중앙 챗봇 영역**: 1화면(말풍선) 1질문 원칙. 스크롤이 긴 설문지 형태 절대 금지 (`dynamic_answers` JSON 스키마 기반 렌더링).
 - **후(後) 로그인 (가장 중요)**: 모든 질문 완료 전까지 로그인 창 호출 절대 금지. 마지막 답변 직후 **[견적 받을 고수 매칭하기]** 강력한 CTA 버튼 노출 → 클릭 시에만 소셜 로그인/가입 BottomSheet 호출.
 
-### 10.2 [고수] 받은 요청 리스트 및 견적 발송 (Pro Quote Bidding)
+### 11.2 [고수] 받은 요청 리스트 및 견적 발송 (Pro Quote Bidding)
 
 결제 조급증(FOMO) 자극 및 과금 유도를 위한 설계:
 
@@ -517,7 +523,7 @@ const { error } = await supabase.auth.refreshSession();
 - **상세 열람**: 고객이 작성한 JSON 응답 데이터를 파싱하여 가독성 높은 리스트로 렌더링.
 - **견적 발송 버튼 (과금 트리거)**: 화면 우측 하단에 **[OOO 캐시로 견적 보내기]** 버튼을 플로팅(Floating)으로 화면에 항상 고정. 스크롤 시에도 절대 사라지지 않도록 CSS 처리하며, 클릭 시 즉시 `cash_ledger` 차감 API(RPC) 연동.
 
-### 10.3 [공통] 실시간 채팅 및 리뷰 (Chat & Review)
+### 11.3 [공통] 실시간 채팅 및 리뷰 (Chat & Review)
 
 플랫폼 내 거래 증명 및 우회 거래 방지:
 

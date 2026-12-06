@@ -1,5 +1,8 @@
 # HiddenPro MVP 마스터 플랜 및 핵심 정책 (01_MVP_MasterPlan)
 
+> 이 문서는 2026-02-23 기준 기록이며 현재와 다를 수 있음. 현재 기준은 `docs/system_architecture.md`, `docs/supabase_schema.md`, `docs/abuse_prevention.md`, `docs/nextjs_frontend.md`. 같은 폴더의 02~06 문서(진행 기록·DB·JSON 폼·API·UI 계획)는 내용이 위 문서들에 흡수되어 2026-12-06 에 삭제했다.
+> 이 문서와 현재 구현이 다른 대표적인 곳: 알림은 앱 푸시·이메일 없이 앱 내 알림(DB 트리거)만 있음, SMS OTP 미구현, 견적은 현재 무료 모드, 추천 프로그램 종료, 비용은 `platform_settings`/카테고리 `base_price` 로 정함(관리자 `cost_per_quote` 칼럼 없음), 환불은 유상/무상 구분 환불.
+
 ## 0. 대규모 트래픽 대비 아키텍처 대원칙
 
 - **MAU 100만 명 기준 설계:** 런칭 초기부터 월간 활성 사용자(MAU) 100만 명, 동시 접속자 1만~10만 명 이상을 감당할 수 있는 엔터프라이즈급 아키텍처로 모든 것을 구축합니다.

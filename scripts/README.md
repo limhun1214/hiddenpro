@@ -2,7 +2,7 @@
 
 > **문서 위치**: `scripts/README.md`
 > **적용 대상**: 안티그래비티(실행 에이전트) 및 아키텍츠(설계 에이전트) 모두
-> **최종 업데이트**: 2026-03-22
+> **최종 업데이트**: 2026-12-06
 > **목적**: HiddenPro 기능 검증을 위한 테스트 스크립트 표준화 및 자동화 규칙 정의
 
 ---
@@ -176,7 +176,7 @@ runTest();
 ```typescript
 // 컬럼 구조 확인 방법 (스크립트 실행 전 별도 확인)
 // Supabase 대시보드 → Table Editor → 대상 테이블
-// 또는 docs/supabase_schema.md 참조
+// 또는 docs/supabase_schema.md 참조 (실제 칼럼은 운영 DB 기준, 2.x장 표는 2026-12-06 에 운영 DB 와 맞췄다)
 ```
 
 **위반 케이스 (하지 말 것)**:
@@ -186,7 +186,7 @@ runTest();
 ### 5.2 테스트 데이터 격리
 
 - 테스트 데이터는 실제 운영 데이터와 구분 가능하도록 식별자를 포함한다.
-  - 예: `display_name: '[TEST] 자동화 테스트 계정'`
+  - 예: `nickname: '[TEST] 자동화 테스트 계정'` (`users` 에는 `display_name` 칼럼이 없다)
   - 예: `email: 'test_automation_@hidpro.test'`
 - `try/finally` 블록에서 반드시 정리하여 DB를 클린 상태로 복원한다.
 
@@ -195,11 +195,17 @@ runTest();
 ```typescript
 // ❌ 금지 — N+1 패턴
 for (const userId of userIds) {
-  const { data } = await supabase.from("users").select("*").eq("id", userId);
+  const { data } = await supabase
+    .from("users")
+    .select("*")
+    .eq("user_id", userId);
 }
 
 // ✅ 올바른 예시 — 단일 쿼리로 처리
-const { data } = await supabase.from("users").select("*").in("id", userIds);
+const { data } = await supabase
+  .from("users")
+  .select("*")
+  .in("user_id", userIds);
 ```
 
 ---
@@ -224,12 +230,19 @@ npx tsx scripts/test_send_quote.ts
 
 ## 7. 기존 스크립트 목록
 
-| 파일명                       | 목적                                            |
-| ---------------------------- | ----------------------------------------------- |
-| `test_tab_classification.ts` | 견적/요청서 탭 분류 로직 검증                   |
-| `backup_db.js`               | DB 백업 유틸 (테스트 스크립트 아님 — 운영 도구) |
-| `backup_db_legacy.js`        | DB 백업 레거시 버전 (사용 중지 예정)            |
-| `db_backup.js`               | DB 백업 유틸 변형 (운영 도구)                   |
+| 파일명                       | 목적                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------ |
+| `test_tab_classification.ts` | 견적/요청서 탭 분류 로직 검증                                                              |
+| `backup_db.js`               | DB 백업 유틸 (테스트 스크립트 아님 — 운영 도구)                                            |
+| `backup_db_legacy.js`        | DB 백업 레거시 버전 (사용 중지 예정)                                                       |
+| `db_backup.js`               | DB 백업 유틸 변형 (운영 도구)                                                              |
+| `archive_history.js`         | `docs/history_archive/HISTORY.md` 롤링 아카이브 (`npm run archive:history`, 프로젝트 루트) |
+| `check_db.js`                | DB 연결 확인용 일회성 유틸 (`frontend/.env.local` 의 `DATABASE_URL` 사용)                  |
+| `fix_mcp_postgres.js`        | `supabase-postgres` MCP 연결 실패 진단·복구 유틸                                           |
+| `run_rollback.js`            | `frontend/backup_*` 폴더 기준 롤백 유틸 (운영 도구)                                        |
+
+> 이 폴더 밖에도 `frontend/scripts/` 에 일회성 DB 점검·시드 스크립트와 `test_*.ts`(견적 한도·동시성·보너스 우선 차감 등)가 있고, `frontend/scripts/build_icon_list.mjs`(`npm run icons`)·`generate_seo_catalog.mjs`(서비스 목록·sitemap 생성)는 빌드 도구다. 테스트 스크립트는 **디렉터가 요청할 때만** 새로 만든다 (프로젝트 `CLAUDE.md` PHASE 6).
+> DB 구조를 바꾼 SQL 은 `database/` 에 두고 되돌리기는 `database/rollback/` 에 둔다.
 
 ---
 

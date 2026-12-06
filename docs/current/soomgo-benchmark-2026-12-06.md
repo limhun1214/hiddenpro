@@ -1,5 +1,7 @@
 # 숨고 vs HiddenPro 기능 비교 (2026-12-06)
 
+> 이 문서는 2026-12-06 기준 기록이며 현재와 다를 수 있음. 작성 뒤 P1 의 sitemap.xml·robots.txt 와 서비스별 공개 소개 페이지(`/services`, `/services/[slug]`)는 같은 날 구현되어 아래 "sitemap 없음(404)" 표현은 더 이상 사실이 아니다 (`docs/nextjs_frontend.md` 마지막 절).
+
 ## 조사 방법
 
 - **숨고**: `https://soomgo.com/`의 공개 화면만 일반 방문자처럼 열람했다.

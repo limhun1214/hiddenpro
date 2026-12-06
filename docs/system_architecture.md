@@ -2,7 +2,7 @@
 
 > **문서 위치**: `docs/system_architecture.md`
 > **적용 대상**: 안티그래비티(실행 에이전트) 및 아키텍츠(설계 에이전트) 모두
-> **최종 업데이트**: 2026-03-27
+> **최종 업데이트**: 2026-12-06 (현황 점검 반영)
 > **목적**: Cloudflare Native 인프라 확정 아키텍처 및 다국어 UI 일관성 보장
 
 ---
@@ -20,7 +20,7 @@ Vercel 이전 계획은 **전면 폐기**되었으며, Cloudflare D1 / R2 / KV /
 
 ### 1.2 권장 Cloudflare 엣지 리소스
 
-아래 리소스는 적극적으로 활용이 승인된 항목이다.
+아래 리소스는 활용이 승인된 항목이다. **2026-12-06 현재 코드가 실제로 쓰는 것은 Pages(Next 15 + `@cloudflare/next-on-pages`, 일반 페이지는 Edge 런타임)와 Supabase(Postgres·Auth·Storage·Realtime·pg_cron)뿐**이다. D1·R2·KV·Workers 코드는 아직 없다(필요할 때 쓰는 옵션).
 
 | 리소스                              | 용도                      | 비고                                          |
 | ----------------------------------- | ------------------------- | --------------------------------------------- |
@@ -67,7 +67,7 @@ Cloudflare Pages     ──→   Supabase Postgres  (주 DB — 고정)
 // ✅ 올바른 예시
 const { data } = await supabase
   .from("match_requests")
-  .select("*, match_quotes(*, users(display_name, avatar_url))")
+  .select("*, match_quotes(*, users(nickname, avatar_url))")
   .eq("customer_id", userId);
 
 // ❌ 금지 — N+1 패턴
@@ -207,15 +207,15 @@ export function QuotesClient() {
 
 ---
 
-### 2.5 i18n 현황 (2026-03-22 기준)
+### 2.5 i18n 현황 (2026-12-06 기준)
 
 | 항목                 | 상태                                                     |
 | -------------------- | -------------------------------------------------------- |
 | 설정 파일            | `frontend/src/i18n.ts`, `frontend/next.config.js`        |
 | 번역 파일            | `frontend/messages/en.json`, `frontend/messages/ko.json` |
 | Locale 전환 컴포넌트 | `frontend/src/components/common/LanguageSwitcher.tsx`    |
-| i18n 완료 파일 수    | 23개                                                     |
-| 미완료 파일          | `admin/page.tsx`, 모바일 GNB `LanguageSwitcher`          |
+| 메시지 키 수         | en.json·ko.json 각 916개 (2026-12-06, 항상 같아야 함)    |
+| 관리자 화면          | `t()` 대신 `adminLocale` 삼항식 (3.2 참조). 의도된 예외  |
 
 ---
 
@@ -229,7 +229,7 @@ export function QuotesClient() {
 
 ---
 
-## 3. i18n 인프라 현황 (2026-03-22 기준)
+## 3. i18n 인프라 현황 (2026-12-06 기준)
 
 ### 3.1 인프라 구성
 
@@ -243,22 +243,22 @@ export function QuotesClient() {
 
 ### 3.2 i18n 완료 현황
 
-| 상태      | 내용                                            |
-| --------- | ----------------------------------------------- |
-| ✅ 완료   | 23개 파일 (i18n 완료 보고서 참조)               |
-| ⚠️ 미완료 | `admin/page.tsx`, 모바일 GNB `LanguageSwitcher` |
+| 상태    | 내용                                                                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| ✅ 완료 | 고객·고수 화면 전체 (messages 사용)                                                                                          |
+| ℹ️ 예외 | 관리자 화면(`admin/page.tsx` 와 하위 탭)은 `adminLocale` 삼항식을 쓴다. 근거 `lessons/i18n_missing_keys_and_admin_locale.md` |
 
-> **신규 페이지 작성 시**: 위 미완료 파일과 같이 i18n 없이 배포하지 말 것. 반드시 작업 전에 i18n 적용 여부를 확인한다.
+> **신규 페이지 작성 시**: 관리자 화면 외에는 i18n 없이 배포하지 말 것. 키는 en/ko 에 함께 추가한다.
 
 ### 3.3 i18n 네임스페이스 목록 (중복 생성 금지)
 
 아래 네임스페이스는 이미 `en.json` / `ko.json`에 존재한다. **신규 작업 시 중복 생성 금지**, 기존 네임스페이스를 재사용할 것.
 
 ```
-common, legal, businessInfo, inquiry, notifications, myReviews, proReviews,
+servicePages, supportPage, common, legal, businessInfo, inquiry, notifications, myReviews, proReviews,
 profile, wallet, proRequestList, customerQuotes, footer, brandPanel, chatRoom,
 requestForm, proProfileModal, quoteModal, proBidding, toast, chatList,
-authComplete, landing, pcTopNav, referralEnded, servicePages
+authComplete, landing, pcTopNav, referral, referralEnded, admin, quoteBilling
 ```
 
 > 예외(2026-12-06 디렉터 승인): `/services/[slug]`의 긴 소개 본문은 messages가 아니라 서버 전용 한/영 모듈 `src/lib/servicePages.ts`에 둔다. messages는 모든 화면의 브라우저로 전송되므로 긴 본문을 넣지 않는다. 공통 라벨은 `servicePages` 네임스페이스를 쓴다.
@@ -312,61 +312,65 @@ const LOCALES = [
 
 ### 4.2 WebSocket 브로드캐스팅 통제
 
-실시간 통신 시 전체 브로드캐스팅을 원천 차단하고, 반드시 `receiver_id` 기반의 수신자 서버단 필터를 적용하여 트래픽 비용을 시스템적으로 격리합니다.
+실시간 통신은 `postgres_changes` 구독으로 하며, **가능한 모든 구독에 서버단 필터**(`user_id=eq.`, `receiver_id=eq.`, `room_id=eq.`)를 붙이는 것이 원칙이다. 2026-12-06 점검에서 필터 없이 `match_requests`·`match_quotes` 전체를 듣는 구독이 고수 요청 목록 등에 남아 있음이 확인됐다 → 7장 참조.
 
 ### 4.3 알림 채널 정책
 
-**어뷰징 방지 및 신뢰도 확보**를 최우선 가치로 두어 SMS OTP 본인인증을 필수로 도입한다. (2026-03-27 디렉터 승인)
+**앱 푸시 및 이메일**을 서비스 알림의 기본 채널로 허용한다. SMS 는 비용 정책이 정해질 때까지 추가 알림 채널로 쓰지 않는다. (MVP 원칙, 2026-03-27 디렉터 승인)
 
-- **SMS OTP**: 가입 완료 전 전화번호 SMS OTP 검증 필수 (계정 중복 생성 방지)
-- **앱 푸시 및 이메일**: 서비스 알림의 기본 채널로 허용
-- **SMS 알림**: OTP 인증 외 추가 알림 채널 확장은 별도 비용 정책 수립 후 결정
+- 앱 내 알림은 `notifications` 테이블이며, **DB 트리거가 만든다**(브라우저는 쓸 수 없다. `docs/supabase_schema.md` 2-A.3). 화면은 `postgres_changes` 로 받는다. 앱 푸시(FCM)·이메일 발송은 아직 없다 (`users.device_token` 칼럼만 있음).
+- **SMS OTP 본인인증은 아직 구현되지 않았다.** 2026-03-27 에 "필수 도입"으로 승인됐지만 현재 전화 인증 배지는 사용자가 입력한 값이다(`docs/abuse_prevention.md` 8장). 계정 중복 방지는 `users.phone` UNIQUE 와 소셜 로그인에만 의존한다. 도입한다면 Supabase Auth 휴대폰 OTP 또는 SMS 업체를 쓰고, 서버(Edge Function)가 `is_phone_verified` 를 세팅하게 한다.
 
-#### SMS OTP 연동 설계
+## 5. 화면이 DB 와 통신하는 방식 (현재 구현)
 
-```
-[가입 플로우]
-전화번호 입력
-  → SMS OTP 발송 (외부 SMS 공급자: Twilio / Vonage / Supabase Phone Auth)
-  → OTP 검증 완료
-  → users 테이블 phone_verified = true 업데이트
-  → 가입 완료
+> 이전 문서의 `POST /match/request`, `GET /wallet/balance` 같은 REST 명세는 **구현된 적 없는 설계안**이라 삭제했다. 실제 코드는 아래 방식이다.
 
-[추천 어뷰징 방지]
-동일 전화번호로 중복 계정 생성 불가
-  → users.phone UNIQUE 제약 + phone_verified 조건부 허용
-```
+- **인증**: 소셜 로그인(Supabase Auth, `@supabase/ssr`). 쿠키 세션. 콜백 `app/auth/callback/route.ts`, 가입 마무리 `app/auth/complete/page.tsx`.
+- **권한 이중 차단**: `middleware.ts` 가 `app_metadata.role`/`status`(DB 가 `trg_sync_role_to_app_metadata` 로 맞춘 값)로 `/admin`·`/pro` 를 막고, DB RLS·RPC 가 `auth.uid()` 와 DB 역할로 다시 막는다. `user_metadata` 는 믿지 않는다.
+- **데이터 접근**: 브라우저가 Supabase 클라이언트로 테이블 조회(RLS 적용)와 RPC 호출을 직접 한다. 서버 API Route 는 `app/api/admin/promote/route.ts`(관리자 권한 변경, 세션·DB 역할 검증) 하나뿐이다.
+- **주요 RPC**: 견적 발송 `send_quote_and_deduct_cash`, 매칭 확정 `confirm_match_and_close_others`, 요청 취소 `cancel_request_and_invalidate`, 견적 읽음 `mark_quote_as_read`, 출금 신청 `request_payout`, 쿠폰 `redeem_coupon`, 관리자 `admin_manage_cash`·`admin_process_payout`·`get_user_emails` 등. 규칙과 권한은 `docs/supabase_schema.md` 2-A·5장.
+- **페이지**: `/`, `/request`, `/services`, `/services/[slug]`, `/quotes/received`, `/chat`, `/chat/[room_id]`, `/notifications`, `/profile`, `/referral`(종료), `/pro/requests`, `/pro/requests/[id]`, `/pro/wallet`, `/pro/reviews`, `/customer/my-reviews`, `/legal/[type]`, `/support/...`, `/admin`. 상세 구조는 `docs/nextjs_frontend.md` 2장.
 
-## 5. 핵심 API 및 통신 인터페이스 (API Specifications)
+## 6. 파일 저장 경로 (참고)
 
-> **설계 원칙**:
->
-> - **Stateless Auth**: 모든 요청은 쿠키 기반 세션(`@supabase/ssr`) 또는 헤더의 `Authorization: Bearer <Token>`을 통해 유저를 식별한다.
-> - **Role-Based Access Control (RBAC)**: 고수(PRO) 전용 기능은 `role` 값이 'PRO'인 경우에만 호출 가능하며, 프론트엔드 미들웨어(`middleware.ts`)와 DB RLS로 이중 차단한다.
-> - **구현 방식**: Next.js App Router 환경에 맞게 API Routes (`app/api/...`), Server Actions, 또는 Supabase RPC/Client 직접 호출 방식으로 구현된다.
+업로드 경로 패턴은 `quote_images` 버킷의 `quotes/`·`templates/`·`requests/`·`inquiries/` 폴더 등이다. 쓰기 권한은 `docs/supabase_schema.md` 2-A.6.
 
-### 5.1 계정 및 권한 (Auth & User)
+## 7. 동시 접속·확장 위험과 Rust 판단 (2026-12-06)
 
-- `POST /auth/social-login`: 소셜 로그인 및 유저 생성 (선 작성 후 로그인 매핑 포함)
-- `POST /auth/phone-otp`: SMS OTP 발송 및 검증 (가입 전 전화번호 인증 필수)
-- `PATCH /user/upgrade-to-pro`: 일반 고객에서 고수로 권한 전환 (신분증/사업자 데이터 수신)
-- `GET /user/profile`: 내 프로필 및 권한 정보 조회
+근거: 같은 날 수행한 확장 점검(고수 1,000+, 고객 약 20,000, 동시 접속 1,000~3,000 가정). 자세한 SQL 과 되돌리기는 `database/20261206_security_hardening.sql` 참조. 수치는 가정이며 공식 한도는 Supabase 문서 기준(요금은 미확인).
 
-### 5.2 캐시 및 지갑 (Wallet - Ledger 기반)
+### 7.1 먼저 터지는 곳 (위험 순)
 
-- `GET /wallet/balance`: 현재 보유 캐시 잔액 조회 (`users.available_credits`)
-- `GET /wallet/history`: 캐시 충전/차감 원장 내역 조회 (`cash_ledger` 테이블)
-- `POST /wallet/charge`: GCash/Maya 등을 통한 캐시 충전 요청
+| 순위 | 위험                                                                                                                                                                                 | 현재 상태                                                                                                                                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | **Realtime 연결 수 한도**: 로그인 탭마다 소켓 1개. Pro 요금(지출 한도 켬)은 동시 연결 500, 끄면/Team 은 10,000. 메시지는 초당 500~2,500                                              | **미해결**. 500 명 이상 동시 접속 전에 지출 한도 해제 또는 Team 으로 올려야 함                                                                                                                                      |
+| 2    | **필터 없는 구독과 재조회 폭풍**: 고수 요청 목록이 `match_requests`·`match_quotes` 전체 변경을 듣고, 이벤트마다 약 13개 쿼리를 다시 부른다 (고수 500명이 목록을 열면 초당 수천 호출) | **부분 해결** (2026-12-06 커밋 70d6fb9: 견적·채팅 구독을 내 것만 필터, 재조회 3초 debounce, `getUser()` 1회, 60초 반복 제거). 남은 것: 새 요청 INSERT 는 모든 고수가 듣는다 → 카테고리별 Broadcast 채널로 바꿔야 함 |
+| 3    | **구독자별 RLS 검사로 Realtime 지연**: 변경 1건마다 구독자 수만큼 RLS 를 평가 (단일 스레드)                                                                                          | **미해결** (RLS 를 `(select auth.uid())` 로 감싸고 EXISTS 를 기본키로. 일부는 이번 변경에서 적용)                                                                                                                   |
+| 4    | **인덱스 부족**: 알림·채팅·요청서·후기·원장 테이블이 커지면 전체 훑기                                                                                                                | **해결** — 새 인덱스 추가 (`docs/supabase_schema.md` 2-A.9)                                                                                                                                                         |
+| 5    | **브라우저 쪽 알림 팬아웃**: 고객 브라우저가 고수 수백 명에게 알림 행을 하나씩 씀 (탭을 닫으면 유실, 쓰기 폭증)                                                                      | **해결** — DB 트리거 `notify_pros_on_new_request` 등으로 이전, 브라우저의 알림 쓰기는 정책으로 차단                                                                                                                 |
+| 6    | **배지 쿼리**: 페이지를 새로 열 때마다 인증 1회 + 쿼리 9~11개, 읽음 이벤트마다 재집계                                                                                                | **미해결** (`get_my_badges()` RPC 한 번으로 합치기)                                                                                                                                                                 |
+| 7    | **무제한 조회**: `select *` + `dynamic_answers`, `in(...)` 목록이 URL 길이를 넘음, 채팅 목록                                                                                         | **미해결** (48시간 필터·페이지·서버 쪽 JOIN RPC)                                                                                                                                                                    |
+| 8    | 요청 만료 없음 → 목록이 날마다 무거워짐                                                                                                                                              | **해결** — cron `auto-close-expired-requests`(15분) + 알림 정리 cron                                                                                                                                                |
 
-### 5.3 매칭 및 견적 (Matching & Quotes)
+### 7.2 권장 작업 순서
 
-- `POST /match/request`: 고객의 동적 요청서 제출 (JSON 데이터 저장)
-- `GET /match/pro/available`: 고수용 - 내 카테고리/지역의 대기 중인 요청서 리스트 조회
-- **`POST /match/pro/quote`**: 고수의 견적 발송 (호출 시 즉시 `cash_ledger`에서 캐시 차감 로직 실행 → `send_quote_and_deduct_cash` RPC 연동 필수)
-- `GET /match/customer/quotes`: 고객용 - 내가 받은 견적 리스트 조회
+완료: 인덱스, 알림 팬아웃을 DB 트리거로, 만료 cron, 고수 목록 구독 필터·debounce (모두 2026-12-06).
 
-### 5.4 채팅 및 리뷰 (Communication & Review)
+1. **Realtime 요금제 결정** (동시 접속 500 이전): 지출 한도 해제 또는 Team. 가장 먼저 터지는 곳.
+2. 고수 새 요청 피드를 카테고리별 Broadcast 로 (모든 고수가 `match_requests` INSERT 를 듣지 않게).
+3. RLS 정리 (중복 허용 정책 합치기, `auth.uid()` 를 `(select auth.uid())` 로 감싸기).
+4. 배지 RPC 와 채팅 목록 RPC (URL `in(...)` 제거).
+5. Supabase 보고서(`pg_stat_statements`)를 보고 컴퓨트 크기 결정.
+6. 저장소 이미지 압축, 정적 공개 페이지(일반 라우트에서 `cookies()` 제거), Cloudflare 요금 한도 확인.
+7. 그 다음에야 Rust 검토.
 
-- `GET /chat/rooms`: 내 채팅방 리스트 조회
-- `POST /chat/match-confirm`: [매칭 확정하기] (채팅방 상태를 'MATCHED'로 원자적 변경)
-- `POST /chat/review`: 리뷰 작성 (채팅방 상태가 'MATCHED'인 경우에만 허용, RLS 체크 필수)
+### 7.3 Rust 판단
+
+**현재 구조에는 Rust 를 넣을 이유가 없다.** 병목은 Postgres(인덱스·RLS)·Supabase Realtime(관리형, 단일 스레드)·브라우저 동작(재조회, 필터 없는 구독)이며 CPU 를 쓰는 애플리케이션 코드가 아니다. 화면을 Rust(Leptos·Dioxus)로 바꿔도 같은 쿼리를 부르므로 아무것도 안 풀리고 `next-intl`·SEO 를 잃는다.
+
+나중에 의미가 있을 수 있는 곳은 두 가지뿐이며, **지표가 정당화할 때만** 한다:
+
+- **푸시 알림 큐 소비자(FCM/APNs)**: 하루 수백만 건이 되거나 이미 Rust 서비스를 운영할 때. 그 전에는 TypeScript Worker·Edge Function 으로 충분.
+- **WebSocket 게이트웨이**: 동시 소켓 약 10,000 개를 넘거나 Realtime 요금이 지배적일 때. 그 전에는 Supabase Broadcast(비공개 채널)로 채팅을 옮기는 것이 먼저.
+
+검색(87개 서비스, pg_trgm)·매칭(SQL 한 번)·이미지 변환은 Rust 이득이 없다.

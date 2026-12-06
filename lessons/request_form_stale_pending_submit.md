@@ -7,7 +7,7 @@
 
 ## 원인
 
-- `frontend/src/components/DynamicRequestForm.tsx` 의 `handlePhoneVerifyAndSubmit` 은 `localStorage.pendingRequestData` 가 있으면 무조건 그것을 제출했다.
+- `frontend/src/components/customer/DynamicRequestForm.tsx` 의 `handlePhoneVerifyAndSubmit` 은 `localStorage.pendingRequestData` 가 있으면 무조건 그것을 제출했다.
 - 이 값은 "로그인 전 작성 → 로그인 후 이어서 제출" 흐름에서만 쓰이는데, 그 흐름을 끝내지 않으면 남아 있다가 나중의 다른 요청서 인증 때 끼어들었다.
 
 ## 해결 (main b678126)

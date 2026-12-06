@@ -2,7 +2,7 @@
 
 > **문서 위치**: `docs/abuse_prevention.md`
 > **적용 대상**: 안티그래비티(실행 에이전트) 및 아키텍츠(설계 에이전트) 모두
-> **최종 업데이트**: 2026-03-22
+> **최종 업데이트**: 2026-12-06 (운영 DB 기준 점검)
 > **목적**: 전문가-고객 매칭 안정성 보장 및 플랫폼 어뷰징 방지 핵심 로직 기록
 
 ---
@@ -38,7 +38,7 @@ OPEN (견적 대기)
   │
   ├─ 고객이 1개 낙찰 ───────────────────→ MATCHED
   │
-  ├─ 48시간 미결정 (무응답 자동 만료) ──→ EXPIRED → 마감된 견적
+  ├─ 48시간 미결정 (15분마다 cron 이 자동 마감) → CLOSED (옛 데이터에는 EXPIRED 도 있음) → 마감된 견적
   │
   └─ 고객이 직접 취소 ──────────────────→ CANCELED → 마감된 견적
 ```
@@ -72,59 +72,55 @@ OPEN (견적 대기)
 
 ---
 
-## 3. 어뷰징 방지 핵심 규칙 — 3-15-0 규칙
+## 3. 어뷰징 방지 핵심 규칙
 
-### 3.1 정의
+> 2026-12-06 운영 DB 기준으로 다시 썼다. 이전 문서는 "3-15-0"을 고수 쪽 규칙(견적 5개·잔액 15·환불 0)으로 설명했는데 실제 구현과 달랐다.
+> "3-15-0" 은 내부 용어이며 공개 문서에는 쓰지 않는다 (`docs/current/doc-content-issues-2026-12-06.md`).
 
-**3-15-0 규칙**은 고수(Pro)가 Credits 소진 후에도 무제한 견적을 발송하거나, 자동 환경에서 스팸성 견적을 반복 발송하는 것을 방지하기 위한 3단계 방어 체계다.
+### 3.1 노쇼 고객 자동 적발 (3-15-0)
 
-| 번호   | 규칙 이름           | 내용                                                                                         |
-| ------ | ------------------- | -------------------------------------------------------------------------------------------- |
-| **3**  | 최대 견적 수 제한   | 하나의 요청서에 발송 가능한 고수의 최대 견적 수 = **5개** (설정값, 관리자 조정 가능)         |
-| **15** | Credits 보유 임계값 | 고수가 견적 발송 전 보유해야 하는 최소 Credits 임계치 = default 추후 정의                    |
-| **0**  | 환불 불가 원칙      | 고객이 낙찰하지 않거나 48시간 만료 시 **Credits 자동 환불** (단, 낙찰 후 취소는 정책별 상이) |
+대상은 **고객**이다. 견적을 받아 열어 보고도 한 번도 고용하지 않는 고객을 걸러 낸다.
 
-> **주의**: 3-15-0의 숫자는 현재 구현 기준이며, 관리자 패널의 `platform_settings` 테이블에서 런타임 조정 가능하다. 코드에 하드코딩 금지 — 반드시 DB 설정값을 참조할 것.
+| 숫자   | 조건 (모두 만족)                                                          |
+| ------ | ------------------------------------------------------------------------- |
+| **3**  | 연속 노쇼 `users.consecutive_noshow >= 3`                                 |
+| **15** | 열람한 견적 수 >= 15 (`match_quotes.is_read = true`, 그 고객 요청서 기준) |
+| **5**  | 올린 요청서 수 >= 5                                                       |
+| **0**  | 매칭된 견적 수 = 0 (`match_quotes.is_matched = true` 가 하나도 없음)      |
 
-### 3.2 3-15-0 규칙 동작 원리
+#### 노쇼를 세는 방법 (`auto_detect_noshow`)
 
-#### A. 최대 견적 수 제한 (3 — 실제 설정값: 5)
+- 정해진 시각에 `pg_cron` 이 매일 03:00(UTC) 실행한다 (`auto-detect-noshow`). 아무도 직접 부를 수 없다 (권한 회수).
+- 대상: 견적을 **열람**했는데 **매칭이 없고**(요청에 `is_matched = true` 견적이 없음), 만든 지 48시간이 **지난 하루 안에 만료된** OPEN/CLOSED 요청의 고객. 하루 창으로 자르기 때문에 **같은 요청을 다음 날 또 세지 않는다.** 한 번 실행에서 고객 한 명은 +1 (`consecutive_noshow`, `total_noshow`).
+- 이어서 위 4개 조건을 만족하는 CUSTOMER 를 `is_flagged = true`, `flagged_at = now()` 로 표시한다. 정지는 사람(관리자)이 판단한다.
+- 고객이 견적 하나를 매칭하면 `trg_reset_noshow_on_match` 가 `consecutive_noshow` 를 0 으로 되돌린다.
+- **제거된 방식**: 예전에는 요청이 취소·만료될 때 트리거 `trg_track_noshow` 가 `user_penalty_stats` 에 쓰려 했으나, 그 객체는 뷰라서 쓸 수 없어 **요청 취소·만료가 항상 실패**했다. 2026-12-06 에 트리거를 삭제했다 (`docs/supabase_schema.md` 2-A.8).
 
-```sql
--- match_requests 테이블에서 해당 요청서의 견적 수를 확인
-SELECT COUNT(*) FROM match_quotes
-WHERE request_id = $request_id
-  AND status != 'CANCELED';
+#### 화면용 뷰 `user_penalty_stats`
 
--- 5개 이상이면 신규 견적 발송 RPC 차단
--- send_quote_and_deduct_cash() 내부에서 COUNT 체크 후 EXCEPTION 발생
-```
+- **뷰**이며 `users`(CUSTOMER)를 집계한다: 노쇼 수, 열람한 견적 수, 요청 수, 매칭 수, 매칭률(요청 5건 이상일 때), 신고 수, `is_abuse_target`(3-15-0 조건 충족 여부)를 계산해 보여 준다.
+- 권한: **로그인 사용자 SELECT 만**. anon 과 INSERT/UPDATE/DELETE 는 회수했다 (뷰가 RLS 를 우회해 `users` 를 바꿀 수 있었던 구멍, `database/20261206_emergency_penalty_view_grants.sql`). 고수 요청 목록이 이 뷰로 고객의 노쇼·매칭률을 보여 주고, 관리자 대시보드(`get_admin_unread_counts`)가 적발 건수를 센다.
+- 관리자가 적발을 풀 때는 `admin_unflag_abuser` RPC.
 
-**무결성 보장**: 프론트엔드 버튼 숨김만으로 제어하는 것이 아니라, **RPC 함수 레벨에서 DB가 직접 차단**한다. RLS 및 CHECK 제약 적용.
+### 3.2 견적 한도와 환불 (고수 쪽 실제 규칙)
 
-#### B. Credits 보유 임계값 검사 (15)
+규칙은 코드가 아니라 DB(`send_quote_and_deduct_cash`)가 강제한다. 값은 `platform_settings` 에서 읽는다.
 
-```sql
--- send_quote_and_deduct_cash() RPC 함수 내 구현
--- 트랜잭션 시작 → Credits 잔액 확인 → 부족 시 EXCEPTION → 롤백
-BEGIN;
-  SELECT available_credits FROM users WHERE id = pro_id FOR UPDATE;
-  IF available_credits < quote_cost THEN
-    RAISE EXCEPTION 'INSUFFICIENT_CREDITS';
-  END IF;
-  UPDATE users SET available_credits = available_credits - quote_cost WHERE id = pro_id;
-  INSERT INTO cash_ledger (user_id, tx_type, amount, ...) VALUES (...);
-COMMIT;
-```
+| 규칙                  | 내용                                                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| 요청서당 최대 견적 수 | `max_quotes_per_request` (현재 5). 꽉 차면 `[SLOTS_FULL]`                                                                          |
+| 하루 견적 한도        | `daily_quote_limit` (현재 10, 필리핀 시간 자정 초기화, 0 = 무제한). 초과 시 `[DAILY_LIMIT]`                                        |
+| 같은 요청 중복 발송   | 차단 (`[ALREADY_SENT]`, `(request_id, pro_id)` UNIQUE)                                                                             |
+| 마감·만료             | OPEN 이 아니거나 만든 지 48시간이 지났으면 `[REQUEST_CLOSED]`/`[REQUEST_EXPIRED]`                                                  |
+| 정지 계정             | `[SUSPENDED]`                                                                                                                      |
+| 본인만                | 호출자 id 가 보낸 고수 id 와 다르면 `[NOT_OWNER]`                                                                                  |
+| 비용                  | `quote_free_mode = 1` 이면 0. 아니면 `categories.base_price`, 없으면 `quote_cost`                                                  |
+| 차감 순서             | 보너스 캐시(`bonus_cash`) 먼저, 부족분을 유상 캐시(`current_cash`) 에서. 원장에 `DEDUCT_BONUS_QUOTE` / `DEDUCT_QUOTE` 로 따로 기록 |
+| 동시성                | 고수 잔액 행과 요청서 행을 `FOR UPDATE` 로 잠가 동시 발송을 직렬화                                                                 |
 
-**동시성 방어**: `FOR UPDATE` 행 잠금으로 Race Condition(동시 차감) 방지.
-
-#### C. 환불 원칙 (0 — 미낙찰 시 자동 환불)
-
-- **환불 트리거**: 요청서 48시간 만료 또는 고객이 다른 고수를 낙찰
-- **환불 RPC**: `refund_unread_quotes()` — 대상 요청서의 미낙찰 견적들에 Credits 복원
-- **환불 불가 케이스**: 낙찰(ACCEPTED) 후 고수가 스스로 취소한 경우 (정책 별도 정의)
-- **원장 기록**: 모든 환불은 `cash_ledger` 테이블에 `tx_type = 'REFUND'`로 기록
+- **환불**: 요청서가 OPEN 을 벗어나면(MATCHED, CLOSED, EXPIRED, CANCELED) 트리거 `trg_refund_unread_on_close` 가 `refund_unread_quotes()` 를 호출한다. **고객이 열어 보지 않은(`is_read = false`) 견적**만 돌려준다. 원장을 따라 유상은 유상(`REFUND`)으로, 무상은 무상(`BONUS_REFUND`)으로 돌려준다 (이전 문서의 "항상 보너스로 환불"은 틀림). 비용 0 견적(`cost_deducted = 0`)은 건너뛴다.
+- 이 RPC 는 아무도 직접 부를 수 없다 (트리거만).
+- 현재 운영 설정(2026-12-06): `quote_free_mode = 1`(무료 견적), `payment_enabled = 0`, `signup_bonus = 0`, `referral_enabled = 0`.
 
 ---
 
@@ -135,16 +131,16 @@ COMMIT;
 | 방어 항목            | 구현 방법                                                            |
 | -------------------- | -------------------------------------------------------------------- |
 | 자기 추천 불가       | DB: `referred_by != referrer_id` CHECK 제약                          |
-| 중복 보상 불가       | DB: `referral_rewards` 테이블 UNIQUE (referrer_id, referred_user_id) |
+| 중복 보상 불가       | DB: `referral_rewards` UNIQUE (referrer_id, referred_id)             |
 | 가입만으로 보상 불가 | 트리거 조건: 피추천인의 첫 견적 발송/요청 완료 후에만 지급           |
-| 계정 중복 생성 방지  | 전화번호 인증 필수 (가입 완료 전 SMS OTP 검증)                       |
+| 계정 중복 생성 방지  | `users.phone` UNIQUE 만 있음. **SMS OTP 인증은 구현되지 않음** (8장) |
 
 #### 금융 로직 무결성
 
 - `send_quote_and_deduct_cash()`: 견적 발송 + Credits 차감 원자적 처리
-- `refund_unread_quotes()`: 미낙찰 견적 Credits 자동 환불
+- `refund_unread_quotes()`: 요청이 OPEN 을 벗어날 때 미열람 견적 캐시를 자동 환불 (트리거만 호출 가능)
 - `admin_manage_cash()`: 관리자 Credits 수동 조정 (감사 로그 포함)
-- `admin_process_payout()`: 고수 정산 처리
+- `admin_process_payout()`: 고수 출금 승인·거절 (호출자 본인이 ADMIN, 행 잠금)
 
 **철칙**: 위 RPC 함수는 `SECURITY DEFINER` + RLS 조합으로만 실행. 프론트엔드 직접 UPDATE 절대 금지.
 
@@ -159,7 +155,7 @@ COMMIT;
     │
     ├── platform_settings 테이블  ──→  런타임 정책 설정 (최대 견적 수, Credits 비용 등)
     │
-    ├── cash_ledger 뷰  ──→  모든 Credits 이동 이력 감사
+    ├── cash_ledger 테이블  ──→  모든 Credits 이동 이력 감사
     │
     ├── referral_rewards 테이블  ──→  추천 보상 현황 및 이상 패턴 탐지
     │
@@ -168,14 +164,20 @@ COMMIT;
 
 ### 4.2 관리자 조정 가능 설정 (platform_settings)
 
-| 설정 키                    | 기본값    | 설명                                                                                                     |
-| -------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `max_quotes_per_request`   | 5         | 요청서당 최대 견적 발송 수                                                                               |
-| `referral_enabled`         | true      | 추천 프로그램 ON/OFF                                                                                     |
-| `referral_bonus_credits`   | 150       | 추천 성공 시 지급 Bonus Credits                                                                          |
-| `referral_coupon_amount`   | 200       | 추천 쿠폰 금액                                                                                           |
-| `coupon_expiry_days`       | 365 (1년) | 쿠폰 만료 기간 (`coupons.expires_at` 기반, 만료 집행 cron 필요)                                          |
-| `bonus_credit_expiry_days` | 365       | **현재 미사용** — Bonus Credits 만료 메커니즘 미구현 상태. 향후 유저 규모 확대 시 별도 스프린트에서 검토 |
+| 설정 키                    | 현재 값 (2026-12-06) | 설명                                                            |
+| -------------------------- | -------------------- | --------------------------------------------------------------- |
+| `quote_free_mode`          | 1                    | 1 이면 견적 비용 0 (무료 견적 모드). `get_quote_cost` 가 읽음   |
+| `quote_cost`               | 10                   | 카테고리 `base_price` 가 없을 때 쓰는 견적 1건 비용             |
+| `daily_quote_limit`        | 10                   | 고수 하루 견적 한도 (0 = 무제한)                                |
+| `max_quotes_per_request`   | 5                    | 요청서당 최대 견적 발송 수                                      |
+| `payment_enabled`          | 0                    | 충전(결제) 기능 ON/OFF                                          |
+| `signup_bonus`             | 0                    | 고수 가입 시 자동 지급 보너스 캐시 (`trg_signup_bonus`)         |
+| `bonus_expiry_days`        | 30                   | 보너스 캐시 유효기간(일). `expire_bonus_cash` cron 이 매일 소멸 |
+| `referral_enabled`         | 0                    | 추천 프로그램 ON/OFF. **2026-10-01 종료**                       |
+| `referral_bonus_credits`   | 150                  | 추천 성공 시 지급 Bonus Credits (프로그램 종료로 미사용)        |
+| `referral_coupon_amount`   | 200                  | 추천 쿠폰 금액 (미사용)                                         |
+| `coupon_expiry_days`       | 365                  | 쿠폰 만료 기간. 만료를 집행하는 cron 은 없음 (미사용)           |
+| `bonus_credit_expiry_days` | 365                  | **사용하지 않는 옛 키.** 실제 보너스 만료는 `bonus_expiry_days` |
 
 > **코딩 규칙**: 위 값들을 코드에 직접 하드코딩 금지. 반드시 `platform_settings` 테이블에서 조회.
 
@@ -193,7 +195,7 @@ COMMIT;
    C. 추천 보상 취소: referral_rewards.status = 'REVOKED'
 
 3. 감사 로그
-   - 모든 관리자 조치는 cash_ledger (admin tx_type) 또는 별도 audit_log 테이블에 기록
+   - 모든 관리자 조치는 cash_ledger (admin tx_type) 또는 `admin_action_logs` 테이블에 기록
    - 조치 사유 (reason) 필드 필수 입력
 ```
 
@@ -246,7 +248,9 @@ COMMIT;
 
 ---
 
-## 6. 추천인 시스템 (Referral System)
+## 6. 추천인 시스템 (Referral System) — 2026-10-01 종료
+
+> 추천 프로그램은 종료됐다(`referral_enabled = 0`, 화면은 `REFERRAL_PROGRAM_ENABLED` 로 감춤). DB 테이블·RPC·관리자 탭은 재개에 대비해 남아 있다. 아래는 설계 기록이다.
 
 ### 6.1 4-Way 보상 구조
 
@@ -278,17 +282,11 @@ COMMIT;
 | 자기 추천 불가       | DB: `referred_by != referrer_id` CHECK 제약                   |
 | 중복 보상 불가       | DB: `referral_rewards` UNIQUE (referrer_id, referred_user_id) |
 | 가입만으로 보상 불가 | 트리거: 첫 견적 발송/요청 완료 후에만 지급                    |
-| 계정 중복 생성 방지  | 전화번호 인증 필수 (SMS OTP 검증)                             |
+| 계정 중복 생성 방지  | `users.phone` UNIQUE 만 있음. SMS OTP 인증은 미구현 (8장)     |
 
 ### 6.5 관리자 조정 가능 설정 (platform_settings)
 
-| 설정 키                    | 기본값    | 설명                                                                                                     |
-| -------------------------- | --------- | -------------------------------------------------------------------------------------------------------- |
-| `referral_enabled`         | true      | 추천 프로그램 ON/OFF                                                                                     |
-| `referral_bonus_credits`   | 150       | 추천 성공 시 지급 Bonus Credits                                                                          |
-| `referral_coupon_amount`   | 200       | 추천 쿠폰 금액                                                                                           |
-| `coupon_expiry_days`       | 365 (1년) | 쿠폰 만료 기간 (`coupons.expires_at` 기반, 만료 집행 cron 필요)                                          |
-| `bonus_credit_expiry_days` | 365       | **현재 미사용** — Bonus Credits 만료 메커니즘 미구현 상태. 향후 유저 규모 확대 시 별도 스프린트에서 검토 |
+추천 관련 설정(`referral_enabled`, `referral_bonus_credits`, `referral_coupon_amount`, `coupon_expiry_days`)의 현재 값은 4.2 표 참조. **추천 프로그램은 2026-10-01 종료**(`referral_enabled = 0`)되어 아래 내용은 재개할 때를 위한 설계 기록이다.
 
 > **코딩 금지**: 위 값들을 코드에 하드코딩 금지 — 반드시 `platform_settings` 테이블에서 런타임 조회
 
@@ -317,3 +315,20 @@ COMMIT;
 
 - **리뷰 권한**: `MATCHED`(매칭 확정) 상태로 전환된 단 한 명의 진짜 고객만 1방향 리뷰를 남길 수 있습니다.
 - **필터링 배제**: 프로필 및 채팅창에서 전화번호나 외부 링크 공유를 차단하는 필터링 로직은 전면 배제합니다.
+
+---
+
+## 8. 아직 열려 있는 어뷰징·안전 구멍 (2026-12-06 점검 기준)
+
+보안 강화(`docs/supabase_schema.md` 2-A장)로 권한 구멍은 닫았지만, 아래는 **아직 해결되지 않았다.** 공개 출시 전·후에 순서대로 처리한다.
+
+| 항목              | 현재 상태                                                                                                                                                                                                                                                             | 방향                                                                                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 전화번호 인증     | **진짜 SMS OTP 가 없다.** `lib/mockAuth.ts` 가 브라우저에서 `is_phone_verified = true`·`phone` 을 직접 저장한다 (배지는 본인 입력). 칼럼을 지키는 가드 트리거(`guard_users_protected_columns`, `guard_pro_profiles_protected_columns`)도 이 두 칼럼은 보호하지 않는다 | Supabase Auth 휴대폰 OTP 또는 SMS 업체 + Edge Function 으로 서버가 플래그를 세팅하게 하고, 그때 두 칼럼을 보호 목록에 넣는다. 둘을 **함께** 배포해야 한다 (먼저 보호하면 지금의 인증 버튼이 깨짐). 이 전까지 "SMS 인증 필수"로 홍보하거나 계정 중복 방지 수단으로 믿지 않는다 |
+| `banned_keywords` | 테이블과 데이터는 있으나 **어디서도 읽지 않는다** (트리거·RPC·화면 모두 미사용). 연락처 필터링은 정책상 하지 않기로 했으므로(7.3) 비속어·스팸 차단용이라면 연결이 필요                                                                                                | 쓸 거라면 채팅·견적 설명에 DB 트리거로 적용, 안 쓸 거라면 테이블 정리                                                                                                                                                                                                         |
+| 채팅 속도 제한    | **없다.** 한 사람이 한 방에 초당 수십 건을 보낼 수 있고, 건마다 알림이 생긴다. 메시지는 2000자까지만 제한                                                                                                                                                             | 방별·사용자별 분당 건수 제한 트리거, 알림은 묶어서 한 건으로                                                                                                                                                                                                                  |
+| 길이 제한         | 견적 설명, 요청 세부 답변(`dynamic_answers`), 후기 내용은 DB 길이 제한이 없다                                                                                                                                                                                         | CHECK 제약 추가                                                                                                                                                                                                                                                               |
+| 요청서 스팸       | 하루 5건 제한은 있음. 고수가 고객인 척 올리는 가짜 요청 탐지(Device ID 등)는 구현되지 않았다                                                                                                                                                                          | 현재는 신고(`reports`)와 관리자 확인에 의존하며 자동 탐지는 미구현                                                                                                                                                                                                            |
+| 쿠폰 만료         | 만료를 집행하는 cron 이 없다 (추천 종료로 영향 적음)                                                                                                                                                                                                                  | 프로그램 재개 시 추가                                                                                                                                                                                                                                                         |
+
+참고: 이 표의 근거는 2026-12-06 보안 점검 보고이며(저장소 밖 작업 폴더에 있음), 처리 상황은 `docs/system/DEPLOY_CHECKLIST.md` 가 기준이다.
