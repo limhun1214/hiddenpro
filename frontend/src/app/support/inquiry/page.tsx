@@ -234,7 +234,7 @@ function InquiryContent() {
       <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center">
         <div
           role="status"
-          aria-label="Loading"
+          aria-label={t("common.loading")}
           className="animate-spin rounded-full h-8 w-8 border-2 border-[#dde3da] border-t-[#176b57]"
         ></div>
       </div>
@@ -247,7 +247,7 @@ function InquiryContent() {
         <div className="max-w-2xl mx-auto px-2 h-14 flex items-center justify-between sm:px-6">
           <button
             onClick={() => router.back()}
-            aria-label="Back"
+            aria-label={t("common.back")}
             className="ds-icon-btn !text-[#142522]"
           >
             <span aria-hidden="true" className="material-symbols-outlined">
@@ -648,20 +648,22 @@ function InquiryContent() {
 
                             {imgs.length > 0 && (
                               <div className="flex flex-wrap gap-2 mt-3">
-                                {imgs.map((url: string, idx: number) => (
-                                  <a
-                                    key={idx}
-                                    href={url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                  >
-                                    <img
-                                      src={url}
-                                      alt={`Attachment ${idx + 1}`}
-                                      className="w-20 h-20 object-cover rounded-xl border border-[#d8dfd7] hover:opacity-80 transition"
-                                    />
-                                  </a>
-                                ))}
+                                {imgs
+                                  .filter((u: string) => /^https:\/\//i.test(u))
+                                  .map((url: string, idx: number) => (
+                                    <a
+                                      key={idx}
+                                      href={url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                    >
+                                      <img
+                                        src={url}
+                                        alt={`Attachment ${idx + 1}`}
+                                        className="w-20 h-20 object-cover rounded-xl border border-[#d8dfd7] hover:opacity-80 transition"
+                                      />
+                                    </a>
+                                  ))}
                               </div>
                             )}
                           </div>
@@ -670,6 +672,7 @@ function InquiryContent() {
                             <div className="bg-[#f1f8f3] border border-[#cfe3d7] rounded-[14px] p-4">
                               <div className="flex items-center gap-2 mb-2">
                                 <span
+                                  aria-hidden="true"
                                   className="material-symbols-outlined text-[#176b57] text-lg"
                                   style={{ fontVariationSettings: "'FILL' 1" }}
                                 >
@@ -688,8 +691,11 @@ function InquiryContent() {
                               {Array.isArray(iq.admin_reply_images) &&
                                 iq.admin_reply_images.length > 0 && (
                                   <div className="flex flex-wrap gap-2 mt-3">
-                                    {iq.admin_reply_images.map(
-                                      (url: string, idx: number) => (
+                                    {iq.admin_reply_images
+                                      .filter((u: string) =>
+                                        /^https:\/\//i.test(u),
+                                      )
+                                      .map((url: string, idx: number) => (
                                         <a
                                           key={idx}
                                           href={url}
@@ -702,8 +708,7 @@ function InquiryContent() {
                                             className="w-20 h-20 object-cover rounded-xl border border-[#176b57]/20 hover:opacity-80 transition"
                                           />
                                         </a>
-                                      ),
-                                    )}
+                                      ))}
                                   </div>
                                 )}
                             </div>

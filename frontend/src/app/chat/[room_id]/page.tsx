@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/Toast";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
+import { getChatSystemKind } from "@/lib/chatSystemMessages";
 
 export const runtime = "edge";
 
@@ -282,7 +283,8 @@ export default function ChatRoomPage() {
             // ✅ 추가: 제재 특수 메시지 감지 — 기존 로직 위에 삽입
             if (newMsg.message_type === "SYSTEM_CLOSE") {
               setIsRoomClosed(true);
-              return;
+              // 다른 고수가 확정되어 종료된 경우만 안내 문구를 화면에 보여 준다
+              if (getChatSystemKind(newMsg) !== "CLOSED_OTHER") return;
             }
             if (newMsg.message_type === "SYSTEM_REVIEWED") {
               if (newMsg.receiver_id === userId) {
@@ -326,10 +328,8 @@ export default function ChatRoomPage() {
             }
 
             // [핵심 추가] 확정 시스템 메시지 도착 시 룸 상태 즉각 동기화 (방어 로직)
-            if (
-              newMsg.content &&
-              newMsg.content.includes("진행하기로 확정하셨습니다")
-            ) {
+            // (SYSTEM_MATCHED 우선, 옛 한글 본문은 호환용 fallback)
+            if (getChatSystemKind(newMsg) === "MATCHED") {
               setRoomStatus("MATCHED");
 
               // [추가] 고수가 채팅방에서 확정 메시지를 실시간으로 본 경우, 관련 매칭 성공 알림도 즉시 읽음 처리
@@ -502,22 +502,11 @@ export default function ChatRoomPage() {
 
     if (error) {
       console.error("메시지 전송 실패:", error);
-      alert(t("chatRoom.sendError") + error.message);
+      showToast(t("chatRoom.sendError") + error.message, "error");
       // 실패 시 로컬에서 미리 그려둔 메시지만 제거 (롤백 복원)
       setMessages((prev) => prev.filter((msg) => msg.id !== clientMessageId));
-    } else {
-      // [기획 핵심] 메시지 전송 성공 시 상대방에게 알림 전송
-      if (recipientId) {
-        await supabase.from("notifications").insert({
-          user_id: recipientId,
-          sender_id: currentUser.id,
-          type: "CHAT",
-          message: "You have a new chat message.",
-          reference_id: params.room_id,
-          is_read: false,
-        });
-      }
     }
+    // 상대방 알림은 DB 트리거가 만든다 (브라우저에서 알림을 직접 넣지 않음)
   };
 
   const handleMatchConfirm = async () => {
@@ -547,7 +536,7 @@ export default function ChatRoomPage() {
       setShowMatchSuccessModal(true);
     } catch (error: any) {
       console.error("매칭 확정 에러:", error);
-      alert(t("chatRoom.matchError") + error.message);
+      showToast(t("chatRoom.matchError") + error.message, "error");
     }
   };
 
@@ -635,7 +624,7 @@ export default function ChatRoomPage() {
         <div className="flex items-center">
           <button
             onClick={() => router.back()}
-            aria-label="Back"
+            aria-label={t("common.back")}
             className="ds-icon-btn mr-1 flex-shrink-0 !text-[#142522]"
           >
             <svg
@@ -658,7 +647,7 @@ export default function ChatRoomPage() {
             {partnerAvatar ? (
               <img
                 src={partnerAvatar}
-                alt="Profile"
+                alt={t("common.profileImage")}
                 className="w-10 h-10 rounded-full object-cover border border-[#dde3da]"
               />
             ) : (
@@ -882,8 +871,16 @@ export default function ChatRoomPage() {
                   </div>
                 )}
 
-                {msg.message_type === "SYSTEM_PRIVATE" ||
-                msg.message_type === "SYSTEM" ? (
+                {getChatSystemKind(msg) ? (
+                  <div className="flex justify-center my-3">
+                    <div className="max-w-[85%] whitespace-pre-wrap rounded-[12px] bg-[#e8f3ed] px-4 py-2 text-center text-[13px] font-medium text-[#124c40]">
+                      {getChatSystemKind(msg) === "MATCHED"
+                        ? t("chatRoom.systemMatched")
+                        : t("chatRoom.systemClosedOther")}
+                    </div>
+                  </div>
+                ) : msg.message_type === "SYSTEM_PRIVATE" ||
+                  msg.message_type === "SYSTEM" ? (
                   <div className="flex justify-center my-3">
                     <div className="max-w-[85%] whitespace-pre-wrap rounded-[12px] bg-[#fdecea] px-4 py-2 text-center text-[13px] font-medium text-[#b42318]">
                       {msg.content}
@@ -898,7 +895,7 @@ export default function ChatRoomPage() {
                         {partnerAvatar ? (
                           <img
                             src={partnerAvatar}
-                            alt="Profile"
+                            alt={t("common.profileImage")}
                             className="w-9 h-9 rounded-full object-cover border border-[#dde3da]"
                           />
                         ) : (
@@ -982,7 +979,7 @@ export default function ChatRoomPage() {
               isBlockedInRoom ||
               isRoomClosed
             }
-            aria-label="Send"
+            aria-label={t("common.send")}
             className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#176b57] text-white transition hover:bg-[#124c40] disabled:cursor-not-allowed disabled:bg-[#c7d4cc]"
           >
             <svg

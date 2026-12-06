@@ -151,7 +151,7 @@ export default function ProProfileDetailModal({
             </div>
             <button
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t("common.close")}
               className="ds-icon-btn flex-shrink-0"
             >
               <CloseIcon />

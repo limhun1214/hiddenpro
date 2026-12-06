@@ -11,7 +11,11 @@ import {
 } from "@/lib/constants";
 import Link from "next/link";
 import { PHILIPPINES_REGIONS } from "@/lib/constants";
-import { mockVerifyProPhone, mockLinkFacebook } from "@/lib/mockAuth";
+import {
+  mockVerifyProPhone,
+  mockLinkFacebook,
+  phoneErrorKey,
+} from "@/lib/mockAuth";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
 import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
@@ -267,7 +271,10 @@ export default function ProfilePage() {
               <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
               <div className="absolute -bottom-10 -left-6 w-32 h-32 bg-[#cbe1d5]/20 rounded-full blur-xl pointer-events-none" />
               <div className="relative z-10 flex flex-col gap-4">
-                <span className="material-symbols-outlined text-[32px] text-white/80">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[32px] text-white/80"
+                >
                   featured_seasonal
                 </span>
                 <div>
@@ -513,7 +520,10 @@ export default function ProfilePage() {
             <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
             <div className="absolute -bottom-10 -left-6 w-32 h-32 bg-[#cbe1d5]/20 rounded-full blur-xl pointer-events-none" />
             <div className="relative z-10 flex flex-col gap-4">
-              <span className="material-symbols-outlined text-[32px] text-white/80">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[32px] text-white/80"
+              >
                 featured_seasonal
               </span>
               <div>
@@ -1109,7 +1119,7 @@ function ProfileHeader({
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt="프로필"
+                    alt={t("common.profileImage")}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -1289,7 +1299,7 @@ function CustomerProfile({ user }: { user: any }) {
       setPhoneInput("");
       showToast(t("profile.phoneVerifySuccess"), "success");
     } catch (e: any) {
-      showToast(t("profile.phoneVerifyError") + e.message, "error");
+      showToast(t(phoneErrorKey(e)), "error");
     } finally {
       setVerifyingPhone(false);
     }
@@ -1637,7 +1647,7 @@ function ProProfile({ user }: { user: any }) {
       setProPhone(phoneInput);
       // DB 업데이트 성공 시에만 여기 도달
     } catch (e: any) {
-      showToast(e.message, "error");
+      showToast(t(phoneErrorKey(e)), "error");
     }
     setVerifyingPhone(false);
   };

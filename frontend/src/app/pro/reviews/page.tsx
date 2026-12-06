@@ -30,7 +30,7 @@ function ProReviewCard({
             {customerProfile?.avatar ? (
               <img
                 src={customerProfile.avatar}
-                alt="Customer Profile"
+                alt={t("common.profileImage")}
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -268,7 +268,7 @@ export default function ProReviewsPage() {
       <div className="flex items-center gap-1">
         <button
           onClick={() => router.back()}
-          aria-label="Back"
+          aria-label={t("common.back")}
           className="ds-icon-btn -ml-2 !text-[#142522]"
         >
           <svg

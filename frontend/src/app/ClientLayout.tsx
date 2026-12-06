@@ -398,6 +398,11 @@ export default function ClientLayout({
           const currentPath = pathnameRef.current;
           const roomId = payload.new?.room_id;
 
+          // 채팅 목록 화면이 별도 구독 없이 같은 이벤트를 쓰도록 전달
+          window.dispatchEvent(
+            new CustomEvent("chat-message-received", { detail: { roomId } }),
+          );
+
           // 현재 유저가 해당 채팅방에 접속 중이면 GNB 배지 증가 무시 (즉시 읽음 처리 목적)
           if (currentPath === `/chat/${roomId}`) return;
 

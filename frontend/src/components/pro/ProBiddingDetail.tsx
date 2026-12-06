@@ -4,7 +4,18 @@ import React, { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizeServiceName } from "@/lib/serviceNameLocalizer";
+
+// 사용자가 올린 이미지 링크는 https 만 링크로 렌더 (javascript:, http: 차단)
+const isSafeHttpsUrl = (u: unknown): u is string => {
+  if (typeof u !== "string") return false;
+  try {
+    return new URL(u).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 import AppIcon from "@/components/common/AppIcon";
 import { CloseIcon } from "@/components/common/UiIcons";
 import {
@@ -23,6 +34,7 @@ import QuoteQuotaBanner from "@/components/pro/QuoteQuotaBanner";
 
 export default function ProBiddingDetail({ requestId }: { requestId: string }) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const { showToast } = useToast();
   const [request, setRequest] = useState<any>(null);
@@ -381,17 +393,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
         return;
       }
 
-      // 4단계: 고객에게 알림 전송
-      if (request?.customer_id) {
-        await supabase.from("notifications").insert({
-          user_id: request.customer_id,
-          sender_id: sessionUser.id,
-          type: "QUOTE",
-          message: "You have a new quote! Check it out now.",
-          reference_id: requestId,
-          is_read: false,
-        });
-      }
+      // 4단계: 고객 알림은 DB 트리거가 만든다 (브라우저에서 알림을 직접 넣지 않음)
 
       setIsSent(true);
       showToast(t("proBidding.sendSuccess"), "success");
@@ -400,7 +402,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       // ── [추천인 보상] 프로그램 폐기(2026-10-01) — 스위치로 비활성화, 코드는 보존 ──
       if (REFERRAL_PROGRAM_ENABLED) {
         showToast(
-          "💰 Invite a pro friend & earn 150 Credits → /referral",
+          `💰 ${t("proBidding.referralToast")} → /referral`,
           "info",
           true,
         );
@@ -531,7 +533,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
         <div className="flex items-center gap-2">
           <button
             onClick={() => router.back()}
-            aria-label="Back"
+            aria-label={t("common.back")}
             className="ds-icon-btn flex-shrink-0 !text-[#142522]"
           >
             <span
@@ -547,7 +549,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
               {customerAvatar ? (
                 <img
                   src={customerAvatar}
-                  alt="Customer Profile"
+                  alt={t("common.profileImage")}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -566,7 +568,9 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 {t("proBidding.requestTitle")}
               </h1>
               <p className="text-[13px] text-[#56665f] truncate">
-                {request.service_type ? `${request.service_type} · ` : ""}
+                {request.service_type
+                  ? `${localizeServiceName(request.service_type, locale)} · `
+                  : ""}
                 {request.region ||
                   `${request.categories?.name_en || request.category_id}`}
               </p>
@@ -600,6 +604,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
           <div className="rounded-[20px] border border-[#cfe3d7] bg-[#e8f3ed]">
             <div className="px-4 py-3 flex items-center gap-2 border-b border-[#cfe3d7]">
               <span
+                aria-hidden="true"
                 className="material-symbols-outlined text-[#176b57]"
                 style={{ fontSize: "18px" }}
               >
@@ -645,21 +650,23 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                       } else {
                         imageList = [submittedQuote.image_url];
                       }
-                      return imageList.map((url, idx) => (
-                        <a
-                          key={idx}
-                          href={url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block relative cursor-pointer hover:opacity-90 transition"
-                        >
-                          <img
-                            src={url}
-                            alt={`${t("proBidding.submittedImageAlt")}${idx + 1}`}
-                            className="w-24 h-24 object-cover rounded-[12px] border border-[#cfe3d7] bg-white"
-                          />
-                        </a>
-                      ));
+                      return imageList
+                        .filter(isSafeHttpsUrl)
+                        .map((url, idx) => (
+                          <a
+                            key={idx}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block relative cursor-pointer hover:opacity-90 transition"
+                          >
+                            <img
+                              src={url}
+                              alt={`${t("proBidding.submittedImageAlt")}${idx + 1}`}
+                              className="w-24 h-24 object-cover rounded-[12px] border border-[#cfe3d7] bg-white"
+                            />
+                          </a>
+                        ));
                     })()}
                   </div>
                 </div>
@@ -745,26 +752,30 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                           if (key === "images" && Array.isArray(value)) {
                             return (
                               <div className="flex flex-wrap gap-2 mt-1">
-                                {value.map((img: any, i: number) => (
-                                  <a
-                                    key={i}
-                                    href={img.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block relative cursor-pointer hover:opacity-90 transition group overflow-hidden rounded-lg"
-                                  >
-                                    <img
-                                      src={img.url}
-                                      className="w-24 h-24 object-cover border border-[#dde3da]"
-                                      alt={`${t("proBidding.submittedImageAlt")}${i + 1}`}
-                                    />
-                                    {img.description && (
-                                      <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[13px] p-1.5 truncate text-center transition-all group-hover:bg-black/80">
-                                        {img.description}
-                                      </span>
-                                    )}
-                                  </a>
-                                ))}
+                                {value
+                                  .filter((img: any) =>
+                                    isSafeHttpsUrl(img?.url),
+                                  )
+                                  .map((img: any, i: number) => (
+                                    <a
+                                      key={i}
+                                      href={img.url}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="block relative cursor-pointer hover:opacity-90 transition group overflow-hidden rounded-lg"
+                                    >
+                                      <img
+                                        src={img.url}
+                                        className="w-24 h-24 object-cover border border-[#dde3da]"
+                                        alt={`${t("proBidding.submittedImageAlt")}${i + 1}`}
+                                      />
+                                      {img.description && (
+                                        <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[13px] p-1.5 truncate text-center transition-all group-hover:bg-black/80">
+                                          {img.description}
+                                        </span>
+                                      )}
+                                    </a>
+                                  ))}
                               </div>
                             );
                           }
@@ -778,9 +789,15 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             return JSON.stringify(value);
                           }
                           if (Array.isArray(value)) {
-                            return value.join(", ");
+                            return value
+                              .map((x: any) =>
+                                typeof x === "string"
+                                  ? localizeServiceName(x, locale)
+                                  : String(x),
+                              )
+                              .join(", ");
                           }
-                          return String(value);
+                          return localizeServiceName(String(value), locale);
                         })()}
                       </div>
                     </li>
@@ -908,7 +925,9 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             onClick={async () => {
                               if (
                                 !window.confirm(
-                                  `"${tpl.title}" 템플릿을 삭제하시겠습니까?`,
+                                  t("proBidding.deleteTplConfirm", {
+                                    title: tpl.title,
+                                  }),
                                 )
                               )
                                 return;
@@ -967,10 +986,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             return;
                           // ── [정책] 고수당 최대 5개 템플릿 제한 ──
                           if (templates.length >= 5) {
-                            showToast(
-                              "템플릿은 최대 5개까지만 저장할 수 있습니다. 기존 템플릿을 삭제 후 다시 시도해주세요.",
-                              "error",
-                            );
+                            showToast(t("proBidding.tplLimit"), "error");
                             return;
                           }
                           setSavingTemplate(true);
@@ -1018,16 +1034,17 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                               setQuoteImages([]);
                               setNewTplTitle("");
                               setShowSaveTpl(false);
-                              showToast("Template saved!", "success");
+                              showToast(t("proBidding.tplSaved"), "success");
                             } else {
                               showToast(
-                                "Save failed: " + (error?.message || ""),
+                                t("proBidding.tplSaveFailed") +
+                                  (error?.message || ""),
                                 "error",
                               );
                             }
                           } catch (e: any) {
                             showToast(
-                              "Image upload failed: " + e.message,
+                              t("proBidding.imageUploadFailed") + e.message,
                               "error",
                             );
                           } finally {
@@ -1056,9 +1073,12 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
               {/* 사진 첨부 */}
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[#142522]">
-                  사진 첨부{" "}
+                  {t("proBidding.attachPhotos")}{" "}
                   <span className="text-[13px] font-normal text-[#56665f]">
-                    ({imagePreviews.length}/{MAX_IMAGES}장 최대 5MB)
+                    {t("proBidding.attachPhotosHint", {
+                      count: imagePreviews.length,
+                      max: MAX_IMAGES,
+                    })}
                   </span>
                 </label>
 
@@ -1073,7 +1093,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(idx)}
-                        aria-label="Remove photo"
+                        aria-label={t("common.removePhoto")}
                         className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center"
                       >
                         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#142522] text-white shadow-md">
@@ -1138,7 +1158,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 if (chatRoomId) {
                   router.push(`/chat/${chatRoomId}`);
                 } else {
-                  alert(t("proBidding.chatRoomError"));
+                  showToast(t("proBidding.chatRoomError"), "error");
                 }
               }}
               className="ds-btn ds-btn--primary ds-btn--block mx-auto max-w-md !min-h-[52px] shadow-lg"
@@ -1218,9 +1238,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     {t("proBidding.serviceLabel")}
                   </span>
                   <span className="text-sm font-bold text-[#142522]">
-                    {request.service_type ||
-                      request.categories?.name ||
-                      t("proBidding.defaultService")}
+                    {localizeServiceName(
+                      request.service_type || request.categories?.name,
+                      locale,
+                    ) || t("proBidding.defaultService")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center mb-2">

@@ -45,7 +45,7 @@ export default function LegalDocumentViewer() {
           <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
             <button
               onClick={() => router.back()}
-              aria-label="Back"
+              aria-label={t("common.back")}
               className="ds-icon-btn !text-[#142522]"
             >
               <span aria-hidden="true" className="material-symbols-outlined">
@@ -61,7 +61,7 @@ export default function LegalDocumentViewer() {
         <div className="flex-1 flex items-center justify-center">
           <div
             role="status"
-            aria-label="Loading"
+            aria-label={t("common.loading")}
             className="w-8 h-8 rounded-full border-2 border-[#dde3da] border-t-[#176b57] animate-spin"
           ></div>
         </div>
@@ -76,7 +76,7 @@ export default function LegalDocumentViewer() {
           <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
             <button
               onClick={() => router.back()}
-              aria-label="Back"
+              aria-label={t("common.back")}
               className="ds-icon-btn !text-[#142522]"
             >
               <span aria-hidden="true" className="material-symbols-outlined">
@@ -121,7 +121,7 @@ export default function LegalDocumentViewer() {
         <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
           <button
             onClick={() => router.back()}
-            aria-label="Back"
+            aria-label={t("common.back")}
             className="ds-icon-btn !text-[#142522]"
           >
             <span aria-hidden="true" className="material-symbols-outlined">

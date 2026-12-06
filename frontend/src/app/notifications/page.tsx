@@ -4,11 +4,12 @@ export const runtime = "edge";
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import AppIcon from "@/components/common/AppIcon";
 
 export default function NotificationsPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
   const [notifications, setNotifications] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -198,7 +199,8 @@ export default function NotificationsPage() {
       }
     } else if (
       notif.type === "SYSTEM" &&
-      notif.message?.includes("리뷰를 남겼습니다")
+      (notif.message?.includes("리뷰를 남겼습니다") ||
+        /left a .*review/i.test(notif.message || ""))
     ) {
       router.push("/pro/reviews");
     } else if (
@@ -298,7 +300,7 @@ export default function NotificationsPage() {
                   {notif.sender?.avatar ? (
                     <img
                       src={notif.sender.avatar}
-                      alt="Profile"
+                      alt={t("common.profileImage")}
                       className="w-11 h-11 rounded-full object-cover border border-[#dde3da]"
                     />
                   ) : (
@@ -326,16 +328,21 @@ export default function NotificationsPage() {
                         : "text-[#142522] font-medium"
                     }`}
                   >
-                    {notif.message}
+                    {notif.type === "MATCH_SUCCESS"
+                      ? t("notifications.matchSuccess")
+                      : notif.message}
                   </p>
 
                   <p className="text-[13px] text-[#6b7872] mt-1">
-                    {new Date(notif.created_at).toLocaleString([], {
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                    {new Date(notif.created_at).toLocaleString(
+                      locale === "ko" ? "ko-KR" : "en-US",
+                      {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      },
+                    )}
                   </p>
                 </div>
 

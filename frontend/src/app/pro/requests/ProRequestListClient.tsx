@@ -1,10 +1,12 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import BadgeCleaner from "@/components/BadgeCleaner";
 import { useTranslations } from "next-intl";
+
+const NOT_BIDDABLE = ["CANCELED", "CANCELED_BY_ADMIN", "CLOSED", "EXPIRED"];
 
 export default function ProRequestListClient() {
   const t = useTranslations();
@@ -40,6 +42,28 @@ export default function ProRequestListClient() {
 
   const [now, setNow] = useState(Date.now());
 
+  // ── 새로고침 폭주 방지: 사용자 id 1회 조회, 겹침 금지, 3초에 최대 1번 ──
+  const userIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
+  const dirtyRef = useRef(false);
+  const lastRefetchRef = useRef(0);
+  const refetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleRefetch = useCallback(() => {
+    if (refetchTimerRef.current) return;
+    const wait = Math.max(0, lastRefetchRef.current + 3000 - Date.now());
+    refetchTimerRef.current = setTimeout(() => {
+      refetchTimerRef.current = null;
+      lastRefetchRef.current = Date.now();
+      setRefreshTrigger((prev) => prev + 1);
+    }, wait);
+  }, []);
+  useEffect(
+    () => () => {
+      if (refetchTimerRef.current) clearTimeout(refetchTimerRef.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     try {
       const stored = localStorage.getItem("read_requests");
@@ -61,8 +85,11 @@ export default function ProRequestListClient() {
 
   useEffect(() => {
     const fetchRequests = async () => {
-      const { data: authData } = await supabase.auth.getUser();
-      const sessionUser = authData?.user;
+      if (!userIdRef.current) {
+        const { data: authData } = await supabase.auth.getUser();
+        userIdRef.current = authData?.user?.id ?? null;
+      }
+      const sessionUser = userIdRef.current ? { id: userIdRef.current } : null;
 
       if (sessionUser) {
         setCurrentUserId(sessionUser.id);
@@ -280,9 +307,22 @@ export default function ProRequestListClient() {
         }
       }
     };
+    // 이전 조회가 끝나기 전이면 겹쳐 실행하지 않고, 끝난 뒤 한 번 더 실행
+    if (inFlightRef.current) {
+      dirtyRef.current = true;
+      return;
+    }
+    inFlightRef.current = true;
     setIsRefreshing(true);
-    fetchRequests().finally(() => setIsRefreshing(false));
-  }, [refreshTrigger]);
+    fetchRequests().finally(() => {
+      inFlightRef.current = false;
+      setIsRefreshing(false);
+      if (dirtyRef.current) {
+        dirtyRef.current = false;
+        scheduleRefetch();
+      }
+    });
+  }, [refreshTrigger, scheduleRefetch]);
 
   // [뱃지 동기화] localStorage 기반 읽음 상태와 GNB 뱃지를 동기화
   // 요청 목록 로드 후, 읽지 않은(localStorage에 없는) 활성 신규 요청이 있으면 뱃지 유지
@@ -294,7 +334,7 @@ export default function ProRequestListClient() {
       // 만료/마감된 요청은 뱃지 대상에서 제외
       const expiresAt =
         new Date(req.created_at).getTime() + 48 * 60 * 60 * 1000;
-      const isExpired = expiresAt <= now;
+      const isExpired = expiresAt <= Date.now();
       if (isExpired) return false;
       if (req.status !== "OPEN") return false;
       if (req.quote_count >= (req.max_quotes || 5)) return false;
@@ -307,7 +347,7 @@ export default function ProRequestListClient() {
     } else {
       window.dispatchEvent(new Event("requests-read"));
     }
-  }, [requests, readRequestIds, quotedRequestIds, now]);
+  }, [requests, readRequestIds, quotedRequestIds]);
 
   const handleRequestClick = (requestId: string) => {
     try {
@@ -357,40 +397,41 @@ export default function ProRequestListClient() {
   };
 
   useEffect(() => {
+    if (!currentUserId) return;
     const channel = supabase
-      .channel("match_requests_realtime")
+      .channel(`pro_requests_${currentUserId}`)
+      // 새 요청: 내 서비스/지역 필터는 서버에서 못 하므로 3초 디바운스 재조회
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "match_requests" },
-        (payload) => {
-          console.log(
-            "🚨 [Realtime 수신 완료] 새 요청 감지. 화면을 갱신합니다.",
-            payload,
-          );
-          setRefreshTrigger((prev) => prev + 1);
+        () => {
+          scheduleRefetch();
         },
       )
+      // 요청 변경: 목록에 있는 요청 1건만 병합 (전체 재조회 없음)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "match_requests" },
         async (payload) => {
-          console.log(
-            "🔄 [Realtime] 기존 고객 요청 변경 감지! 리스트 갱신",
-            payload,
+          const row = payload.new as any;
+          const newStatus = row?.status;
+          const reqId = row?.request_id;
+          if (!reqId) return;
+          setRequests((prev) =>
+            prev.some((r) => r.request_id === reqId)
+              ? prev.map((r) =>
+                  r.request_id === reqId
+                    ? {
+                        ...r,
+                        status: newStatus ?? r.status,
+                        quote_count: row.quote_count ?? r.quote_count,
+                      }
+                    : r,
+                )
+              : prev,
           );
-          const newStatus = (payload.new as any)?.status;
-          const reqId = (payload.new as any)?.request_id;
-          // ── [핫픽스] 즉각 로컬 필터링: 취소/마감된 카드를 네트워크 대기 없이 즉시 제거 ──
-          if (newStatus && newStatus !== "OPEN" && reqId) {
-            setRequests((prev) =>
-              prev.map((r) =>
-                r.request_id === reqId ? { ...r, status: newStatus } : r,
-              ),
-            );
-          }
-          setRefreshTrigger((prev) => prev + 1);
           // [핵심] 마감된 요청의 MATCH 알림을 자동 읽음 처리 → GNB 뱃지 잔류 방지
-          if (newStatus && newStatus !== "OPEN" && currentUserId && reqId) {
+          if (newStatus && newStatus !== "OPEN") {
             await supabase
               .from("notifications")
               .update({ is_read: true })
@@ -402,28 +443,17 @@ export default function ProRequestListClient() {
           }
         },
       )
-      // [추가] 리뷰(거래 완료) 등록 시 즉시 반영
+      // 내 견적 상태 변경 (ACCEPTED/REJECTED) 시 반영 — 내 견적만 구독
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "reviews" },
-        (payload) => {
-          console.log(
-            "✅ [Realtime] 거래 완료(리뷰) 감지! 리스트 갱신",
-            payload,
-          );
-          setRefreshTrigger((prev) => prev + 1);
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "match_quotes",
+          filter: `pro_id=eq.${currentUserId}`,
         },
-      )
-      // [추가] 견적 상태 변경 (ACCEPTED/REJECTED) 시 즉시 반영
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "match_quotes" },
-        (payload) => {
-          console.log(
-            "📝 [Realtime] 견적 상태 변경 감지! 리스트 갱신",
-            payload,
-          );
-          setRefreshTrigger((prev) => prev + 1);
+        () => {
+          scheduleRefetch();
         },
       )
       .subscribe();
@@ -431,7 +461,7 @@ export default function ProRequestListClient() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [currentUserId, scheduleRefetch]);
 
   // ── [핫픽스] Supabase Broadcast 수신: 고객이 요청 취소 시 RLS 우회하여 즉시 반영 ──
   useEffect(() => {
@@ -456,11 +486,11 @@ export default function ProRequestListClient() {
 
   // [보강] 알림 시스템 기반 실시간 갱신 (Supabase Realtime 미작동 시에도 동작 보장)
   useEffect(() => {
-    const handleProDataChanged = () => setRefreshTrigger((prev) => prev + 1);
+    const handleProDataChanged = () => scheduleRefetch();
     window.addEventListener("pro-data-changed", handleProDataChanged);
     return () =>
       window.removeEventListener("pro-data-changed", handleProDataChanged);
-  }, []);
+  }, [scheduleRefetch]);
 
   return (
     <div className="min-h-full bg-[#f7f8f2] pb-24 max-w-3xl mx-auto w-full">
@@ -569,7 +599,9 @@ export default function ProRequestListClient() {
                 const isAccepted = myQuote?.status === "ACCEPTED";
                 const isMatchedButNotMe =
                   req.status === "MATCHED" && !isAccepted;
-                const isCanceled = req.status === "CANCELED";
+                const isCanceled = ["CANCELED", "CANCELED_BY_ADMIN"].includes(
+                  req.status,
+                );
 
                 // 48시간 만료 여부
                 const isExpired = req.created_at
@@ -685,7 +717,10 @@ export default function ProRequestListClient() {
                     const isAccepted = myQuote?.status === "ACCEPTED";
                     const isMatchedButNotMe =
                       req.status === "MATCHED" && !isAccepted;
-                    const isCanceled = req.status === "CANCELED";
+                    const isCanceled = [
+                      "CANCELED",
+                      "CANCELED_BY_ADMIN",
+                    ].includes(req.status);
 
                     // 48시간 만료 여부
                     const isExpired = req.created_at
@@ -775,7 +810,7 @@ export default function ProRequestListClient() {
                             {customerAvatar ? (
                               <img
                                 src={customerAvatar}
-                                alt="Customer Profile"
+                                alt={t("common.profileImage")}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -936,12 +971,12 @@ export default function ProRequestListClient() {
                         disabled={
                           (isExpired && !isAccepted) ||
                           isMatchedButNotMe ||
-                          req.status === "CANCELED"
+                          NOT_BIDDABLE.includes(req.status)
                         }
                         className={`ds-btn ds-btn--block mt-3 break-keep ${
                           (isExpired && !isAccepted) ||
                           isMatchedButNotMe ||
-                          req.status === "CANCELED"
+                          NOT_BIDDABLE.includes(req.status)
                             ? isUnreadRefund
                               ? "cursor-not-allowed bg-[#e8f3ed] text-[#124c40] !opacity-100"
                               : "cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
@@ -952,22 +987,26 @@ export default function ProRequestListClient() {
                       >
                         {isAccepted
                           ? t("proRequestList.btnDetail")
-                          : req.status === "CANCELED"
+                          : req.status === "CANCELED" ||
+                              req.status === "CANCELED_BY_ADMIN"
                             ? t("proRequestList.btnCanceled")
-                            : isMatchedButNotMe
-                              ? isUnreadRefund
-                                ? t("proRequestList.btnUnreadRefund")
-                                : t("proRequestList.btnClosedOther")
-                              : req.quote_count >= (req.max_quotes || 5) &&
-                                  !myQuote
-                                ? t("proRequestList.btnFull")
-                                : isExpired
-                                  ? t("proRequestList.btnExpired")
-                                  : myQuote
-                                    ? t("proRequestList.btnDetail")
-                                    : isReadLocally
-                                      ? t("proRequestList.btnSend")
-                                      : t("proRequestList.btnViewNew")}
+                            : req.status === "CLOSED" ||
+                                req.status === "EXPIRED"
+                              ? t("proRequestList.btnRequestClosed")
+                              : isMatchedButNotMe
+                                ? isUnreadRefund
+                                  ? t("proRequestList.btnUnreadRefund")
+                                  : t("proRequestList.btnClosedOther")
+                                : req.quote_count >= (req.max_quotes || 5) &&
+                                    !myQuote
+                                  ? t("proRequestList.btnFull")
+                                  : isExpired
+                                    ? t("proRequestList.btnExpired")
+                                    : myQuote
+                                      ? t("proRequestList.btnDetail")
+                                      : isReadLocally
+                                        ? t("proRequestList.btnSend")
+                                        : t("proRequestList.btnViewNew")}
                       </button>
                     </div>
                   );

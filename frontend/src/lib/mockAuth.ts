@@ -9,6 +9,22 @@
  */
 import { supabase } from "./supabase";
 
+/** 번호 등록 실패. code 로 화면 문구(i18n)를 고른다. */
+export class PhoneRegistrationError extends Error {
+  code: "PHONE_TAKEN" | "PHONE_SAVE_FAILED";
+  constructor(code: "PHONE_TAKEN" | "PHONE_SAVE_FAILED", detail?: string) {
+    super(detail || code);
+    this.code = code;
+  }
+}
+
+/** 번호 등록 에러 -> messages 키 (common.phoneTaken / common.phoneSaveFailed) */
+export function phoneErrorKey(e: unknown): string {
+  return e instanceof PhoneRegistrationError && e.code === "PHONE_TAKEN"
+    ? "common.phoneTaken"
+    : "common.phoneSaveFailed";
+}
+
 /**
  * [고객용] 휴대폰 인증 Mock
  * users 테이블의 is_phone_verified = true 업데이트
@@ -47,30 +63,18 @@ export async function mockVerifyCustomerPhone(userId: string, phone: string) {
     (existingPro && existingPro.length > 0) ||
     (withdrawnUser && withdrawnUser.length > 0)
   ) {
-    throw new Error(
-      "This phone number is already verified on another account. Each number can only be used for one account.",
-    );
+    throw new PhoneRegistrationError("PHONE_TAKEN");
   }
 
-  // 먼저 is_phone_verified + phone 둘 다 업데이트 시도
+  // is_phone_verified + phone 을 함께 저장한다 (실제 SMS 확인은 아직 없음: "번호 등록" 의미)
   const { error } = await supabase
     .from("users")
     .update({ is_phone_verified: true, phone: normalizedPhone })
     .eq("user_id", userId);
 
   if (error) {
-    // phone 컬럼이 없을 수 있으므로, is_phone_verified만 재시도
-    const { error: retryError } = await supabase
-      .from("users")
-      .update({ is_phone_verified: true })
-      .eq("user_id", userId);
-
-    if (retryError) {
-      throw new Error(
-        "[DB Error] Failed to update customer phone verification: " +
-          retryError.message,
-      );
-    }
+    // 번호 저장 실패(중복 번호 등)면 인증 표시도 하지 않는다 (번호 없이 verified 로 만들지 않음)
+    throw new PhoneRegistrationError("PHONE_SAVE_FAILED", error.message);
   }
   return true;
 }
@@ -113,30 +117,18 @@ export async function mockVerifyProPhone(proId: string, phone: string) {
     (existingUser && existingUser.length > 0) ||
     (withdrawnUser && withdrawnUser.length > 0)
   ) {
-    throw new Error(
-      "This phone number is already verified on another account. Each number can only be used for one account.",
-    );
+    throw new PhoneRegistrationError("PHONE_TAKEN");
   }
 
-  // 먼저 is_phone_verified + phone 둘 다 업데이트 시도
+  // is_phone_verified + phone 을 함께 저장한다 (실제 SMS 확인은 아직 없음: "번호 등록" 의미)
   const { error } = await supabase
     .from("pro_profiles")
     .update({ is_phone_verified: true, phone: normalizedPhone })
     .eq("pro_id", proId);
 
   if (error) {
-    // phone 컬럼이 없을 수 있으므로, is_phone_verified만 재시도
-    const { error: retryError } = await supabase
-      .from("pro_profiles")
-      .update({ is_phone_verified: true })
-      .eq("pro_id", proId);
-
-    if (retryError) {
-      throw new Error(
-        "[DB Error] Failed to update pro phone verification: " +
-          retryError.message,
-      );
-    }
+    // 번호 저장 실패(중복 번호 등)면 인증 표시도 하지 않는다 (번호 없이 verified 로 만들지 않음)
+    throw new PhoneRegistrationError("PHONE_SAVE_FAILED", error.message);
   }
   return true;
 }

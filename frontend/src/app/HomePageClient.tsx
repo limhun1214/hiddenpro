@@ -187,7 +187,7 @@ export default function HomePageClient() {
       setShowReregisterModal(false);
       window.location.href = "/";
     } catch (e: any) {
-      alert("An error occurred during re-registration: " + e.message);
+      alert(t("common.reregisterError") + e.message);
       setIsReregistering(false);
     }
   };

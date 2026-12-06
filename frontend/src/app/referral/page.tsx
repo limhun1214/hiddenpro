@@ -230,7 +230,10 @@ export default function ReferralPage() {
                 disabled={!referralEnabled}
                 className="flex-1 bg-[#176b57] text-white py-4 rounded-full font-bold text-sm active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
               >
-                <span className="material-symbols-outlined text-lg">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-lg"
+                >
                   content_copy
                 </span>
                 {t("referral.copyLink")}
@@ -240,7 +243,12 @@ export default function ReferralPage() {
                 disabled={!referralEnabled}
                 className="flex-1 bg-gray-100 text-gray-900 py-4 rounded-full font-bold text-sm border border-gray-200 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40"
               >
-                <span className="material-symbols-outlined text-lg">share</span>
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-lg"
+                >
+                  share
+                </span>
                 {t("referral.share")}
               </button>
             </div>
@@ -260,6 +268,7 @@ export default function ReferralPage() {
             </div>
             <div className="h-12 w-12 rounded-full bg-[#176b57]/10 flex items-center justify-center">
               <span
+                aria-hidden="true"
                 className="material-symbols-outlined text-[#176b57]"
                 style={{ fontVariationSettings: "'FILL' 1" }}
               >
@@ -276,7 +285,10 @@ export default function ReferralPage() {
                 {referrals.length}
               </span>
               <span className="text-green-600 text-xs font-bold mb-1 flex items-center">
-                <span className="material-symbols-outlined text-sm">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-sm"
+                >
                   trending_up
                 </span>
               </span>
@@ -469,7 +481,10 @@ export default function ReferralPage() {
                           onClick={() => handleShareBanner(b.id)}
                           className="flex-1 bg-[#176b57]/80 backdrop-blur-md text-white py-1.5 rounded-lg text-xs font-bold active:scale-95 transition-all flex items-center justify-center gap-0.5"
                         >
-                          <span className="material-symbols-outlined text-xs">
+                          <span
+                            aria-hidden="true"
+                            className="material-symbols-outlined text-xs"
+                          >
                             share
                           </span>
                           Share
@@ -491,12 +506,16 @@ export default function ReferralPage() {
             className="w-full flex items-center justify-between p-4 text-sm font-bold text-gray-900 hover:bg-gray-50 transition"
           >
             <span className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#176b57] text-lg">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[#176b57] text-lg"
+              >
                 info
               </span>
               {t("referral.howItWorks")}
             </span>
             <span
+              aria-hidden="true"
               className={`material-symbols-outlined text-gray-500 transition-transform duration-200 ${showHowItWorks ? "rotate-180" : ""}`}
             >
               expand_more
@@ -535,7 +554,10 @@ export default function ReferralPage() {
         {/* H. 쿠폰 사용 가이드 */}
         <section className="bg-white rounded-xl overflow-hidden border border-gray-100">
           <h3 className="text-sm font-bold text-gray-900 p-4 border-b border-gray-100 flex items-center gap-2">
-            <span className="material-symbols-outlined text-[#176b57] text-lg">
+            <span
+              aria-hidden="true"
+              className="material-symbols-outlined text-[#176b57] text-lg"
+            >
               confirmation_number
             </span>
             {t("referral.couponGuideTitle")}

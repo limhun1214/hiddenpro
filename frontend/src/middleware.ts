@@ -62,8 +62,8 @@ export async function middleware(request: NextRequest) {
       "session:",
       !!session,
       "role:",
-      session?.user?.user_metadata?.role ||
-        session?.user?.app_metadata?.role ||
+      session?.user?.app_metadata?.role ||
+        session?.user?.user_metadata?.role ||
         "NO_ROLE",
     );
 
@@ -75,8 +75,13 @@ export async function middleware(request: NextRequest) {
     }
 
     const user = session.user;
+    // app_metadata 는 서버(DB)만 바꿀 수 있어 신뢰한다. user_metadata 는 사용자가 고칠 수 있다.
+    const appRole = user?.app_metadata?.role
+      ? String(user.app_metadata.role).toUpperCase()
+      : null;
+    // 화면 안내(PRO/CUSTOMER 이동)용 역할: app_metadata 우선, 없으면 user_metadata (보안 판단에는 쓰지 않음)
     const role = String(
-      user?.app_metadata?.role || user?.user_metadata?.role || "CUSTOMER",
+      appRole || user?.user_metadata?.role || "CUSTOMER",
     ).toUpperCase();
     const status = String(
       user?.app_metadata?.status || user?.user_metadata?.status || "ACTIVE",
@@ -96,7 +101,10 @@ export async function middleware(request: NextRequest) {
 
     if (
       isAdminRoute &&
-      !["ADMIN", "ADMIN_OPERATION", "ADMIN_VIEWER"].includes(role)
+      !(
+        appRole !== null &&
+        ["ADMIN", "ADMIN_OPERATION", "ADMIN_VIEWER"].includes(appRole)
+      )
     ) {
       return NextResponse.redirect(new URL("/", request.url));
     }

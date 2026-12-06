@@ -7,6 +7,8 @@ import BadgeCleaner from "@/components/BadgeCleaner";
 import ProProfileDetailModal from "@/components/customer/ProProfileDetailModal";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
+import { useToast } from "@/components/ui/Toast";
+import { localizeServiceName } from "@/lib/serviceNameLocalizer";
 import {
   ChevronRightIcon,
   CloseIcon,
@@ -16,6 +18,7 @@ import {
 
 export default function CustomerQuotesClient() {
   const t = useTranslations();
+  const { showToast } = useToast();
   const locale =
     typeof document !== "undefined"
       ? (document.cookie
@@ -177,25 +180,39 @@ export default function CustomerQuotesClient() {
     fetchRequests();
   }, [refreshTrigger]);
 
+  // 내 OPEN 요청 id (최대 100개) — match_quotes 실시간 필터용 (realtime in() 한도 100)
+  const ownOpenIdsKey = requests
+    .filter((r) => r.customer_id === customerId && r.status === "OPEN")
+    .slice(0, 100)
+    .map((r) => r.request_id)
+    .join(",");
+
   useEffect(() => {
-    const channel = supabase
-      .channel("match_quotes_changes")
+    if (!customerId) return;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    // 이벤트가 몰려도 1초에 한 번만 다시 불러온다
+    const scheduleRefetch = () => {
+      if (debounceTimer) return;
+      debounceTimer = setTimeout(() => {
+        debounceTimer = null;
+        setRefreshTrigger((prev) => prev + 1);
+      }, 1000);
+    };
+
+    let channel = supabase
+      .channel(`customer_quotes_${customerId}`)
+      // ── [확장] 요청 상태 변경(MATCHED 등) 실시간 감지 — 내 요청만, 전체 리패치 대신 부분 state 업데이트 ──
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "match_quotes" },
-        (payload) => {
-          console.log("새로운 견적이 도착했습니다!", payload);
-          setRefreshTrigger((prev) => prev + 1);
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "match_requests",
+          filter: `customer_id=eq.${customerId}`,
         },
-      )
-      // ── [확장] 요청 상태 변경(MATCHED) 실시간 감지 — 전체 리패치 대신 부분 state 업데이트 ──
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "match_requests" },
         (payload) => {
           const updated = payload.new as any;
           if (!updated?.request_id) return;
-          // 전체 리패치 대신 해당 request만 부분 업데이트 (is_read 낙관적 UI 보호)
           setRequests((prev) =>
             prev.map((r) =>
               r.request_id === updated.request_id
@@ -209,12 +226,40 @@ export default function CustomerQuotesClient() {
           );
         },
       )
-      .subscribe();
+      // 새 견적 도착 알림(DB 트리거가 내 QUOTE 알림을 만든다) — 내 알림만 구독
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${customerId}`,
+        },
+        (payload) => {
+          if ((payload.new as any)?.type === "QUOTE") scheduleRefetch();
+        },
+      );
+
+    // 알림 트리거 적용 전에도 동작하도록: 내 OPEN 요청의 견적 INSERT만 구독
+    if (ownOpenIdsKey) {
+      channel = channel.on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "match_quotes",
+          filter: `request_id=in.(${ownOpenIdsKey})`,
+        },
+        scheduleRefetch,
+      );
+    }
+    channel.subscribe();
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [customerId, ownOpenIdsKey]);
 
   const handleMarkAsRead = async (quoteId: string, requestId: string) => {
     // 롤백을 위한 이전 상태 백업
@@ -322,7 +367,7 @@ export default function CustomerQuotesClient() {
       router.push(`/chat/${room.room_id}`);
     } catch (error: any) {
       console.error("채팅방 입장 에러:", error);
-      alert(t("customerQuotes.chatError") + error.message);
+      showToast(t("customerQuotes.chatError") + error.message, "error");
     }
   };
 
@@ -333,7 +378,10 @@ export default function CustomerQuotesClient() {
       .eq("request_id", request_id)
       .eq("pro_id", quote.pro_id)
       .single();
-    if (!room) return alert(t("customerQuotes.reviewRoomError"));
+    if (!room) {
+      showToast(t("customerQuotes.reviewRoomError"), "error");
+      return;
+    }
 
     setReviewTarget({
       request_id,
@@ -347,7 +395,10 @@ export default function CustomerQuotesClient() {
 
   const handleReviewSubmit = async () => {
     if (!reviewTarget) return;
-    if (!reviewComment.trim()) return alert(t("customerQuotes.reviewEmpty"));
+    if (!reviewComment.trim()) {
+      showToast(t("customerQuotes.reviewEmpty"), "warning");
+      return;
+    }
 
     const { data: authData } = await supabase.auth.getUser();
 
@@ -361,20 +412,15 @@ export default function CustomerQuotesClient() {
 
     if (error) {
       if (error.code === "23505") {
-        alert(t("customerQuotes.reviewDuplicate"));
+        showToast(t("customerQuotes.reviewDuplicate"), "warning");
       } else {
-        alert(t("customerQuotes.reviewSubmitError") + error.message);
+        showToast(
+          t("customerQuotes.reviewSubmitError") + error.message,
+          "error",
+        );
       }
     } else {
-      await supabase.from("notifications").insert({
-        user_id: reviewTarget.pro_id,
-        sender_id: authData?.user?.id,
-        type: "SYSTEM",
-        reference_id: reviewTarget.request_id,
-        message: `A customer left a ⭐${reviewRating}-star review.`,
-      });
-
-      alert(t("customerQuotes.reviewSubmitSuccess"));
+      showToast(t("customerQuotes.reviewSubmitSuccess"), "success");
       setIsReviewModalOpen(false);
       setReviewedRoomIds((prev) => new Set(prev).add(reviewTarget.room_id));
       setRefreshTrigger((prev) => prev + 1);
@@ -452,7 +498,7 @@ export default function CustomerQuotesClient() {
             });
         }
       });
-      alert(t("customerQuotes.cancelSuccess"));
+      showToast(t("customerQuotes.cancelSuccess"), "success");
     } catch (err: any) {
       // ── 실패 시 Optimistic UI 롤백 ──
       setRequests(prevRequests);
@@ -464,7 +510,7 @@ export default function CustomerQuotesClient() {
         }),
       );
       console.error("요청 취소 실패:", err);
-      alert(t("customerQuotes.cancelError") + err.message);
+      showToast(t("customerQuotes.cancelError") + err.message, "error");
     } finally {
       setCancelLoading(false);
     }
@@ -514,7 +560,12 @@ export default function CustomerQuotesClient() {
     );
 
   const categorizeRequest = (req: any) => {
-    const isCanceled = req?.status === "CANCELED";
+    const isCanceled = [
+      "CANCELED",
+      "CANCELED_BY_ADMIN",
+      "CLOSED",
+      "EXPIRED",
+    ].includes(req?.status);
     const isExpired = req?.created_at
       ? new Date(req.created_at).getTime() + 48 * 60 * 60 * 1000 <= currentTime
       : false;
@@ -584,6 +635,78 @@ export default function CustomerQuotesClient() {
       );
     });
 
+  // ── 확정(ACCEPTED) 견적 블록: 진행중/종료 탭 공통 (최종 매칭 · 견적 다시 보기 · 채팅 · 리뷰) ──
+  const renderAcceptedBlock = (request: any, quote: any) => {
+    const roomId = quoteRoomMap[`${request.request_id} | ${quote.pro_id}`];
+    const isReviewed = roomId ? reviewedRoomIds.has(roomId) : false;
+
+    return (
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-center gap-1 rounded-[12px] bg-[#e2f2a6] py-2.5 text-sm font-bold text-[#173e31]">
+          <span
+            aria-hidden="true"
+            className="material-symbols-outlined text-[18px]"
+          >
+            handshake
+          </span>
+          {t("customerQuotes.finalMatch")}
+        </div>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!quote.is_read)
+              handleMarkAsRead(quote.quote_id, request.request_id);
+            setQuoteDetailModal({
+              quote: { ...quote },
+              requestId: request.request_id,
+              request,
+            });
+          }}
+          className="ds-btn ds-btn--secondary ds-btn--block"
+        >
+          {t("customerQuotes.viewQuoteDetail")}
+        </button>
+
+        {isReviewed ? (
+          <button
+            disabled
+            className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
+          >
+            {t("customerQuotes.dealDone")}
+          </button>
+        ) : (
+          <button
+            onClick={() =>
+              handleStartChat({
+                ...quote,
+                request_id: request.request_id,
+              })
+            }
+            className="ds-btn ds-btn--primary ds-btn--block"
+          >
+            {t("customerQuotes.chatRoomBtn")}
+          </button>
+        )}
+
+        {isReviewed ? (
+          <button
+            disabled
+            className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
+          >
+            {t("customerQuotes.reviewDone")}
+          </button>
+        ) : (
+          <button
+            onClick={() => openReviewModal(quote, request.request_id)}
+            className="ds-btn ds-btn--primary ds-btn--block"
+          >
+            {t("customerQuotes.leaveReview")}
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flex flex-col flex-1 min-h-0 w-full overflow-y-auto bg-[#f7f8f2]">
       <BadgeCleaner type="quotes-read" />
@@ -611,7 +734,9 @@ export default function CustomerQuotesClient() {
           </h1>
           <span className="text-[13px] font-semibold text-[#56665f]">
             {displayRequests.length}{" "}
-            {activeTab === "IN_PROGRESS" ? "ACTIVE" : "CLOSED"}
+            {activeTab === "IN_PROGRESS"
+              ? t("customerQuotes.activeCount")
+              : t("customerQuotes.closedCount")}
           </span>
         </div>
 
@@ -670,7 +795,8 @@ export default function CustomerQuotesClient() {
         ) : (
           displayRequests.map((request) => {
             const isMatched = request?.status === "MATCHED";
-            const isFull = (request?.quote_count || 0) >= 5;
+            const maxQuotes = request?.max_quotes ?? 5;
+            const isFull = (request?.quote_count || 0) >= maxQuotes;
 
             const expirationTime = request?.created_at
               ? new Date(request.created_at).getTime() + 48 * 60 * 60 * 1000
@@ -695,7 +821,13 @@ export default function CustomerQuotesClient() {
               statusLabel = t("customerQuotes.statusMatched");
               statusBadgeClass = "ds-badge--lime";
               statusIcon = "handshake";
-            } else if (isFull || isExpired) {
+            } else if (
+              isFull ||
+              isExpired ||
+              ["CLOSED", "EXPIRED", "CANCELED_BY_ADMIN"].includes(
+                request?.status,
+              )
+            ) {
               statusLabel = t("customerQuotes.statusClosed");
               statusBadgeClass = "";
               statusIcon = "lock";
@@ -729,8 +861,10 @@ export default function CustomerQuotesClient() {
                   <div className="flex justify-between items-start">
                     <h2 className="text-[17px] font-bold leading-snug text-[#142522]">
                       {(locale === "en" ? request.categories?.name_en : null) ||
-                        request.categories?.name ||
-                        request.service_type ||
+                        localizeServiceName(
+                          request.categories?.name || request.service_type,
+                          locale,
+                        ) ||
                         t("customerQuotes.defaultService")}
                     </h2>
                     <div className="flex flex-col items-end ml-2 flex-shrink-0 gap-1">
@@ -743,16 +877,18 @@ export default function CustomerQuotesClient() {
                         </span>
                         {statusLabel}
                       </span>
-                      {activeTab === "IN_PROGRESS" && !isExpired && (
-                        <span
-                          className={`text-[13px] font-semibold ${isHurry ? "text-[#b42318]" : "text-[#56665f]"}`}
-                        >
-                          {t("customerQuotes.timeLeft")}
-                          {hoursRemaining}
-                          {t("customerQuotes.hours")} {minutesRemaining}
-                          {t("customerQuotes.minutes")}
-                        </span>
-                      )}
+                      {activeTab === "IN_PROGRESS" &&
+                        !isExpired &&
+                        request?.status === "OPEN" && (
+                          <span
+                            className={`text-[13px] font-semibold ${isHurry ? "text-[#b42318]" : "text-[#56665f]"}`}
+                          >
+                            {t("customerQuotes.timeLeft")}
+                            {hoursRemaining}
+                            {t("customerQuotes.hours")} {minutesRemaining}
+                            {t("customerQuotes.minutes")}
+                          </span>
+                        )}
                     </div>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2">
@@ -775,7 +911,7 @@ export default function CustomerQuotesClient() {
                         groups
                       </span>
                       <span className="text-sm text-[#2f3f3a]">
-                        {request.quote_count || 0} / 5
+                        {request.quote_count || 0} / {maxQuotes}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -906,7 +1042,7 @@ export default function CustomerQuotesClient() {
                                 {avatarUrl ? (
                                   <img
                                     src={avatarUrl}
-                                    alt="Profile"
+                                    alt={t("common.profileImage")}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
@@ -966,9 +1102,14 @@ export default function CustomerQuotesClient() {
                           </div>
 
                           {activeTab === "IN_PROGRESS" ? (
-                            // ── [확장] 이미 다른 고수와 MATCHED된 요청건의 미확정 고수 카드 버튼 비활성화 ──
+                            // ── 확정된 견적: 최종 매칭 / 견적 다시 보기 / 채팅방 / 리뷰 작성 ──
+                            quote.status === "ACCEPTED" ? (
+                              <div className="text-center">
+                                {renderAcceptedBlock(request, quote)}
+                              </div>
+                            ) : // ── [확장] 이미 다른 고수와 MATCHED된 요청건의 미확정 고수 카드 버튼 비활성화 ──
                             request.status === "MATCHED" &&
-                            quote.status !== "ACCEPTED" ? (
+                              quote.status !== "ACCEPTED" ? (
                               <div className="rounded-[12px] bg-[#eef1ec] py-3 text-center text-sm font-semibold text-[#56665f]">
                                 {t("customerQuotes.matchedOther")}
                               </div>
@@ -1014,89 +1155,7 @@ export default function CustomerQuotesClient() {
                           ) : (
                             <div className="text-center">
                               {quote.status === "ACCEPTED" ? (
-                                (() => {
-                                  const roomId =
-                                    quoteRoomMap[
-                                      `${request.request_id} | ${quote.pro_id}`
-                                    ];
-                                  const isReviewed = roomId
-                                    ? reviewedRoomIds.has(roomId)
-                                    : false;
-
-                                  return (
-                                    <div className="flex flex-col gap-2">
-                                      <div className="flex items-center justify-center gap-1 rounded-[12px] bg-[#e2f2a6] py-2.5 text-sm font-bold text-[#173e31]">
-                                        <span
-                                          aria-hidden="true"
-                                          className="material-symbols-outlined text-[18px]"
-                                        >
-                                          handshake
-                                        </span>
-                                        {t("customerQuotes.finalMatch")}
-                                      </div>
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          if (!quote.is_read)
-                                            handleMarkAsRead(
-                                              quote.quote_id,
-                                              request.request_id,
-                                            );
-                                          setQuoteDetailModal({
-                                            quote: { ...quote },
-                                            requestId: request.request_id,
-                                            request,
-                                          });
-                                        }}
-                                        className="ds-btn ds-btn--secondary ds-btn--block"
-                                      >
-                                        {t("customerQuotes.viewQuoteDetail")}
-                                      </button>
-
-                                      {isReviewed ? (
-                                        <button
-                                          disabled
-                                          className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
-                                        >
-                                          {t("customerQuotes.dealDone")}
-                                        </button>
-                                      ) : (
-                                        <button
-                                          onClick={() =>
-                                            handleStartChat({
-                                              ...quote,
-                                              request_id: request.request_id,
-                                            })
-                                          }
-                                          className="ds-btn ds-btn--primary ds-btn--block"
-                                        >
-                                          {t("customerQuotes.chatRoomBtn")}
-                                        </button>
-                                      )}
-
-                                      {isReviewed ? (
-                                        <button
-                                          disabled
-                                          className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
-                                        >
-                                          {t("customerQuotes.reviewDone")}
-                                        </button>
-                                      ) : (
-                                        <button
-                                          onClick={() =>
-                                            openReviewModal(
-                                              quote,
-                                              request.request_id,
-                                            )
-                                          }
-                                          className="ds-btn ds-btn--primary ds-btn--block"
-                                        >
-                                          {t("customerQuotes.leaveReview")}
-                                        </button>
-                                      )}
-                                    </div>
-                                  );
-                                })()
+                                renderAcceptedBlock(request, quote)
                               ) : quote.status === "REJECTED" ||
                                 request.status === "MATCHED" ? (
                                 <div className="rounded-[12px] bg-[#eef1ec] py-3 text-sm font-semibold text-[#56665f]">
@@ -1368,8 +1427,10 @@ export default function CustomerQuotesClient() {
                       </span>
                       <p className="ds-field-value">
                         {(locale === "en" ? req.categories?.name_en : null) ||
-                          req.categories?.name ||
-                          req.service_type ||
+                          localizeServiceName(
+                            req.categories?.name || req.service_type,
+                            locale,
+                          ) ||
                           "-"}
                       </p>
                     </div>
@@ -1423,8 +1484,15 @@ export default function CustomerQuotesClient() {
                             </span>
                             <p className="ds-field-value">
                               {Array.isArray(item.userAnswer)
-                                ? item.userAnswer.join(", ")
-                                : String(item.userAnswer)}
+                                ? item.userAnswer
+                                    .map((x: any) =>
+                                      localizeServiceName(String(x), locale),
+                                    )
+                                    .join(", ")
+                                : localizeServiceName(
+                                    String(item.userAnswer),
+                                    locale,
+                                  )}
                             </p>
                           </div>
                         ))}
@@ -1447,13 +1515,24 @@ export default function CustomerQuotesClient() {
                     </div>
                   ) : null}
                 </div>
-                <div className="ds-sheet-foot">
+                <div className="ds-sheet-foot flex-col">
                   <button
                     onClick={() => setViewRequestModal(null)}
                     className="ds-btn ds-btn--secondary ds-btn--block"
                   >
                     {t("customerQuotes.closeBtn")}
                   </button>
+                  {req.status === "OPEN" && (
+                    <button
+                      onClick={() => {
+                        setViewRequestModal(null);
+                        setCancelConfirmModal({ request: req });
+                      }}
+                      className="ds-btn ds-btn--block !min-h-[44px] !border !border-[#f3c5c0] !bg-white !text-[#b42318] hover:!bg-[#fdecea]"
+                    >
+                      {t("customerQuotes.cancelRequestBtn")}
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1488,8 +1567,10 @@ export default function CustomerQuotesClient() {
                   <p>
                     <strong className="text-[#142522]">
                       {(locale === "en" ? req.categories?.name_en : null) ||
-                        req.categories?.name ||
-                        req.service_type ||
+                        localizeServiceName(
+                          req.categories?.name || req.service_type,
+                          locale,
+                        ) ||
                         t("customerQuotes.defaultService")}
                     </strong>
                     {t("customerQuotes.cancelConfirm")}

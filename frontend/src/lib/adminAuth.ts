@@ -12,7 +12,14 @@ export async function getAdminRoleAsync(): Promise<AdminRole | null> {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
-  const role = user.app_metadata?.role || user.user_metadata?.role;
+  // 관리자 여부는 내 users 행(RLS 로 본인 행만 읽기 가능)으로 판단한다.
+  // user_metadata 는 사용자가 직접 고칠 수 있어 신뢰하지 않는다.
+  const { data: row } = await supabase
+    .from("users")
+    .select("role")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  const role = String(row?.role ?? "").toUpperCase();
   if (["ADMIN", "ADMIN_OPERATION", "ADMIN_VIEWER"].includes(role)) {
     return role as AdminRole;
   }

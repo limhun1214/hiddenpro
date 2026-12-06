@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import {
   checkCustomerPhoneVerified,
   mockVerifyCustomerPhone,
+  phoneErrorKey,
 } from "@/lib/mockAuth";
 import { PHILIPPINES_REGIONS } from "@/lib/constants";
 
@@ -7546,7 +7547,7 @@ export default function DynamicRequestForm() {
     if (!e.target.files) return;
     const newFiles = Array.from(e.target.files);
     if (imagesState.length + newFiles.length > 5) {
-      alert("You can upload up to 5 photos.");
+      showToast(t("requestForm.maxPhotos"), "warning");
       return;
     }
 
@@ -7560,7 +7561,7 @@ export default function DynamicRequestForm() {
         ...uploadedUrls.map((url) => ({ url, description: "" })),
       ]);
     } catch (error) {
-      alert("Failed to upload image.");
+      showToast(t("requestForm.imageUploadFailed"), "error");
     } finally {
       setUploadingImages(false);
       e.target.value = ""; // Reset input
@@ -7606,7 +7607,7 @@ export default function DynamicRequestForm() {
         .single();
 
       if (!userData || userData.role?.toUpperCase() === "PRO") {
-        showToast("Pro accounts cannot submit quote requests.", "error");
+        showToast(t("requestForm.proCannotRequest"), "error");
         setTimeout(() => {
           router.replace("/");
         }, 1500);
@@ -7623,7 +7624,7 @@ export default function DynamicRequestForm() {
       }
       await doActualSubmit();
     } catch (e: any) {
-      alert("Error: " + e.message);
+      showToast(t("requestForm.errorPrefix") + e.message, "error");
     } finally {
       setIsSubmitting(false); // 성공/실패 무관하게 항상 해제
     }
@@ -7631,14 +7632,14 @@ export default function DynamicRequestForm() {
 
   const handlePhoneVerifyAndSubmit = async () => {
     if (!phoneInput.trim()) {
-      alert("Please enter your phone number.");
+      showToast(t("requestForm.enterPhone"), "warning");
       return;
     }
     setVerifyingPhone(true);
     try {
       const { data: authData } = await supabase.auth.getUser();
       const userId = authData?.user?.id;
-      if (!userId) throw new Error("Login required.");
+      if (!userId) throw new Error(t("requestForm.loginRequired"));
       await mockVerifyCustomerPhone(userId, phoneInput);
       setShowPhoneModal(false);
       setVerifyingPhone(false);
@@ -7653,7 +7654,7 @@ export default function DynamicRequestForm() {
         await doActualSubmit();
       }
     } catch (e: any) {
-      alert("Verification failed: " + e.message);
+      showToast(t(phoneErrorKey(e)), "error");
     }
     setVerifyingPhone(false);
   };
@@ -7697,61 +7698,10 @@ export default function DynamicRequestForm() {
 
       if (error) throw error;
 
-      // 1. 대분류 지역 추출 및 요청 서비스
-      const mainRegion = finalRegion.split(",")[0].trim();
-      const requestedService = koToEn[data.service_type] ?? data.service_type;
+      // 매칭 고수 알림(MATCH)은 DB 트리거가 만든다 (브라우저에서 고수 프로필/알림을 건드리지 않음)
 
-      // 2. DB 페칭: 괄호 등 특수문자로 인한 Supabase 파싱 에러를 피하기 위해 프로필 안전 조회
-      const { data: prosData } = await supabase
-        .from("pro_profiles")
-        .select("pro_id, services, region")
-        .eq("is_accepting_requests", true);
-
-      if (prosData && prosData.length > 0) {
-        // 3. JS 정밀 타격 필터링: 양방향 지역(전체) 교차 검증 + 서비스 검증
-        const matchedPros = prosData.filter((pro) => {
-          const proServices = pro.services || [];
-          const proRegion = pro.region || "";
-
-          // 프로필 완성도 가드: 서비스 또는 지역 미설정 깡통 프로필 제외
-          if (proServices.length === 0 || proRegion.trim() === "") return false;
-
-          const isProNationwide = proRegion.includes("전체");
-          const isCustomerNationwide = mainRegion.includes("전체");
-
-          // 고수가 전국구이거나, 고객이 전국구를 원하거나, 지역이 일치할 경우 완벽 매칭
-          const matchesRegion =
-            isProNationwide ||
-            isCustomerNationwide ||
-            proRegion.includes(mainRegion);
-          const matchesService = proServices.includes(requestedService);
-
-          return matchesRegion && matchesService;
-        });
-
-        // 4. 검증된 타겟 고수에게만 알림 발송
-        if (matchedPros.length > 0) {
-          const notificationsToInsert = matchedPros.map((pro) => ({
-            user_id: pro.pro_id,
-            type: "MATCH",
-            message: `[${requestedService}] A new service request has arrived. Send your quote!`,
-            reference_id: requestData.request_id,
-            is_read: false,
-          }));
-          await supabase.from("notifications").insert(notificationsToInsert);
-        }
-      }
-
-      showToast(
-        "Your quote request has been submitted! Please wait for quotes from pros.",
-        "success",
-      );
-      showToast(
-        "🎁 Invite friends & get a discount coupon! Tap to go →",
-        "info",
-        undefined,
-        "/referral",
-      );
+      showToast(t("requestForm.submitSuccess"), "success");
+      showToast(t("requestForm.inviteToast"), "info", undefined, "/referral");
 
       // ── [추천인 보상] 첫 견적 요청 판별 → 보상 트리거 (fire-and-forget) ──
       try {
@@ -7777,7 +7727,7 @@ export default function DynamicRequestForm() {
 
       router.push("/quotes/received");
     } catch (e: any) {
-      alert("Error: " + e.message);
+      showToast(t("requestForm.errorPrefix") + e.message, "error");
     }
   };
 
@@ -7791,7 +7741,7 @@ export default function DynamicRequestForm() {
           <button
             onClick={handleBackToCategories}
             className="ds-icon-btn ds-appbar-back"
-            aria-label="Back to categories"
+            aria-label={t("common.backToCategories")}
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -7902,6 +7852,7 @@ export default function DynamicRequestForm() {
                                 ) : (
                                   <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-[14px] bg-[#e8f3ed]">
                                     <span
+                                      aria-hidden="true"
                                       className="material-symbols-outlined text-[#176b57] text-3xl"
                                       style={{
                                         fontVariationSettings: "'FILL' 0",
@@ -7957,12 +7908,16 @@ export default function DynamicRequestForm() {
                                 <textarea
                                   value={otherText}
                                   onChange={(e) => setOtherText(e.target.value)}
-                                  placeholder="원하시는 이사/운송 형태를 상세히 적어주세요."
+                                  placeholder={t(
+                                    "requestForm.otherMovePlaceholder",
+                                  )}
                                   className="ds-input !min-h-[96px] resize-none placeholder:text-[#8a958f]"
                                   maxLength={255}
                                 />
                                 <div className="text-right text-xs text-[#56665f]">
-                                  {otherText.length} / 255자
+                                  {t("requestForm.charCount", {
+                                    count: otherText.length,
+                                  })}
                                 </div>
                                 <button
                                   onClick={() => {
@@ -8030,7 +7985,7 @@ export default function DynamicRequestForm() {
                           commitAnswer(tempText, tempText)
                         }
                         className="ds-input placeholder:text-[#8a958f]"
-                        placeholder="Please enter here"
+                        placeholder={t("common.enterHere")}
                       />
                     ) : (
                       <textarea
@@ -8073,7 +8028,7 @@ export default function DynamicRequestForm() {
                       }}
                       className="ds-input"
                     >
-                      <option value="">Region 선택</option>
+                      <option value="">{t("requestForm.selectRegion")}</option>
                       {Object.keys(PHILIPPINES_REGIONS).map((r) => (
                         <option key={r} value={r}>
                           {r}
@@ -8086,7 +8041,7 @@ export default function DynamicRequestForm() {
                       disabled={!regionReg}
                       className="ds-input disabled:opacity-50"
                     >
-                      <option value="">City 선택</option>
+                      <option value="">{t("requestForm.selectCity")}</option>
                       {regionReg &&
                         PHILIPPINES_REGIONS[
                           regionReg as keyof typeof PHILIPPINES_REGIONS
@@ -8149,12 +8104,14 @@ export default function DynamicRequestForm() {
                         <textarea
                           value={otherText}
                           onChange={(e) => setOtherText(e.target.value)}
-                          placeholder="어떤 짐인지 상세히 적어주세요. (예: 안마의자 1개)"
+                          placeholder={t("requestForm.otherItemsPlaceholder")}
                           className="ds-input !min-h-[96px] resize-none placeholder:text-[#8a958f]"
                           maxLength={255}
                         />
                         <div className="text-right text-xs text-[#56665f] mt-1">
-                          {otherText.length} / 255자
+                          {t("requestForm.charCount", {
+                            count: otherText.length,
+                          })}
                         </div>
                       </div>
                     )}
@@ -8201,14 +8158,16 @@ export default function DynamicRequestForm() {
                       >
                         <div className="flex gap-3 items-center pr-9">
                           <img
-                            alt="Request attachment preview"
+                            alt={t("common.attachmentPreview")}
                             src={img.url}
                             className="w-16 h-16 flex-shrink-0 object-cover rounded-[10px] border border-[#dde3da]"
                           />
                           <div className="flex-1">
                             <input
                               type="text"
-                              placeholder="사진을 설명해주세요. (선택)"
+                              placeholder={t(
+                                "requestForm.photoDescPlaceholder",
+                              )}
                               value={img.description}
                               onChange={(e) =>
                                 updateImageDesc(idx, e.target.value)
@@ -8222,7 +8181,7 @@ export default function DynamicRequestForm() {
                         </div>
                         <button
                           onClick={() => removeImage(idx)}
-                          aria-label="Remove photo"
+                          aria-label={t("common.removePhoto")}
                           className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white"
                         >
                           <svg
@@ -8331,7 +8290,10 @@ export default function DynamicRequestForm() {
                   <div className="flex flex-col gap-2">
                     <button
                       onClick={() =>
-                        commitAnswer("지금 작성할게요", "💬 지금 작성할게요")
+                        commitAnswer(
+                          "지금 작성할게요",
+                          `💬 ${t("requestForm.detailsNow")}`,
+                        )
                       }
                       className="ds-option"
                     >
@@ -8341,7 +8303,7 @@ export default function DynamicRequestForm() {
                       onClick={() =>
                         commitAnswer(
                           "Will discuss with the pro",
-                          "🤝 Will discuss with the pro",
+                          `🤝 ${t("requestForm.detailsLater")}`,
                         )
                       }
                       className="ds-option ds-option--quiet"

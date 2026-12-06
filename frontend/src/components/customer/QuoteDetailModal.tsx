@@ -1,7 +1,18 @@
 "use client";
 
 import React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizeServiceName } from "@/lib/serviceNameLocalizer";
+
+// 사용자가 올린 이미지 링크는 https 만 링크로 렌더 (javascript:, http: 차단)
+const isSafeHttpsUrl = (u: unknown): u is string => {
+  if (typeof u !== "string") return false;
+  try {
+    return new URL(u).protocol === "https:";
+  } catch {
+    return false;
+  }
+};
 import { CloseIcon, StarIcon } from "@/components/common/UiIcons";
 import {
   DYNAMIC_ANSWER_LABELS,
@@ -42,6 +53,7 @@ export default function QuoteDetailModal({
   proName,
 }: QuoteDetailModalProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const proProfile = Array.isArray(quote.pro_profiles)
     ? quote.pro_profiles[0]
     : quote.pro_profiles;
@@ -76,7 +88,7 @@ export default function QuoteDetailModal({
             </h2>
             <button
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t("common.close")}
               className="ds-icon-btn"
             >
               <CloseIcon />
@@ -91,7 +103,7 @@ export default function QuoteDetailModal({
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt="Profile"
+                    alt={t("common.profileImage")}
                     className="w-full h-full object-cover"
                   />
                 ) : (
@@ -194,6 +206,7 @@ export default function QuoteDetailModal({
                 }
               }
 
+              imageList = imageList.filter(isSafeHttpsUrl);
               if (imageList.length === 0) return null;
 
               return (
@@ -292,26 +305,30 @@ export default function QuoteDetailModal({
                               if (key === "images" && Array.isArray(value)) {
                                 return (
                                   <div className="flex flex-wrap gap-2 mt-1">
-                                    {value.map((img: any, i: number) => (
-                                      <a
-                                        key={i}
-                                        href={img.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="block relative cursor-pointer hover:opacity-90 transition group overflow-hidden rounded-lg"
-                                      >
-                                        <img
-                                          src={img.url}
-                                          className="w-20 h-20 object-cover border border-[#dde3da]"
-                                          alt={`${t("quoteModal.imageAlt")}${i + 1}`}
-                                        />
-                                        {img.description && (
-                                          <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 truncate text-center transition-all group-hover:bg-black/80">
-                                            {img.description}
-                                          </span>
-                                        )}
-                                      </a>
-                                    ))}
+                                    {value
+                                      .filter((img: any) =>
+                                        isSafeHttpsUrl(img?.url),
+                                      )
+                                      .map((img: any, i: number) => (
+                                        <a
+                                          key={i}
+                                          href={img.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="block relative cursor-pointer hover:opacity-90 transition group overflow-hidden rounded-lg"
+                                        >
+                                          <img
+                                            src={img.url}
+                                            className="w-20 h-20 object-cover border border-[#dde3da]"
+                                            alt={`${t("quoteModal.imageAlt")}${i + 1}`}
+                                          />
+                                          {img.description && (
+                                            <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1 truncate text-center transition-all group-hover:bg-black/80">
+                                              {img.description}
+                                            </span>
+                                          )}
+                                        </a>
+                                      ))}
                                   </div>
                                 );
                               }
@@ -326,9 +343,15 @@ export default function QuoteDetailModal({
                                 return JSON.stringify(value);
                               }
                               if (Array.isArray(value)) {
-                                return value.join(", ");
+                                return value
+                                  .map((x: any) =>
+                                    typeof x === "string"
+                                      ? localizeServiceName(x, locale)
+                                      : String(x),
+                                  )
+                                  .join(", ");
                               }
-                              return String(value);
+                              return localizeServiceName(String(value), locale);
                             })()}
                           </div>
                         </li>

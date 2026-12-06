@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { getChatSystemKind } from "@/lib/chatSystemMessages";
 import { NavStateContext } from "@/context/NavStateContext";
 
 export default function ChatListPage() {
@@ -136,9 +137,15 @@ export default function ChatListPage() {
       if (lastMsgsData) {
         lastMsgsData.forEach((msg) => {
           if (!lastMsgMap[msg.room_id]) {
-            // 시스템 메시지는 별도 표시
-            if (
+            // 시스템 메시지는 별도 표시 (확정/종료 안내는 번역된 문구)
+            const sysKind = getChatSystemKind(msg);
+            if (sysKind === "MATCHED") {
+              lastMsgMap[msg.room_id] = t("chatRoom.systemMatched");
+            } else if (sysKind === "CLOSED_OTHER") {
+              lastMsgMap[msg.room_id] = t("chatRoom.systemClosedOther");
+            } else if (
               msg.message_type === "SYSTEM" ||
+              msg.message_type === "SYSTEM_MATCHED" ||
               msg.message_type === "SYSTEM_CLOSE" ||
               msg.message_type === "SYSTEM_REVIEWED" ||
               msg.message_type === "SYSTEM_PRIVATE"
@@ -185,50 +192,35 @@ export default function ChatListPage() {
     };
   }, [fetchChatRooms]);
 
-  // [추가 로직] 실시간 새 메시지 감지 및 UI 자동 재정렬
+  // [추가 로직] 새 메시지 감지 및 UI 자동 재정렬
+  // ClientLayout 의 단일 chat_messages 구독이 보내는 window 이벤트를 쓴다 (중복 구독 제거)
   useEffect(() => {
-    if (!currentUserId || rooms.length === 0) return;
+    if (!currentUserId) return;
+    const handleIncoming = (e: Event) => {
+      const roomId = (e as CustomEvent).detail?.roomId;
+      if (!roomId) return;
+      setRooms((prevRooms) => {
+        // 1. 해당 방의 unread_count 증가
+        const updatedRooms = prevRooms.map((room) =>
+          room.room_id === roomId
+            ? { ...room, unread_count: (room.unread_count || 0) + 1 }
+            : room,
+        );
 
-    const chatListChannel = supabase
-      .channel("realtime:chat_list")
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "chat_messages",
-          filter: `receiver_id=eq.${currentUserId}`,
-        },
-        (payload) => {
-          const newMsg = payload.new as any;
-
-          setRooms((prevRooms) => {
-            // 1. 해당 방의 unread_count 증가
-            const updatedRooms = prevRooms.map((room) => {
-              if (room.room_id === newMsg.room_id) {
-                return { ...room, unread_count: (room.unread_count || 0) + 1 };
-              }
-              return room;
-            });
-
-            // 2. 안 읽은 방을 최상단으로 즉시 재정렬
-            return updatedRooms.sort((a, b) => {
-              if (a.unread_count > 0 && b.unread_count === 0) return -1;
-              if (a.unread_count === 0 && b.unread_count > 0) return 1;
-              return (
-                new Date(b.created_at).getTime() -
-                new Date(a.created_at).getTime()
-              );
-            });
-          });
-        },
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(chatListChannel);
+        // 2. 안 읽은 방을 최상단으로 즉시 재정렬
+        return updatedRooms.sort((a, b) => {
+          if (a.unread_count > 0 && b.unread_count === 0) return -1;
+          if (a.unread_count === 0 && b.unread_count > 0) return 1;
+          return (
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
+        });
+      });
     };
-  }, [currentUserId, rooms.length]);
+    window.addEventListener("chat-message-received", handleIncoming);
+    return () =>
+      window.removeEventListener("chat-message-received", handleIncoming);
+  }, [currentUserId]);
 
   if (loading)
     return (
@@ -401,7 +393,7 @@ export default function ChatListPage() {
                         {partnerAvatar ? (
                           <img
                             src={partnerAvatar}
-                            alt="Profile"
+                            alt={t("common.profileImage")}
                             className="w-full h-full object-cover"
                           />
                         ) : (
