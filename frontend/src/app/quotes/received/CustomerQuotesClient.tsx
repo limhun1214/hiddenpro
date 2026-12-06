@@ -723,7 +723,7 @@ export default function CustomerQuotesClient() {
               >
                 {/* Card Header */}
                 <div className="mb-4">
-                  <p className="mb-1 text-xs font-semibold text-[#56665f]">
+                  <p className="mb-1 text-[13px] font-semibold text-[#56665f]">
                     #{request.request_id?.slice(-6).toUpperCase()}
                   </p>
                   <div className="flex justify-between items-start">

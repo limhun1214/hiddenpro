@@ -935,7 +935,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   value={quoteDescription}
                   onChange={(e) => setQuoteDescription(e.target.value)}
                   rows={3}
-                  placeholder="서비스 범위, 포함 사항, 예상 소요 시간 등을 간략히 작성해주세요."
+                  placeholder={t("proBidding.messagePlaceholder")}
                   className="ds-input !min-h-[120px] resize-none placeholder:text-[#8a958f]"
                 />
 

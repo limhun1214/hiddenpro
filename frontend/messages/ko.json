@@ -616,6 +616,7 @@
     "quoteImageAlt": "견적서 첨부 이미지 "
   },
   "proBidding": {
+    "messagePlaceholder": "서비스 범위, 포함 사항, 예상 소요 시간 등을 간략히 작성해주세요.",
     "loading": "요청서 세부정보를 불러오는 중입니다...",
     "notFound": "요청서를 찾을 수 없습니다.",
     "unknownCustomer": "고객",

@@ -6973,6 +6973,9 @@ export default function DynamicRequestForm() {
 
   // Phone Verification
   const [showPhoneModal, setShowPhoneModal] = useState(false);
+  // 로그인 직후 "저장해 둔 요청서 제출" 흐름(pending_phone_verify_msg)으로 인증 창이 열렸을 때만 true.
+  // 사용자가 지금 화면에서 요청서를 다 채우고 제출했다면 저장해 둔 옛 요청서 대신 지금 답을 보낸다.
+  const pendingSubmitRef = useRef(false);
   const [phoneInput, setPhoneInput] = useState("");
   const [verifyingPhone, setVerifyingPhone] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -6993,6 +6996,7 @@ export default function DynamicRequestForm() {
       const msg = sessionStorage.getItem("pending_phone_verify_msg");
       if (msg) {
         sessionStorage.removeItem("pending_phone_verify_msg");
+        pendingSubmitRef.current = true;
         setShowPhoneModal(true);
       }
     }
@@ -7612,6 +7616,8 @@ export default function DynamicRequestForm() {
       const isVerified = await checkCustomerPhoneVerified(sessionUser.id);
       if (!isVerified) {
         // 전화번호 미인증: 첫 번째 견적 포함 항상 인증 모달 표시
+        // 지금 채운 요청서를 제출하는 경우이므로 저장해 둔 옛 요청서는 쓰지 않는다.
+        pendingSubmitRef.current = false;
         setShowPhoneModal(true);
         return;
       }
@@ -7637,10 +7643,11 @@ export default function DynamicRequestForm() {
       setShowPhoneModal(false);
       setVerifyingPhone(false);
 
-      // 로그인 전 저장된 pending 견적이 있으면 그 데이터로 제출
+      // 로그인 전 저장된 pending 견적은 "로그인 직후 제출" 흐름에서만 사용하고, 어느 경우든 지운다
       const pendingRaw = localStorage.getItem("pendingRequestData");
-      if (pendingRaw) {
-        localStorage.removeItem("pendingRequestData");
+      localStorage.removeItem("pendingRequestData");
+      if (pendingSubmitRef.current && pendingRaw) {
+        pendingSubmitRef.current = false;
         await doActualSubmit(JSON.parse(pendingRaw));
       } else {
         await doActualSubmit();

@@ -431,7 +431,7 @@ export default function ChatListPage() {
                           {partnerName}
                           {t("chatList.proSuffix")}
                         </h3>
-                        <span className="ml-2 flex-shrink-0 text-xs text-[#56665f]">
+                        <span className="ml-2 flex-shrink-0 text-[13px] text-[#56665f]">
                           {formatChatTime(room.created_at)}
                         </span>
                       </div>
@@ -443,7 +443,7 @@ export default function ChatListPage() {
                         </p>
                         {/* 배지 영역 */}
                         {unread > 0 ? (
-                          <span className="flex h-[22px] min-w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#176b57] px-1.5 text-xs font-bold text-white">
+                          <span className="flex h-[22px] min-w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#176b57] px-1.5 text-[13px] font-bold text-white">
                             {unread > 99 ? "99+" : unread}
                           </span>
                         ) : room.status === "MATCHED" ? (

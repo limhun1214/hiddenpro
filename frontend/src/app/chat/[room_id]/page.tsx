@@ -743,7 +743,7 @@ export default function ChatRoomPage() {
         {/* 2행: 견적 금액(좌) + 상태 버튼/배지(우) */}
         <div className="mx-2 mt-1.5 flex items-center justify-between gap-3 rounded-[12px] bg-[#f7f8f2] py-2 pl-3 pr-2">
           <div className="min-w-0">
-            <span className="block text-xs font-medium leading-tight text-[#56665f]">
+            <span className="block text-[13px] font-medium leading-tight text-[#56665f]">
               {t("chatRoom.proposedQuote")}
             </span>
             <span className="text-base font-bold text-[#124c40]">
@@ -802,14 +802,14 @@ export default function ChatRoomPage() {
         {/* 과거 메시지 로딩 인디케이터 */}
         {isLoadingMore && (
           <div className="flex justify-center py-2">
-            <span className="text-xs text-[#6b7872]">
+            <span className="text-[13px] text-[#6b7872]">
               {t("chatRoom.loadingMore")}
             </span>
           </div>
         )}
         {!hasMore && messages.length > 0 && (
           <div className="flex justify-center py-2">
-            <span className="text-xs text-[#6b7872]">
+            <span className="text-[13px] text-[#6b7872]">
               {t("chatRoom.startOfChat")}
             </span>
           </div>
@@ -876,7 +876,7 @@ export default function ChatRoomPage() {
                 {/* 날짜 구분선 배지 */}
                 {showDateDivider && (
                   <div className="flex justify-center my-5">
-                    <span className="rounded-full bg-[#e6ebe5] px-3 py-1 text-xs font-semibold text-[#56665f]">
+                    <span className="rounded-full bg-[#e6ebe5] px-3 py-1 text-[13px] font-semibold text-[#56665f]">
                       {currentDateStr}
                     </span>
                   </div>
@@ -919,7 +919,7 @@ export default function ChatRoomPage() {
                       className={`flex flex-col ${msg.isMine ? "items-end" : "items-start"} max-w-[75%]`}
                     >
                       {!msg.isMine && (
-                        <span className="text-xs text-[#56665f] mb-1 ml-1 font-semibold">
+                        <span className="text-[13px] text-[#56665f] mb-1 ml-1 font-semibold">
                           {proName}
                         </span>
                       )}
@@ -934,7 +934,7 @@ export default function ChatRoomPage() {
 
                       {/* 기존의 시간 및 읽음 표시 렌더링 영역 유지 */}
                       <span
-                        className={`text-xs flex items-center gap-1 mt-1 px-1 ${msg.isMine ? "text-[#6b7872] justify-end" : "text-[#6b7872] justify-start"}`}
+                        className={`text-[13px] flex items-center gap-1 mt-1 px-1 ${msg.isMine ? "text-[#6b7872] justify-end" : "text-[#6b7872] justify-start"}`}
                       >
                         {msg.isMine && !msg.is_read && (
                           <span className="font-bold text-[#a16207]">1</span>
