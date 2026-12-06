@@ -3,16 +3,24 @@ import { getLocale, getTranslations } from "next-intl/server";
 import BackButton from "@/components/common/BackButton";
 import { SITE_URL } from "@/lib/site";
 import { toLang } from "@/lib/servicePages";
-import { getBusinessInfoDoc, pickContent } from "@/lib/publicDocs";
+import {
+  docDescription,
+  getBusinessInfoDoc,
+  pickContent,
+} from "@/lib/publicDocs";
 
 export const runtime = "edge";
 
 // 서버에서 본문까지 그려 보낸다. 언어: 쿠키(locale)가 en이면 영어 칸(content_en), ko면 기본 칸
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
+  const lang = toLang(await getLocale());
+  const doc = await getBusinessInfoDoc();
+  const title = t("businessInfo.title");
   const url = `${SITE_URL}/support/business-info`;
   return {
-    title: t("businessInfo.title"),
+    title,
+    ...(doc ? { description: docDescription(pickContent(doc, lang), title) } : {}),
     alternates: { canonical: url },
   };
 }

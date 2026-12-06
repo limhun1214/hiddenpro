@@ -89,7 +89,7 @@ export const getBusinessInfoDoc = cache(async (): Promise<Localized | null> => {
  */
 export function docDescription(content: string, title: string): string {
   const skip =
-    /^(last updated|effective date|governing law|target|최종|시행일|적용 법률|대상)/i;
+    /^(last updated|effective date|governing law|target|audience|최종|시행일|적용 법률|대상)/i;
   const lines = content
     .replace(/<[^>]+>/g, "\n")
     .split(/\r?\n/)
@@ -108,7 +108,9 @@ export function docDescription(content: string, title: string): string {
         !skip.test(l) &&
         !(title && l.replace(/^\p{Extended_Pictographic}\s*/u, "").includes(title)),
     );
-  const text = lines.join(" ");
+  // "제1장 총칙", "Q1. …" 같은 짧은 머리글보다 본문 문장을 앞세운다 (문장이 없으면 전체 사용)
+  const sentences = lines.filter((l) => l.length >= 40);
+  const text = (sentences.length ? sentences : lines).join(" ");
   return text.length > 155 ? `${text.slice(0, 152).trimEnd()}…` : text;
 }
 
