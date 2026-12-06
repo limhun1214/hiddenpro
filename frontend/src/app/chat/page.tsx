@@ -83,7 +83,7 @@ export default function ChatListPage() {
       });
 
       const { data: usersData } = await supabase
-        .from("users")
+        .from("user_cards")
         .select("user_id, name, nickname, avatar_url") // avatar_url 추가
         .in("user_id", Array.from(userIds));
 

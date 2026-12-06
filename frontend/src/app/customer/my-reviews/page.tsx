@@ -3,6 +3,7 @@ export const runtime = "edge";
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { PRO_PUBLIC_COLUMNS } from "@/lib/proPrivate";
 import { useRouter } from "next/navigation";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
@@ -165,8 +166,8 @@ export default function CustomerMyReviewsPage() {
                                         match_quotes (
                                             *,
                                             pro_profiles (
-                                                *,
-                                                users (name, nickname, avatar_url)
+                                                ${PRO_PUBLIC_COLUMNS},
+                                                users:user_cards (name, nickname, avatar_url)
                                             )
                                         )
                                     `,

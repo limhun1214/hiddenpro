@@ -120,7 +120,7 @@ export default function CustomerQuotesClient() {
                     categories ( name, name_en ),
                     match_quotes (
                         quote_id, pro_id, created_at, status, price, description, image_url, is_read,
-                        pro_profiles (pro_id, average_rating, review_count, is_phone_verified, facebook_url, intro, detailed_intro, users (name, nickname, avatar_url))
+                        pro_profiles (pro_id, average_rating, review_count, is_phone_verified, facebook_url, intro, detailed_intro, users:user_cards (name, nickname, avatar_url))
                     )
                 `,
         )

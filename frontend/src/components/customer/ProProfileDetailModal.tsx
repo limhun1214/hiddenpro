@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { PRO_PUBLIC_COLUMNS } from "@/lib/proPrivate";
 import { useTranslations } from "next-intl";
 import { formatRegionLabel } from "@/lib/regionLabel";
 import { CloseIcon, StarIcon } from "@/components/common/UiIcons";
@@ -34,13 +35,13 @@ export default function ProProfileDetailModal({
       // 고수 프로필 조회 (독립 쿼리 — FK 미설정 대비)
       const { data: profile } = await supabase
         .from("pro_profiles")
-        .select("*")
+        .select(PRO_PUBLIC_COLUMNS)
         .eq("pro_id", proId)
         .single();
 
       // 고수 이름 독립 조회
       const { data: userData } = await supabase
-        .from("users")
+        .from("user_cards")
         .select("name, nickname, avatar_url")
         .eq("user_id", proId)
         .single();
@@ -70,7 +71,7 @@ export default function ProProfileDetailModal({
           .map((r: any) => r.customer_id)
           .filter(Boolean);
         const { data: customerUsers } = await supabase
-          .from("users")
+          .from("user_cards")
           .select("user_id, name, nickname")
           .in("user_id", customerIds);
 

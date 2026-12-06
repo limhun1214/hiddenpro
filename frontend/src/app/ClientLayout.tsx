@@ -4,6 +4,7 @@ import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { fetchMyProPrivate } from "@/lib/proPrivate";
 import GlobalFooter from "@/components/common/GlobalFooter";
 import AppIcon, { type AppIconName } from "@/components/common/AppIcon";
 import PCTopNav from "@/components/common/PCTopNav";
@@ -93,9 +94,7 @@ export default function ClientLayout({
     const checkProProfile = async () => {
       const { data, error } = await supabase
         .from("pro_profiles")
-        .select(
-          "phone, is_phone_verified, intro, detailed_intro, region, services",
-        )
+        .select("is_phone_verified, intro, detailed_intro, region, services")
         .eq("pro_id", userId)
         .single();
 
@@ -104,7 +103,8 @@ export default function ClientLayout({
         return;
       }
 
-      const hasPhone = data.is_phone_verified === true && !!data.phone;
+      const myPrivate = await fetchMyProPrivate();
+      const hasPhone = data.is_phone_verified === true && !!myPrivate?.phone;
       const hasIntro = !!data.intro && data.intro.trim().length > 0;
       const hasDetailedIntro =
         !!data.detailed_intro && data.detailed_intro.trim().length > 0;
@@ -183,12 +183,8 @@ export default function ClientLayout({
         }
 
         if (isPro) {
-          const { data, error } = await supabase
-            .from("pro_profiles")
-            .select("current_cash, bonus_cash")
-            .eq("pro_id", sessionUser.id)
-            .single();
-          if (!error && data && isMounted)
+          const data = await fetchMyProPrivate();
+          if (data && isMounted)
             setWalletBalance((data.current_cash || 0) + (data.bonus_cash || 0));
         }
 
@@ -413,12 +409,8 @@ export default function ClientLayout({
       .subscribe();
 
     const handleWalletUpdate = async () => {
-      const { data, error } = await supabase
-        .from("pro_profiles")
-        .select("current_cash, bonus_cash")
-        .eq("pro_id", userId)
-        .single();
-      if (!error && data)
+      const data = await fetchMyProPrivate();
+      if (data)
         setWalletBalance((data.current_cash || 0) + (data.bonus_cash || 0));
     };
 

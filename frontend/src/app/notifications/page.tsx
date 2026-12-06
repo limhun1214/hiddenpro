@@ -48,7 +48,7 @@ export default function NotificationsPage() {
 
         if (senderIds.length > 0) {
           const { data: usersData } = await supabase
-            .from("users")
+            .from("user_cards")
             .select("user_id, name, nickname, avatar_url")
             .in("user_id", senderIds);
 
@@ -112,7 +112,7 @@ export default function NotificationsPage() {
       // sender_id가 있고 아직 sender 객체가 매핑되지 않은 경우 DB에서 즉시 조회
       if (newNotif.sender_id && !newNotif.sender) {
         const { data: userData } = await supabase
-          .from("users")
+          .from("user_cards")
           .select("name, nickname, avatar_url")
           .eq("user_id", newNotif.sender_id)
           .single();

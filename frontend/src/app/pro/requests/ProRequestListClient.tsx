@@ -233,7 +233,7 @@ export default function ProRequestListClient() {
             );
             if (customerIds.length > 0) {
               const { data: usersData } = await supabase
-                .from("users")
+                .from("user_cards")
                 .select(
                   "user_id, is_phone_verified, nickname, name, avatar_url",
                 ) // 이름 및 아바타 추가
@@ -282,7 +282,7 @@ export default function ProRequestListClient() {
             );
             if (customerIds.length > 0) {
               const { data: usersData } = await supabase
-                .from("users")
+                .from("user_cards")
                 .select(
                   "user_id, is_phone_verified, nickname, name, avatar_url",
                 )

@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { PRO_PUBLIC_COLUMNS } from "@/lib/proPrivate";
 import { useToast } from "@/components/ui/Toast";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
@@ -161,7 +162,7 @@ export default function ChatRoomPage() {
           if (partnerId) {
             // 1. 상대방(Partner) 기본 이름/닉네임 조회
             const { data: partnerUserData } = await supabase
-              .from("users")
+              .from("user_cards")
               .select("name, nickname, avatar_url")
               .eq("user_id", partnerId)
               .single();
@@ -180,7 +181,7 @@ export default function ChatRoomPage() {
             if (partnerId === roomData.pro_id) {
               const { data: proProfile } = await supabase
                 .from("pro_profiles")
-                .select("*")
+                .select("is_phone_verified, facebook_url")
                 .eq("pro_id", partnerId)
                 .single();
               if (proProfile) {
@@ -196,7 +197,9 @@ export default function ChatRoomPage() {
             // 견적 금액 및 정보 전체 조회 (이 방의 견적 유지)
             const { data: quoteRes } = await supabase
               .from("match_quotes")
-              .select("*, pro_profiles(*, users(name, nickname, avatar_url))")
+              .select(
+                `*, pro_profiles(${PRO_PUBLIC_COLUMNS}, users:user_cards(name, nickname, avatar_url))`,
+              )
               .eq("request_id", roomData.request_id)
               .eq("pro_id", roomData.pro_id)
               .single();

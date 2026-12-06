@@ -56,11 +56,8 @@ export default function ProWalletPage() {
       }
       setCurrentUser({ id: sessionUser.id });
 
-      const { data: profileData, error: profileError } = await supabase
-        .from("pro_profiles")
-        .select("current_cash, bonus_cash")
-        .eq("pro_id", sessionUser.id)
-        .single();
+      const { data: profileData, error: profileError } =
+        await supabase.rpc("get_my_pro_private");
 
       if (profileError) {
         console.error("지갑 데이터 패칭 에러: ", profileError);

@@ -131,7 +131,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
       if (data?.customer_id) {
         const { data: customerData } = await supabase
-          .from("users")
+          .from("user_cards")
           .select("nickname, name, avatar_url")
           .eq("user_id", data.customer_id)
           .single();

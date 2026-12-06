@@ -34,35 +34,15 @@ export async function mockVerifyCustomerPhone(userId: string, phone: string) {
   // ── 1계정 1번호 정책: 중복 전화번호 차단 ──
   const normalizedPhone = phone.replace(/[\s\-]/g, "");
 
-  // users 테이블에서 동일 번호를 가진 다른 계정 검색
-  const { data: existingUser } = await supabase
-    .from("users")
-    .select("user_id")
-    .eq("phone", normalizedPhone)
-    .neq("user_id", userId)
-    .limit(1);
-
-  // pro_profiles 테이블에서도 동일 번호 검색
-  const { data: existingPro } = await supabase
-    .from("pro_profiles")
-    .select("pro_id")
-    .eq("phone", normalizedPhone)
-    .neq("pro_id", userId)
-    .limit(1);
-
-  // withdrawal_logs에서 탈퇴한 다른 계정의 번호인지 검색
-  const { data: withdrawnUser } = await supabase
-    .from("withdrawal_logs")
-    .select("user_id")
-    .eq("phone", normalizedPhone)
-    .neq("user_id", userId)
-    .limit(1);
-
-  if (
-    (existingUser && existingUser.length > 0) ||
-    (existingPro && existingPro.length > 0) ||
-    (withdrawnUser && withdrawnUser.length > 0)
-  ) {
+  // 다른 계정·고수 프로필·탈퇴 기록에 같은 번호가 있는지 DB 함수로 확인 (참/거짓만 돌려받음)
+  const { data: taken, error: takenError } = await supabase.rpc(
+    "is_phone_registered",
+    { p_phone: normalizedPhone },
+  );
+  if (takenError) {
+    throw new PhoneRegistrationError("PHONE_SAVE_FAILED", takenError.message);
+  }
+  if (taken === true) {
     throw new PhoneRegistrationError("PHONE_TAKEN");
   }
 
@@ -88,35 +68,15 @@ export async function mockVerifyProPhone(proId: string, phone: string) {
   // ── 1계정 1번호 정책: 중복 전화번호 차단 ──
   const normalizedPhone = phone.replace(/[\s\-]/g, "");
 
-  // pro_profiles 테이블에서 동일 번호를 가진 다른 계정 검색
-  const { data: existingPro } = await supabase
-    .from("pro_profiles")
-    .select("pro_id")
-    .eq("phone", normalizedPhone)
-    .neq("pro_id", proId)
-    .limit(1);
-
-  // users 테이블에서도 동일 번호 검색
-  const { data: existingUser } = await supabase
-    .from("users")
-    .select("user_id")
-    .eq("phone", normalizedPhone)
-    .neq("user_id", proId)
-    .limit(1);
-
-  // withdrawal_logs에서 탈퇴한 다른 계정의 번호인지 검색
-  const { data: withdrawnUser } = await supabase
-    .from("withdrawal_logs")
-    .select("user_id")
-    .eq("phone", normalizedPhone)
-    .neq("user_id", proId)
-    .limit(1);
-
-  if (
-    (existingPro && existingPro.length > 0) ||
-    (existingUser && existingUser.length > 0) ||
-    (withdrawnUser && withdrawnUser.length > 0)
-  ) {
+  // 다른 계정·고수 프로필·탈퇴 기록에 같은 번호가 있는지 DB 함수로 확인 (참/거짓만 돌려받음)
+  const { data: taken, error: takenError } = await supabase.rpc(
+    "is_phone_registered",
+    { p_phone: normalizedPhone },
+  );
+  if (takenError) {
+    throw new PhoneRegistrationError("PHONE_SAVE_FAILED", takenError.message);
+  }
+  if (taken === true) {
     throw new PhoneRegistrationError("PHONE_TAKEN");
   }
 

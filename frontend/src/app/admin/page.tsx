@@ -1708,7 +1708,6 @@ function AdminDashboardPageContent() {
                 *,
                 pro:pro_profiles!payout_requests_pro_id_fkey (
                     nickname,
-                    phone,
                     users!pro_profiles_pro_id_fkey ( name, email )
                 )
             `,

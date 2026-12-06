@@ -3,6 +3,7 @@ export const runtime = "edge";
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
+import { PRO_PUBLIC_COLUMNS, fetchMyProPrivate } from "@/lib/proPrivate";
 import { useRouter } from "next/navigation";
 import {
   PROFILE_IMAGE_COOLDOWN_DAYS,
@@ -1487,9 +1488,10 @@ function ProProfile({ user }: { user: any }) {
       try {
         const { data, error } = await supabase
           .from("pro_profiles")
-          .select("*")
+          .select(PRO_PUBLIC_COLUMNS)
           .eq("pro_id", user.id)
           .single();
+        const myPrivate = await fetchMyProPrivate();
 
         if (error) {
           console.warn("pro_profiles fetch error (무시 가능):", error.message);
@@ -1518,9 +1520,9 @@ function ProProfile({ user }: { user: any }) {
           // 인증 상태 로드 (컬럼이 없으면 기본값 유지)
           setFacebookUrl(data.facebook_url || "");
           setIsPhoneVerified(data.is_phone_verified === true);
-          setProPhone(data.phone || "");
+          setProPhone(myPrivate?.phone || "");
           setFacebookInput(data.facebook_url || "");
-          setPhoneInput(data.phone || "");
+          setPhoneInput(myPrivate?.phone || "");
         }
       } catch (e) {
         console.error("ProProfile fetch 예외:", e);
