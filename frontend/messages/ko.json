@@ -111,7 +111,7 @@
     "categoryOther": "서비스 이용(기타)",
     "transactionIdLabel": "거래 번호",
     "transactionIdPlaceholder": "결제 거래 번호를 입력하세요 (선택)",
-    "transactionIdHint": "💡 결제 영수증이나 거래 번호가 있으면 입력해 주세요. 더 빨리 처리해 드릴 수 있어요.",
+    "transactionIdHint": "결제 영수증이나 거래 번호가 있으면 입력해 주세요. 더 빨리 처리해 드릴 수 있어요.",
     "titleLabel": "제목",
     "titlePlaceholder": "문의 제목을 입력해주세요",
     "contentLabel": "문의 내용",
