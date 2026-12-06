@@ -590,7 +590,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     : "text-[#56665f]"
               }`}
             >
-              {isExpired
+              {isExpired || (request.status && request.status !== "OPEN")
                 ? t("proBidding.expired")
                 : `${hoursRemaining}${t("proBidding.timeLeft", { min: minutesRemaining })}`}
             </div>
