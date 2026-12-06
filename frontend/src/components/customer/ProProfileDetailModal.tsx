@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
+import { CloseIcon, StarIcon } from "@/components/common/UiIcons";
 
 interface ProProfileDetailModalProps {
   proId: string;
@@ -96,8 +97,11 @@ export default function ProProfileDetailModal({
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 p-4">
-        <div className="bg-white rounded-2xl w-full max-w-md p-8 text-center text-gray-500">
+      <div className="ds-sheet-backdrop">
+        <div
+          role="status"
+          className="ds-sheet text-center text-[15px] text-[#56665f] sm:max-w-md"
+        >
           {t("proProfileModal.loading")}
         </div>
       </div>
@@ -111,14 +115,19 @@ export default function ProProfileDetailModal({
     : [];
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-black bg-opacity-50 pb-[72px]">
+    <div className="ds-sheet-backdrop">
       {/* 모달 컨테이너 */}
-      <div className="flex-1 flex items-end justify-center sm:items-center p-0 sm:p-4">
-        <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[calc(100vh-72px)] relative">
+      <div className="contents">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pro-profile-title"
+          className="ds-sheet ds-sheet--flush relative sm:max-w-md"
+        >
           {/* 헤더 */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
+          <div className="ds-sheet-head">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="w-11 h-11 bg-[#eef1ec] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -127,7 +136,7 @@ export default function ProProfileDetailModal({
                   />
                 ) : (
                   <svg
-                    className="w-6 h-6 text-gray-400"
+                    className="w-6 h-6 text-[#8a958f]"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
@@ -135,88 +144,91 @@ export default function ProProfileDetailModal({
                   </svg>
                 )}
               </div>
-              <h2 className="text-lg font-bold text-gray-800">
+              <h2 id="pro-profile-title" className="ds-sheet-title truncate">
                 {proName}
                 {t("proProfileModal.profileTitle")}
               </h2>
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 transition text-gray-500 flex-shrink-0"
+              aria-label="Close"
+              className="ds-icon-btn flex-shrink-0"
             >
-              ✕
+              <CloseIcon />
             </button>
           </div>
 
           {/* 평균 별점 요약 */}
-          <div className="px-4 py-3 bg-yellow-50 border-b border-yellow-100 flex items-center gap-2">
-            <span className="text-yellow-500 text-lg">⭐</span>
-            <span className="font-bold text-gray-800">
+          <div className="flex flex-none items-center gap-1.5 border-b border-[#dde3da] px-5 py-3">
+            <StarIcon className="h-5 w-5 text-[#f5a524]" />
+            <span className="text-base font-bold text-[#142522]">
               {Number(avgRating).toFixed(1)}
             </span>
-            <span className="text-sm text-gray-500">
+            <span className="text-sm text-[#56665f]">
               ({reviewCount}
               {t("proProfileModal.reviewCount")})
             </span>
           </div>
 
           {/* 2단 탭 */}
-          <div className="flex bg-gray-50 border-b border-gray-200">
+          <div className="ds-segment mx-5 mt-3 flex-none">
             <button
               onClick={() => setActiveTab("INFO")}
-              className={`flex-1 py-3 text-sm font-bold transition ${activeTab === "INFO" ? "text-[#176b57] border-b-2 border-[#176b57] bg-white" : "text-gray-500 hover:text-gray-700"}`}
+              aria-pressed={activeTab === "INFO"}
             >
               {t("proProfileModal.tabInfo")}
             </button>
             <button
               onClick={() => setActiveTab("REVIEWS")}
-              className={`flex-1 py-3 text-sm font-bold transition ${activeTab === "REVIEWS" ? "text-[#176b57] border-b-2 border-[#176b57] bg-white" : "text-gray-500 hover:text-gray-700"}`}
+              aria-pressed={activeTab === "REVIEWS"}
             >
               {t("proProfileModal.tabReviews")}
             </button>
           </div>
 
           {/* 탭 본문 (스크롤 가능) */}
-          <div className="flex-1 overflow-y-auto p-4 pb-4 space-y-4">
+          <div
+            className={`ds-sheet-body space-y-3 ${hideChat ? "!pb-[calc(20px+env(safe-area-inset-bottom))]" : ""}`}
+          >
             {activeTab === "INFO" ? (
               <>
                 {/* 인증 배지 */}
                 <div className="flex flex-wrap gap-2">
                   {proProfile?.is_phone_verified && (
-                    <span className="inline-flex items-center bg-green-50 text-green-700 text-xs font-bold px-3 py-1.5 rounded-full border border-green-200 shadow-sm whitespace-nowrap">
+                    <span className="ds-badge ds-badge--green">
                       {t("proProfileModal.phoneVerified")}
                     </span>
                   )}
                   {proProfile?.facebook_url && (
-                    <span className="inline-flex items-center bg-[#f0f6f1] text-[#124c40] text-xs font-bold px-3 py-1.5 rounded-full border border-[#cbe1d5] shadow-sm whitespace-nowrap">
+                    <span className="ds-badge">
                       {t("proProfileModal.facebookLinked")}
                     </span>
                   )}
                   {!proProfile?.is_phone_verified &&
                     !proProfile?.facebook_url && (
-                      <span className="text-xs text-gray-400">
+                      <span className="text-[13px] text-[#56665f]">
                         {t("proProfileModal.noVerification")}
                       </span>
                     )}
                 </div>
 
                 {/* 한 줄 소개 */}
-                <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                  <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                  <h3 className="mb-1.5 text-sm font-bold text-[#142522]">
                     {t("proProfileModal.introTitle")}
                   </h3>
-                  <p className="text-sm text-gray-800 leading-relaxed">
+                  <p className="text-[15px] leading-relaxed text-[#2f3f3a]">
                     {proProfile?.intro || t("proProfileModal.noIntro")}
                   </p>
                 </div>
 
                 {/* 상세 소개 */}
                 {proProfile?.detailed_intro && (
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                    <h3 className="mb-1.5 text-sm font-bold text-[#142522]">
                       {t("proProfileModal.detailedIntroTitle")}
                     </h3>
-                    <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#2f3f3a]">
                       {proProfile.detailed_intro}
                     </p>
                   </div>
@@ -224,27 +236,27 @@ export default function ProProfileDetailModal({
 
                 {/* 지역 */}
                 {proProfile?.region && (
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                    <h3 className="mb-1.5 text-sm font-bold text-[#142522]">
                       {t("proProfileModal.regionTitle")}
                     </h3>
-                    <p className="text-sm text-gray-800 font-medium">
-                      📍 {proProfile.region}
+                    <p className="text-[15px] font-medium text-[#2f3f3a]">
+                      {proProfile.region}
                     </p>
                   </div>
                 )}
 
                 {/* 서비스 목록 */}
                 {services.length > 0 && (
-                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                    <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                  <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                    <h3 className="mb-1.5 text-sm font-bold text-[#142522]">
                       {t("proProfileModal.servicesTitle")}
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       {services.map((s: string) => (
                         <span
                           key={s}
-                          className="bg-white text-gray-700 text-xs px-2.5 py-1.5 rounded-lg border border-gray-200 shadow-sm"
+                          className="rounded-full border border-[#dde3da] bg-white px-3 py-1.5 text-[13px] font-medium text-[#2f3f3a]"
                         >
                           {s}
                         </span>
@@ -257,34 +269,45 @@ export default function ProProfileDetailModal({
               <>
                 {/* 리뷰 탭 */}
                 {reviews.length === 0 ? (
-                  <div className="text-center p-8 text-gray-400">
-                    <p className="text-3xl mb-2">📝</p>
-                    <p className="text-sm">{t("proProfileModal.noReviews")}</p>
+                  <div className="flex flex-col items-center gap-3 p-8 text-center text-[#56665f]">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#eef1ec] text-[#8a958f]">
+                      <StarIcon className="h-7 w-7" />
+                    </span>
+                    <p className="text-[15px]">
+                      {t("proProfileModal.noReviews")}
+                    </p>
                   </div>
                 ) : (
                   reviews.map((review: any) => (
                     <div
                       key={review.review_id}
-                      className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2"
+                      className="space-y-2 rounded-[14px] bg-[#f7f8f2] p-4"
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <span className="text-yellow-400 text-sm">
-                            {"★".repeat(review.rating)}
-                            {"☆".repeat(5 - review.rating)}
+                          <span
+                            className="flex items-center"
+                            aria-label={`${review.rating} / 5`}
+                          >
+                            {[1, 2, 3, 4, 5].map((i) => (
+                              <StarIcon
+                                key={i}
+                                className={`h-4 w-4 ${i <= review.rating ? "text-[#f5a524]" : "text-[#d5dbd4]"}`}
+                              />
+                            ))}
                           </span>
-                          <span className="text-xs font-bold text-gray-600">
+                          <span className="text-[13px] font-bold text-[#142522]">
                             {Number(review.rating).toFixed(1)}
                           </span>
                         </div>
-                        <span className="text-xs text-gray-400">
+                        <span className="text-[13px] text-[#56665f]">
                           {new Date(review.created_at).toLocaleDateString()}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-700 leading-relaxed">
+                      <p className="text-[15px] leading-relaxed text-[#2f3f3a]">
                         {review.comment}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-[13px] text-[#56665f]">
                         {review.reviewer_name ||
                           t("proProfileModal.unknownCustomer")}
                       </p>
@@ -296,18 +319,18 @@ export default function ProProfileDetailModal({
           </div>
 
           {/* 하단 고정 버튼 영역 */}
-          <div className="flex-none bg-white border-t border-gray-200 p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] flex flex-col gap-2">
-            {!hideChat && (
+          {!hideChat && (
+            <div className="ds-sheet-foot">
               <button
                 onClick={() =>
                   onStartChat({ pro_id: proId, request_id: requestId })
                 }
-                className="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-base"
+                className="ds-btn ds-btn--primary ds-btn--block !min-h-[52px]"
               >
                 {t("proProfileModal.chatBtn")}
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

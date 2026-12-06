@@ -628,14 +628,15 @@ export default function ChatRoomPage() {
   };
 
   return (
-    <div className="relative w-full flex flex-col h-[calc(100dvh-72px)] lg:h-[calc(100dvh-56px)] lg:max-w-3xl lg:mx-auto bg-white overflow-hidden">
+    <div className="relative w-full flex flex-col h-[100dvh] lg:h-[calc(100dvh-56px)] lg:max-w-3xl lg:mx-auto bg-white overflow-hidden">
       {/* ▶ 상단 고정 헤더 (절대로 스크롤에 밀리지 않음) */}
-      <header className="flex-none bg-white border-b border-gray-100 px-4 pt-3 pb-2 shadow-sm z-50">
+      <header className="flex-none bg-white border-b border-[#eef1ec] px-2 pt-[calc(env(safe-area-inset-top)+6px)] pb-2 z-50">
         {/* 1행: 뒤로가기 + 아바타 + 이름/배지 + 우측 액션 버튼 */}
         <div className="flex items-center">
           <button
             onClick={() => router.back()}
-            className="p-2 mr-2 text-gray-500 hover:bg-gray-100 rounded-full transition flex-shrink-0"
+            aria-label="Back"
+            className="ds-icon-btn mr-1 flex-shrink-0 !text-[#142522]"
           >
             <svg
               className="w-6 h-6"
@@ -658,10 +659,10 @@ export default function ChatRoomPage() {
               <img
                 src={partnerAvatar}
                 alt="Profile"
-                className="w-10 h-10 rounded-full object-cover border border-gray-200 shadow-sm"
+                className="w-10 h-10 rounded-full object-cover border border-[#dde3da]"
               />
             ) : (
-              <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 border border-gray-200 shadow-sm">
+              <div className="w-10 h-10 rounded-full bg-[#eef1ec] flex items-center justify-center text-[#8a958f]">
                 <svg
                   className="w-6 h-6"
                   fill="currentColor"
@@ -676,18 +677,18 @@ export default function ChatRoomPage() {
           {/* 이름 + 배지 */}
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h1 className="text-base font-bold text-gray-800 truncate">
+              <h1 className="text-base font-bold text-[#142522] truncate">
                 {proName
                   ? `${proName}${t("chatRoom.proSuffix")}`
                   : t("chatRoom.defaultRoom")}
               </h1>
               {proPhoneVerified && (
-                <span className="inline-flex items-center text-xs bg-green-50 text-green-700 font-bold px-1.5 py-0.5 rounded-full border border-green-200 whitespace-nowrap flex-shrink-0">
+                <span className="ds-badge ds-badge--green flex-shrink-0">
                   {t("chatRoom.phoneVerified")}
                 </span>
               )}
               {proFacebookUrl && (
-                <span className="inline-flex items-center text-xs bg-[#f0f6f1] text-[#124c40] font-bold px-1.5 py-0.5 rounded-full border border-[#cbe1d5] whitespace-nowrap flex-shrink-0">
+                <span className="ds-badge flex-shrink-0">
                   {t("chatRoom.facebookLinked")}
                 </span>
               )}
@@ -695,15 +696,17 @@ export default function ChatRoomPage() {
           </div>
 
           {/* 우측 액션 버튼 묶음 */}
-          <div className="flex items-center gap-[6px] flex-shrink-0 ml-2">
+          <div className="flex items-center flex-shrink-0 ml-1">
             <button
               onClick={() => setIsQuoteModalOpen(true)}
-              className="w-8 h-8 rounded-lg bg-white border border-gray-200 hover:bg-gray-50 flex items-center justify-center transition shadow-sm"
+              className="ds-icon-btn !text-[#2f3f3a]"
               title={t("chatRoom.quoteDetailBtn")}
+              aria-label={t("chatRoom.quoteDetailBtn")}
             >
               <span
+                aria-hidden="true"
                 className="material-symbols-outlined"
-                style={{ fontSize: "15px" }}
+                style={{ fontSize: "22px" }}
               >
                 description
               </span>
@@ -711,24 +714,26 @@ export default function ChatRoomPage() {
             {reportStatus === "none" && (
               <button
                 onClick={() => setShowReportModal(true)}
-                className="w-8 h-8 rounded-lg bg-red-50 border border-red-200 hover:bg-red-100 flex items-center justify-center transition"
+                className="ds-icon-btn !text-[#b42318]"
                 title={t("chatRoom.reportBtn")}
+                aria-label={t("chatRoom.reportBtn")}
               >
                 <span
-                  className="material-symbols-outlined text-red-400"
-                  style={{ fontSize: "15px" }}
+                  aria-hidden="true"
+                  className="material-symbols-outlined"
+                  style={{ fontSize: "22px" }}
                 >
-                  priority_high
+                  flag
                 </span>
               </button>
             )}
             {reportStatus === "pending" && (
-              <span className="text-xs text-yellow-500 border border-yellow-300 px-2.5 py-1 rounded-lg">
+              <span className="ds-badge mx-1">
                 {t("chatRoom.reportPending")}
               </span>
             )}
             {reportStatus === "reviewed" && (
-              <span className="text-xs text-green-500 border border-green-300 px-2.5 py-1 rounded-lg">
+              <span className="ds-badge ds-badge--green mx-1">
                 {t("chatRoom.reportReviewed")}
               </span>
             )}
@@ -736,19 +741,19 @@ export default function ChatRoomPage() {
         </div>
 
         {/* 2행: 견적 금액(좌) + 상태 버튼/배지(우) */}
-        <div className="flex items-center justify-between mt-2.5 pt-2.5 border-t border-gray-100">
-          <div>
-            <span className="text-xs text-gray-400 block leading-none mb-0.5">
+        <div className="mx-2 mt-1.5 flex items-center justify-between gap-3 rounded-[12px] bg-[#f7f8f2] py-2 pl-3 pr-2">
+          <div className="min-w-0">
+            <span className="block text-xs font-medium leading-tight text-[#56665f]">
               {t("chatRoom.proposedQuote")}
             </span>
-            <span className="text-sm font-bold text-[#176b57]">
+            <span className="text-base font-bold text-[#124c40]">
               {quotePrice !== null
                 ? `${quotePrice.toLocaleString()}`
                 : t("chatRoom.noPrice")}
             </span>
           </div>
           {roomStatus === "MATCHED" || requestData?.status === "MATCHED" ? (
-            <span className="bg-green-100 text-green-700 text-xs font-bold py-1 px-2.5 rounded-lg">
+            <span className="ds-badge ds-badge--green">
               {roomStatus === "MATCHED"
                 ? t("chatRoom.matchConfirmed")
                 : t("chatRoom.matchedOther")}
@@ -756,28 +761,26 @@ export default function ChatRoomPage() {
           ) : userRole === "CUSTOMER" ? (
             <button
               onClick={() => setShowConfirmModal(true)}
-              className="bg-[#176b57] hover:bg-[#124c40] text-white text-xs font-bold py-1.5 px-3 rounded-lg shadow-sm transition"
+              className="ds-btn ds-btn--primary ds-btn--sm flex-shrink-0"
             >
               {t("chatRoom.confirmBtn")}
             </button>
           ) : (
-            <span className="bg-gray-100 text-gray-500 text-xs font-bold py-1 px-2.5 rounded-lg border border-gray-200">
-              {t("chatRoom.waitingConfirm")}
-            </span>
+            <span className="ds-badge">{t("chatRoom.waitingConfirm")}</span>
           )}
         </div>
       </header>
 
       {/* 새 메시지 알림 배지 */}
       {hasNewMessage && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-30">
+        <div className="absolute bottom-[calc(76px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30">
           <button
             onClick={() => {
               const container = messageContainerRef.current;
               if (container) container.scrollTop = container.scrollHeight;
               setHasNewMessage(false);
             }}
-            className="bg-[#176b57] hover:bg-[#124c40] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg transition flex items-center gap-1.5"
+            className="ds-btn ds-btn--dark ds-btn--sm !rounded-full shadow-lg"
           >
             {t("chatRoom.newMessage")}
           </button>
@@ -787,7 +790,7 @@ export default function ChatRoomPage() {
       {/* ▶ 중앙 채팅 메시지 영역 (이 영역만 독립 스크롤) */}
       <div
         ref={messageContainerRef}
-        className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0"
+        className="flex-1 overflow-y-auto bg-[#f7f8f2] px-3 py-4 space-y-2 min-h-0 sm:px-4"
         onScroll={(e) => {
           const el = e.currentTarget;
           // 최상단 50px 이내 진입 시 과거 메시지 추가 로드
@@ -799,29 +802,29 @@ export default function ChatRoomPage() {
         {/* 과거 메시지 로딩 인디케이터 */}
         {isLoadingMore && (
           <div className="flex justify-center py-2">
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-[#6b7872]">
               {t("chatRoom.loadingMore")}
             </span>
           </div>
         )}
         {!hasMore && messages.length > 0 && (
           <div className="flex justify-center py-2">
-            <span className="text-xs text-gray-300">
+            <span className="text-xs text-[#6b7872]">
               {t("chatRoom.startOfChat")}
             </span>
           </div>
         )}
         {isRoomClosed && (
           <div className="flex justify-center my-4">
-            <div className="bg-gray-700/50 border border-gray-500/30 text-gray-400 text-xs px-4 py-2 rounded-xl text-center">
+            <div className="rounded-[12px] bg-[#eef1ec] px-4 py-2 text-center text-[13px] text-[#56665f]">
               {t("chatRoom.roomClosed")}
             </div>
           </div>
         )}
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-gray-300">
+          <div className="flex flex-col items-center justify-center h-full text-[#8a958f]">
             <svg
-              className="w-16 h-16 mb-4 opacity-50"
+              className="w-14 h-14 mb-3"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -833,8 +836,12 @@ export default function ChatRoomPage() {
                 d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
               />
             </svg>
-            <p className="text-sm">{t("chatRoom.emptyChat1")}</p>
-            <p className="text-sm">{t("chatRoom.emptyChat2")}</p>
+            <p className="text-[15px] text-[#56665f]">
+              {t("chatRoom.emptyChat1")}
+            </p>
+            <p className="text-[15px] text-[#56665f]">
+              {t("chatRoom.emptyChat2")}
+            </p>
           </div>
         ) : (
           messages.map((msg, index) => {
@@ -869,7 +876,7 @@ export default function ChatRoomPage() {
                 {/* 날짜 구분선 배지 */}
                 {showDateDivider && (
                   <div className="flex justify-center my-5">
-                    <span className="bg-slate-400/20 text-slate-500 text-xs font-bold px-4 py-1.5 rounded-full shadow-sm">
+                    <span className="rounded-full bg-[#e6ebe5] px-3 py-1 text-xs font-semibold text-[#56665f]">
                       {currentDateStr}
                     </span>
                   </div>
@@ -878,7 +885,7 @@ export default function ChatRoomPage() {
                 {msg.message_type === "SYSTEM_PRIVATE" ||
                 msg.message_type === "SYSTEM" ? (
                   <div className="flex justify-center my-3">
-                    <div className="bg-red-500/10 border border-red-300/30 text-red-400 text-xs font-medium px-4 py-2 rounded-xl max-w-[85%] text-center whitespace-pre-wrap">
+                    <div className="max-w-[85%] whitespace-pre-wrap rounded-[12px] bg-[#fdecea] px-4 py-2 text-center text-[13px] font-medium text-[#b42318]">
                       {msg.content}
                     </div>
                   </div>
@@ -887,15 +894,15 @@ export default function ChatRoomPage() {
                     className={`flex ${msg.isMine ? "justify-end" : "justify-start"} mb-2`}
                   >
                     {!msg.isMine && (
-                      <div className="flex-shrink-0 mr-3 mt-1">
+                      <div className="flex-shrink-0 mr-2 mt-1">
                         {partnerAvatar ? (
                           <img
                             src={partnerAvatar}
                             alt="Profile"
-                            className="w-9 h-9 rounded-full object-cover border border-gray-200 shadow-sm"
+                            className="w-9 h-9 rounded-full object-cover border border-[#dde3da]"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-400 border border-gray-200 shadow-sm">
+                          <div className="w-9 h-9 rounded-full bg-[#eef1ec] flex items-center justify-center text-[#8a958f]">
                             <svg
                               className="w-5 h-5"
                               fill="currentColor"
@@ -912,25 +919,25 @@ export default function ChatRoomPage() {
                       className={`flex flex-col ${msg.isMine ? "items-end" : "items-start"} max-w-[75%]`}
                     >
                       {!msg.isMine && (
-                        <span className="text-xs text-gray-600 mb-1 ml-1 font-bold">
+                        <span className="text-xs text-[#56665f] mb-1 ml-1 font-semibold">
                           {proName}
                         </span>
                       )}
 
                       <div
-                        className={`rounded-2xl px-4 py-2 shadow-sm ${msg.isMine ? "bg-[#176b57] text-white rounded-tr-none" : "bg-white border border-gray-100 text-gray-800 rounded-tl-none"}`}
+                        className={`rounded-[18px] px-3.5 py-2 ${msg.isMine ? "bg-[#176b57] text-white rounded-tr-md" : "bg-white border border-[#dde3da] text-[#142522] rounded-tl-md"}`}
                       >
-                        <p className="text-sm whitespace-pre-wrap leading-relaxed">
+                        <p className="text-[15px] whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
                           {renderMessageWithLinks(msg.content, msg.isMine)}
                         </p>
                       </div>
 
                       {/* 기존의 시간 및 읽음 표시 렌더링 영역 유지 */}
                       <span
-                        className={`text-xs flex items-center gap-1 mt-1 ${msg.isMine ? "text-gray-400 justify-end" : "text-gray-400 justify-start"}`}
+                        className={`text-xs flex items-center gap-1 mt-1 px-1 ${msg.isMine ? "text-[#6b7872] justify-end" : "text-[#6b7872] justify-start"}`}
                       >
                         {msg.isMine && !msg.is_read && (
-                          <span className="text-yellow-500 font-bold">1</span>
+                          <span className="font-bold text-[#a16207]">1</span>
                         )}
                         {new Date(msg.created_at).toLocaleTimeString("en-US", {
                           hour: "2-digit",
@@ -948,8 +955,8 @@ export default function ChatRoomPage() {
       </div>
 
       {/* ▶ 하단 고정 입력창 (스크롤 독립) */}
-      <div className="flex-none bg-white border-t border-gray-100 p-3">
-        <form onSubmit={handleSendMessage} className="flex gap-2">
+      <div className="flex-none bg-white border-t border-[#eef1ec] px-3 pt-2 pb-[calc(8px+env(safe-area-inset-bottom))]">
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2">
           <input
             type="text"
             value={newMessage}
@@ -964,7 +971,8 @@ export default function ChatRoomPage() {
                     : t("chatRoom.messagePlaceholder")
             }
             disabled={isSuspended || isBlockedInRoom || isRoomClosed}
-            className="flex-1 bg-gray-50 border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b] focus:bg-white transition disabled:opacity-50 disabled:cursor-not-allowed"
+            enterKeyHint="send"
+            className="ds-input min-w-0 flex-1 !min-h-[44px] !rounded-full !border-transparent !bg-[#f3f5f2] !px-4 !py-2 focus:!bg-white disabled:opacity-50 disabled:cursor-not-allowed"
           />
           <button
             type="submit"
@@ -974,14 +982,20 @@ export default function ChatRoomPage() {
               isBlockedInRoom ||
               isRoomClosed
             }
-            className="bg-[#176b57] text-white rounded-full p-2 h-10 w-10 flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#124c40] transition"
+            aria-label="Send"
+            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#176b57] text-white transition hover:bg-[#124c40] disabled:cursor-not-allowed disabled:bg-[#c7d4cc]"
           >
             <svg
-              className="w-5 h-5 ml-1"
-              fill="currentColor"
-              viewBox="0 0 20 20"
+              aria-hidden="true"
+              className="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.25}
+              strokeLinecap="round"
+              strokeLinejoin="round"
             >
-              <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+              <path d="M12 19V5m-6 6 6-6 6 6" />
             </svg>
           </button>
         </form>
@@ -1001,22 +1015,30 @@ export default function ChatRoomPage() {
 
       {/* 신고 모달 */}
       {showReportModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
-            <h3 className="text-lg font-bold text-gray-900 mb-1">
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-report-title"
+            className="ds-sheet"
+          >
+            <h3
+              id="chat-report-title"
+              className="text-lg font-bold text-[#142522] mb-1"
+            >
               {t("chatRoom.reportTitle")}
             </h3>
-            <p className="text-xs text-gray-400 mb-4">
+            <p className="text-sm text-[#56665f] mb-4">
               {t("chatRoom.reportDesc")}
             </p>
-            <div className="bg-yellow-500/10 border border-yellow-400/30 text-yellow-400 text-xs px-3 py-2 rounded-lg mb-3">
+            <div className="mb-3 rounded-[12px] bg-[#fff6e0] px-3 py-2 text-[13px] font-medium text-[#8a5a00]">
               {t("chatRoom.reportWarning")}
             </div>
             <textarea
               value={reportReason}
               onChange={(e) => setReportReason(e.target.value)}
               placeholder={t("chatRoom.reportPlaceholder")}
-              className="w-full border border-gray-200 rounded-xl p-3 text-sm h-28 resize-none focus:outline-none focus:ring-2 focus:ring-red-400"
+              className="ds-input !min-h-[112px] resize-none placeholder:text-[#8a958f]"
             />
             <div className="flex gap-2 mt-4">
               <button
@@ -1024,14 +1046,14 @@ export default function ChatRoomPage() {
                   setShowReportModal(false);
                   setReportReason("");
                 }}
-                className="flex-1 border border-gray-200 text-gray-600 font-bold py-2 rounded-xl text-sm hover:bg-gray-50 transition"
+                className="ds-btn ds-btn--secondary flex-1"
               >
                 {t("chatRoom.reportCancel")}
               </button>
               <button
                 onClick={handleSubmitReport}
                 disabled={reportSubmitting || !reportReason.trim()}
-                className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold py-2 rounded-xl text-sm disabled:opacity-50 transition"
+                className="ds-btn flex-1 bg-[#b42318] text-white hover:bg-[#912018]"
               >
                 {reportSubmitting
                   ? t("chatRoom.reportSubmitting")
@@ -1044,20 +1066,39 @@ export default function ChatRoomPage() {
 
       {/* 정지 유저 팝업 — isSuspended true 시 전체 화면 차단 */}
       {isSuspended && (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-red-500 text-3xl">🚫</span>
+        <div className="ds-sheet-backdrop !z-[110] !bg-black/70">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="chat-suspended-title"
+            className="ds-sheet text-center"
+          >
+            <div className="w-16 h-16 bg-[#fdecea] text-[#b42318] rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg
+                aria-hidden="true"
+                className="h-8 w-8"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+              >
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="m6 6 12 12" />
+              </svg>
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
+            <h3
+              id="chat-suspended-title"
+              className="text-xl font-bold text-[#142522] mb-2"
+            >
               {t("chatRoom.suspendedTitle")}
             </h3>
-            <p className="text-sm text-gray-500 mb-6">
+            <p className="text-[15px] leading-relaxed text-[#56665f] mb-6">
               {t("chatRoom.suspendedDesc")}
             </p>
             <button
               onClick={() => router.push("/")}
-              className="w-full bg-gray-900 text-white font-bold py-3 rounded-xl text-sm hover:bg-black transition"
+              className="ds-btn ds-btn--dark ds-btn--block"
             >
               {t("chatRoom.suspendedBtn")}
             </button>
@@ -1066,24 +1107,43 @@ export default function ChatRoomPage() {
       )}
       {/* 서비스 확정 확인 모달 */}
       {showConfirmModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
-            <div className="w-14 h-14 bg-[#e8f3ed] rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-3xl">🎉</span>
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-confirm-title"
+            className="ds-sheet"
+          >
+            <div className="w-14 h-14 bg-[#e8f3ed] text-[#176b57] rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg
+                aria-hidden="true"
+                className="h-7 w-7"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.25}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
             </div>
-            <h3 className="text-lg font-bold text-gray-900 text-center mb-2">
+            <h3
+              id="chat-confirm-title"
+              className="text-lg font-bold text-[#142522] text-center mb-2"
+            >
               {t("chatRoom.confirmModalTitle")}
             </h3>
-            <p className="text-sm text-gray-500 text-center mb-1">
+            <p className="text-[15px] leading-relaxed text-[#56665f] text-center mb-1">
               {t("chatRoom.confirmModalDesc")}
             </p>
-            <p className="text-xs text-red-400 text-center mb-6">
+            <p className="text-[13px] font-medium text-[#b42318] text-center mb-6">
               {t("chatRoom.confirmModalWarn")}
             </p>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowConfirmModal(false)}
-                className="flex-1 border border-gray-200 text-gray-600 font-bold py-3 rounded-xl text-sm hover:bg-gray-50 transition"
+                className="ds-btn ds-btn--secondary flex-1"
               >
                 {t("chatRoom.confirmCancel")}
               </button>
@@ -1092,7 +1152,7 @@ export default function ChatRoomPage() {
                   setShowConfirmModal(false);
                   handleMatchConfirm();
                 }}
-                className="flex-1 bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-3 rounded-xl text-sm transition shadow-sm"
+                className="ds-btn ds-btn--primary flex-1"
               >
                 {t("chatRoom.confirmBtn2")}
               </button>
@@ -1102,15 +1162,34 @@ export default function ChatRoomPage() {
       )}
       {/* 서비스 확정 완료 모달 */}
       {showMatchSuccessModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-4xl">🎉</span>
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="chat-success-title"
+            className="ds-sheet text-center"
+          >
+            <div className="w-16 h-16 bg-[#e2f2a6] text-[#173e31] rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg
+                aria-hidden="true"
+                className="h-7 w-7"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2.25}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
             </div>
-            <h3 className="text-xl font-bold text-gray-900 mb-2">
+            <h3
+              id="chat-success-title"
+              className="text-xl font-bold text-[#142522] mb-2"
+            >
               {t("chatRoom.successTitle")}
             </h3>
-            <p className="text-sm text-gray-500 mb-6">
+            <p className="text-[15px] leading-relaxed text-[#56665f] mb-6">
               {t("chatRoom.successDesc")}
             </p>
             <button
@@ -1118,7 +1197,7 @@ export default function ChatRoomPage() {
                 setShowMatchSuccessModal(false);
                 router.push("/quotes/received?tab=CLOSED");
               }}
-              className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-3 rounded-xl text-sm transition shadow-sm"
+              className="ds-btn ds-btn--primary ds-btn--block"
             >
               {t("chatRoom.successBtn")}
             </button>

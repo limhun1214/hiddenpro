@@ -409,6 +409,124 @@
     animation: ds-sheet-up 0.22s ease-out;
   }
 }
+/* 제목줄·본문·아래 버튼 줄로 나뉜 창 (본문만 스크롤) */
+.ds-sheet--flush {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+@media (max-width: 639px) {
+  .ds-sheet--flush {
+    padding-bottom: 0;
+  }
+}
+.ds-sheet-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 60px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-sheet-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-lg);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ds-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px;
+}
+.ds-sheet-foot {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--ds-line);
+  background: var(--ds-surface);
+}
+@media (max-width: 639px) {
+  .ds-sheet-foot {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+/* 이름표(상태·인증 표시) */
+.ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--ds-radius-pill);
+  background: #eef1ec;
+  color: var(--ds-ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ds-badge--green {
+  background: var(--ds-green-soft);
+  color: var(--ds-green-strong);
+}
+.ds-badge--lime {
+  background: var(--ds-lime);
+  color: var(--ds-forest);
+}
+.ds-badge--danger {
+  background: #fdecea;
+  color: var(--ds-danger);
+}
+/* 위아래 정보 칸 (이름표 + 값) */
+.ds-field {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--ds-cream);
+}
+.ds-field-label {
+  display: block;
+  color: var(--ds-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ds-field-value {
+  margin-top: 2px;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-base);
+  font-weight: 600;
+  line-height: 1.45;
+}
+/* 두 칸 탭(진행 중·완료 등) */
+.ds-segment {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--ds-radius-md);
+  background: #eef1ec;
+}
+.ds-segment > button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--ds-muted);
+  font-size: var(--ds-text-base);
+  font-weight: 600;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.ds-segment > button[aria-pressed="true"] {
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(20 37 34 / 0.12);
+}
 
 /* ── 상단바 (휴대폰·태블릿) ───────────────────────────── */
 .ds-topbar {

@@ -232,10 +232,10 @@ export default function ChatListPage() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-4 border-[#176b57] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-[#69756d]">{t("chatList.loading")}</p>
+      <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center">
+        <div role="status" className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#dde3da] border-t-[#176b57] rounded-full animate-spin" />
+          <p className="text-[15px] text-[#56665f]">{t("chatList.loading")}</p>
         </div>
       </div>
     );
@@ -250,73 +250,69 @@ export default function ChatListPage() {
   });
 
   return (
-    <div className="min-h-full bg-[#f7f7f2] pb-16">
+    <div className="min-h-full bg-[#f7f8f2] pb-16">
       {/* TopAppBar */}
-      <header className="relative w-full border-b border-[#dfe6dc] bg-white/80">
-        <div className="max-w-3xl mx-auto flex items-center gap-4 px-5 py-7 sm:px-8 sm:py-9">
-          <span
-            aria-hidden="true"
-            className="material-symbols-outlined flex h-12 w-12 items-center justify-center rounded-2xl bg-[#e8f3ed] text-[#176b57]"
-          >
-            forum
-          </span>
-          <h1 className="font-['Manrope'] font-bold text-3xl tracking-tight text-[#173c31]">
+      <header className="relative w-full">
+        <div className="max-w-3xl mx-auto flex items-center gap-2 px-4 pt-5 pb-1 sm:px-8 lg:pt-8">
+          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#142522] lg:text-[28px]">
             {t("chatList.title")}
           </h1>
-          <span className="ml-auto rounded-full border border-[#dfe6dc] bg-white px-3 py-1 text-sm font-semibold text-[#52665b]">
-            {rooms.length}
-          </span>
+          <span className="ds-badge">{rooms.length}</span>
         </div>
       </header>
 
       <section
         aria-label={t("chatList.title")}
-        className="pt-7 px-5 sm:px-8 max-w-3xl mx-auto"
+        className="pt-3 px-4 sm:px-8 max-w-3xl mx-auto"
       >
         {/* Error */}
         {errorMsg && (
-          <div className="mb-4 text-red-600 text-sm bg-red-50 p-3 rounded-xl border border-red-200">
+          <div className="mb-4 rounded-[14px] border border-[#f3c5c0] bg-[#fdecea] p-3 text-sm font-semibold text-[#b42318]">
             {t("chatList.dataError")}
             {errorMsg}
           </div>
         )}
 
         {/* Search Bar */}
-        <div className="mb-8">
-          <div className="relative group">
-            <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-[#69756d]">
-              <span className="material-symbols-outlined">search</span>
+        <div className="mb-4">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-[#56665f]">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[22px]"
+              >
+                search
+              </span>
             </div>
             <input
-              className="w-full bg-white border border-[#dfe6dc] focus:ring-2 focus:ring-[#176b57]/20 focus:border-[#176b57] rounded-2xl py-4 pl-12 pr-4 text-[#22352c] placeholder-[#69756d] transition-all outline-none"
+              className="ds-input !rounded-full !border-transparent !bg-[#eef1ec] !pl-12 placeholder:text-[#6b7872] focus:!bg-white"
               aria-label={t("chatList.searchPlaceholder")}
               placeholder={t("chatList.searchPlaceholder")}
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <div className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#124c40] transition-all duration-300 group-focus-within:w-full" />
           </div>
         </div>
 
         {/* Chat List or Empty State */}
         {!errorMsg && rooms.length === 0 ? (
-          <div className="flex flex-col pt-4 pb-20">
+          <div className="flex flex-col pt-2 pb-20">
             {/* Security Notice 배너 */}
-            <div className="bg-[#cbe1d5]/30 rounded-lg p-5 flex items-start gap-4 mb-10">
-              <div className="bg-[#176b57] p-2 rounded-lg flex items-center justify-center flex-shrink-0">
-                <span
-                  className="material-symbols-outlined text-white text-xl"
-                  style={{ fontVariationSettings: "'FILL' 1, 'wght' 400" }}
-                >
-                  lightbulb
-                </span>
-              </div>
+            <div className="mb-10 flex items-start gap-3 rounded-[16px] bg-[#e8f3ed] p-4">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined flex-shrink-0 text-[22px] text-[#176b57]"
+                style={{ fontVariationSettings: "'FILL' 1, 'wght' 400" }}
+              >
+                lightbulb
+              </span>
               <div className="flex flex-col">
-                <p className="text-[#436757] text-xs font-bold uppercase tracking-widest mb-1">
+                <p className="mb-0.5 text-sm font-bold text-[#124c40]">
                   {t("chatList.bannerLabel")}
                 </p>
-                <p className="text-[#526058] text-sm leading-relaxed">
+                <p className="text-sm leading-relaxed text-[#2f3f3a]">
                   {t("chatList.banner")}
                 </p>
               </div>
@@ -324,30 +320,24 @@ export default function ChatListPage() {
 
             {/* 아이콘 + 텍스트 + CTA */}
             <div className="flex flex-col items-center justify-center">
-              <div className="relative mb-8">
-                <div className="absolute inset-0 bg-[#cbe1d5]/20 blur-3xl rounded-full scale-150" />
-                <div
-                  className="relative bg-white w-44 h-44 rounded-3xl flex items-center justify-center"
-                  style={{
-                    boxShadow: "0 32px 64px -15px rgba(0, 15, 93, 0.06)",
-                  }}
+              <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+                <svg
+                  aria-hidden="true"
+                  className="h-9 w-9"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={1.75}
+                  strokeLinejoin="round"
                 >
-                  <span
-                    className="material-symbols-outlined text-[#176b57]"
-                    style={{
-                      fontSize: "80px",
-                      fontVariationSettings: "'FILL' 1",
-                    }}
-                  >
-                    chat_bubble
-                  </span>
-                </div>
+                  <path d="M12 4.25c4.56 0 8.25 3.05 8.25 6.95S16.56 18.15 12 18.15c-.86 0-1.69-.1-2.47-.3L5.2 19.9l1.12-3.45C4.86 15.2 3.75 13.3 3.75 11.2 3.75 7.3 7.44 4.25 12 4.25z" />
+                </svg>
               </div>
               <div className="text-center max-w-xs">
-                <h2 className="font-black text-2xl text-[#22352c] mb-3 tracking-tight">
+                <h2 className="mb-2 text-xl font-bold text-[#142522]">
                   {t("chatList.noRooms")}
                 </h2>
-                <p className="text-[#526058] text-sm px-4 leading-relaxed">
+                <p className="text-[15px] leading-relaxed text-[#56665f]">
                   {t("chatList.noRoomsSub")}
                 </p>
               </div>
@@ -355,19 +345,28 @@ export default function ChatListPage() {
                 onClick={() =>
                   router.push(isProUser ? "/pro/requests" : "/request")
                 }
-                className="mt-10 bg-[#176b57] hover:bg-[#124c40] text-white font-bold text-xs uppercase tracking-widest px-8 py-4 rounded-lg flex items-center gap-3 active:scale-95 transition-all shadow-lg shadow-[#173c31]/10"
+                className="ds-btn ds-btn--primary mt-7"
               >
                 {t(
                   isProUser ? "pcTopNav.requests" : "chatList.exploreServices",
                 )}
-                <span className="material-symbols-outlined text-sm">
-                  arrow_forward
-                </span>
+                <svg
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14m-5-5 5 5-5 5" />
+                </svg>
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="overflow-hidden rounded-[20px] border border-[#dde3da] bg-white">
             {filteredRooms.map((room) => {
               const partnerName =
                 room.pro_id === currentUserId
@@ -391,15 +390,14 @@ export default function ChatListPage() {
                 <Link
                   key={room.room_id}
                   href={`/chat/${room.room_id}`}
-                  className="block"
+                  className="block border-b border-[#eef1ec] last:border-b-0"
                 >
-                  <div
-                    className="bg-white p-5 rounded-xl flex items-center gap-4 transition-transform active:scale-[0.98]"
-                    style={{ boxShadow: "0 0 32px 0 rgba(0, 15, 93, 0.06)" }}
-                  >
+                  <div className="flex min-h-[76px] items-center gap-3 px-4 py-3 transition-colors hover:bg-[#f7f8f2] active:bg-[#eef1ec]">
                     {/* 아바타 */}
                     <div className="relative flex-shrink-0">
-                      <div className="w-14 h-14 rounded-full overflow-hidden ring-2 ring-[#f0f6f1] bg-[#f1f3ed] flex items-center justify-center">
+                      <div
+                        className={`w-[52px] h-[52px] rounded-full overflow-hidden bg-[#eef1ec] flex items-center justify-center ${isClosed ? "opacity-50 grayscale" : ""}`}
+                      >
                         {partnerAvatar ? (
                           <img
                             src={partnerAvatar}
@@ -408,7 +406,7 @@ export default function ChatListPage() {
                           />
                         ) : (
                           <svg
-                            className="w-7 h-7 text-[#aea9b2]"
+                            className="w-7 h-7 text-[#8a958f]"
                             fill="currentColor"
                             viewBox="0 0 24 24"
                           >
@@ -418,48 +416,46 @@ export default function ChatListPage() {
                       </div>
                       {/* 종료됨 오버레이 */}
                       {isClosed && (
-                        <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center">
-                          <span className="text-white text-[9px] font-bold">
-                            {t("chatList.closedOverlay")}
-                          </span>
-                        </div>
+                        <span className="sr-only">
+                          {t("chatList.closedOverlay")}
+                        </span>
                       )}
                     </div>
 
                     {/* 이름 + 마지막 메시지 영역 */}
                     <div className="flex-grow min-w-0">
-                      <div className="flex justify-between items-start mb-1">
+                      <div className="flex justify-between items-baseline mb-0.5">
                         <h3
-                          className={`font-['Inter'] font-bold text-lg truncate ${isClosed ? "text-[#aea9b2]" : "text-[#22352c]"}`}
+                          className={`text-base font-bold truncate ${isClosed ? "text-[#6b7872]" : "text-[#142522]"}`}
                         >
                           {partnerName}
                           {t("chatList.proSuffix")}
                         </h3>
-                        <span className="font-['Inter'] text-xs font-medium uppercase tracking-[0.05em] text-[#69756d] flex-shrink-0 ml-2">
+                        <span className="ml-2 flex-shrink-0 text-xs text-[#56665f]">
                           {formatChatTime(room.created_at)}
                         </span>
                       </div>
-                      <div className="flex justify-between items-center">
+                      <div className="flex justify-between items-center gap-2">
                         <p
-                          className={`font-['Inter'] text-sm truncate pr-3 ${unread > 0 ? "font-semibold text-[#124c40]" : "text-[#526058]"}`}
+                          className={`text-sm truncate ${unread > 0 ? "font-semibold text-[#142522]" : "text-[#56665f]"}`}
                         >
                           {lastMessage}
                         </p>
                         {/* 배지 영역 */}
                         {unread > 0 ? (
-                          <span className="min-w-[20px] h-5 bg-[#176b57] text-white text-xs font-black px-1.5 rounded-full flex items-center justify-center flex-shrink-0">
+                          <span className="flex h-[22px] min-w-[22px] flex-shrink-0 items-center justify-center rounded-full bg-[#176b57] px-1.5 text-xs font-bold text-white">
                             {unread > 99 ? "99+" : unread}
                           </span>
                         ) : room.status === "MATCHED" ? (
-                          <span className="bg-[#edf0e8] text-[#526058] font-['Inter'] text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
+                          <span className="ds-badge flex-shrink-0">
                             {t("chatList.matchedBadge")}
                           </span>
                         ) : isClosed ? (
-                          <span className="bg-[#edf0e8] text-[#526058] font-['Inter'] text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
+                          <span className="ds-badge flex-shrink-0">
                             {t("chatList.closedBadge")}
                           </span>
                         ) : (
-                          <span className="bg-[#cbe1d5] text-[#436757] font-['Inter'] text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wider flex-shrink-0">
+                          <span className="ds-badge ds-badge--green flex-shrink-0">
                             {t("chatList.inProgress")}
                           </span>
                         )}

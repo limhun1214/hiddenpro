@@ -7,6 +7,12 @@ import BadgeCleaner from "@/components/BadgeCleaner";
 import ProProfileDetailModal from "@/components/customer/ProProfileDetailModal";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
+import {
+  ChevronRightIcon,
+  CloseIcon,
+  PlusIcon,
+  StarIcon,
+} from "@/components/common/UiIcons";
 
 export default function CustomerQuotesClient() {
   const t = useTranslations();
@@ -495,7 +501,14 @@ export default function CustomerQuotesClient() {
 
   if (loading)
     return (
-      <div className="p-4 text-center mt-20 text-gray-500 bg-white min-h-screen">
+      <div
+        role="status"
+        className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-[#f7f8f2] text-[15px] text-[#56665f]"
+      >
+        <span
+          aria-hidden="true"
+          className="h-8 w-8 animate-spin rounded-full border-2 border-[#dde3da] border-t-[#176b57]"
+        />
         {t("customerQuotes.loading")}
       </div>
     );
@@ -572,95 +585,86 @@ export default function CustomerQuotesClient() {
     });
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full overflow-y-auto bg-[#f7f7f2]">
+    <div className="flex flex-col flex-1 min-h-0 w-full overflow-y-auto bg-[#f7f8f2]">
       <BadgeCleaner type="quotes-read" />
-      <div className="px-4 pb-32 pt-6 max-w-3xl mx-auto w-full">
+      <div className="px-4 pb-32 pt-4 max-w-3xl mx-auto w-full">
         {/* Tab Navigation */}
-        <nav className="flex w-full mb-8 border-b border-[#d8dfd7]/15">
+        <nav className="ds-segment mb-5">
           <button
             onClick={() => setActiveTab("IN_PROGRESS")}
-            className={`flex-1 pb-4 text-center text-sm tracking-wide transition-colors ${
-              activeTab === "IN_PROGRESS"
-                ? "font-bold text-[#124c40] border-b-2 border-[#176b57]"
-                : "font-medium text-slate-500 hover:text-[#176b57]"
-            }`}
+            aria-pressed={activeTab === "IN_PROGRESS"}
           >
-            {t("customerQuotes.tabInProgress").toUpperCase()}
+            {t("customerQuotes.tabInProgress")}
           </button>
           <button
             onClick={() => setActiveTab("CLOSED")}
-            className={`flex-1 pb-4 text-center text-sm tracking-wide transition-colors ${
-              activeTab === "CLOSED"
-                ? "font-bold text-[#124c40] border-b-2 border-[#176b57]"
-                : "font-medium text-slate-500 hover:text-[#176b57]"
-            }`}
+            aria-pressed={activeTab === "CLOSED"}
           >
-            {t("customerQuotes.tabClosed").toUpperCase()}
+            {t("customerQuotes.tabClosed")}
           </button>
         </nav>
 
         {/* Section Header */}
-        <div className="flex justify-between items-end mb-6">
-          <h2 className="font-['Manrope'] font-bold text-[#22352c] text-lg">
+        <div className="flex justify-between items-end mb-4">
+          <h2 className="text-xl font-bold tracking-[-0.01em] text-[#142522]">
             {t("customerQuotes.pageTitle")}
           </h2>
-          <span className="text-xs font-medium text-slate-400 uppercase tracking-widest">
+          <span className="text-[13px] font-semibold text-[#56665f]">
             {displayRequests.length}{" "}
             {activeTab === "IN_PROGRESS" ? "ACTIVE" : "CLOSED"}
           </span>
         </div>
 
         {activeTab === "CLOSED" && (
-          <div className="bg-white border border-[#d8dfd7]/20 text-[#526058] text-sm font-medium p-4 rounded-lg leading-relaxed">
+          <div className="mb-4 rounded-[14px] border border-[#dde3da] bg-white p-4 text-sm leading-relaxed text-[#56665f]">
             {t("customerQuotes.closedBanner")}
           </div>
         )}
 
         {errorMsg && (
-          <div className="text-red-500 font-bold mb-4 bg-red-50 p-4 rounded-xl border border-red-200">
+          <div className="mb-4 rounded-[14px] border border-[#f3c5c0] bg-[#fdecea] p-4 text-sm font-semibold text-[#b42318]">
             {t("customerQuotes.dataError")}
             {errorMsg}
           </div>
         )}
 
         {!errorMsg && displayRequests.length === 0 ? (
-          <div className="flex-1 flex flex-col items-center justify-center px-8 text-center max-w-lg mx-auto py-16">
+          <div className="mx-auto flex max-w-md flex-1 flex-col items-center justify-center px-4 py-14 text-center">
             {activeTab === "IN_PROGRESS" ? (
               <>
-                <div className="relative mb-10 group">
-                  <div className="absolute inset-0 bg-[#176b57]/10 blur-[60px] rounded-full group-hover:bg-[#176b57]/20 transition-all duration-500"></div>
-                  <div className="relative w-40 h-40 flex items-center justify-center bg-gray-50 rounded-xl border border-gray-200 shadow-2xl overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#176b57]/10 to-transparent"></div>
-                    <span
-                      className="material-symbols-outlined text-[80px] text-[#176b57] opacity-40 select-none"
-                      style={{ fontVariationSettings: "'wght' 200" }}
-                    >
-                      content_paste
-                    </span>
-                  </div>
+                <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+                  <svg
+                    aria-hidden="true"
+                    className="h-9 w-9"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={1.75}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M7 3.75h6.4c.4 0 .78.16 1.06.44l4.35 4.35c.28.28.44.66.44 1.06V19a1.75 1.75 0 0 1-1.75 1.75H7A1.75 1.75 0 0 1 5.25 19V5.5A1.75 1.75 0 0 1 7 3.75z" />
+                    <path d="M8.75 12.75h6.5M8.75 16.25h4" />
+                  </svg>
                 </div>
-                <h2 className="font-['Plus_Jakarta_Sans'] font-bold text-2xl text-gray-900 mb-3 tracking-tight">
+                <h2 className="mb-2 text-xl font-bold text-[#142522]">
                   {t("customerQuotes.noInProgress")}
                 </h2>
-                <p className="text-gray-500 leading-relaxed mb-10 text-sm">
+                <p className="mb-7 text-[15px] leading-relaxed text-[#56665f]">
                   {t("customerQuotes.noInProgressSub")}
                 </p>
                 <button
                   onClick={() => router.push("/request")}
-                  className="group relative w-full py-5 rounded-full overflow-hidden transition-all duration-300 active:scale-95 bg-[#176b57] hover:bg-[#124c40]"
+                  className="ds-btn ds-btn--primary ds-btn--block"
                 >
-                  <div className="relative flex items-center justify-center gap-2">
-                    <span className="material-symbols-outlined text-white text-xl">
-                      add_circle
-                    </span>
-                    <span className="font-['Plus_Jakarta_Sans'] font-extrabold text-white tracking-wide text-sm">
-                      {t("customerQuotes.newRequestBtn")}
-                    </span>
-                  </div>
+                  <PlusIcon />
+                  {t("customerQuotes.newRequestBtn")}
                 </button>
               </>
             ) : (
-              <p className="text-gray-500">{t("customerQuotes.noClosed")}</p>
+              <p className="text-[15px] text-[#56665f]">
+                {t("customerQuotes.noClosed")}
+              </p>
             )}
           </div>
         ) : (
@@ -685,15 +689,15 @@ export default function CustomerQuotesClient() {
             const isHurry = hoursRemaining < 24 && !isExpired;
 
             let statusLabel = t("customerQuotes.statusRecruiting");
-            let statusBadgeClass = "bg-[#cbe1d5] text-[#436757]";
+            let statusBadgeClass = "ds-badge--green";
             let statusIcon = "sync";
             if (isMatched) {
               statusLabel = t("customerQuotes.statusMatched");
-              statusBadgeClass = "bg-[#ffdad3] text-[#87200e]";
+              statusBadgeClass = "ds-badge--lime";
               statusIcon = "handshake";
             } else if (isFull || isExpired) {
               statusLabel = t("customerQuotes.statusClosed");
-              statusBadgeClass = "bg-[#e0e3e6] text-[#526058]";
+              statusBadgeClass = "";
               statusIcon = "lock";
             }
 
@@ -715,32 +719,33 @@ export default function CustomerQuotesClient() {
             return (
               <div
                 key={request.request_id}
-                className="bg-white rounded-lg p-6 shadow-[0_32px_32px_0_rgba(0,15,93,0.06)] border border-[#d8dfd7]/10 relative overflow-hidden mb-4"
+                className="ds-card relative mb-4 overflow-hidden p-5"
               >
                 {/* Card Header */}
-                <div className="mb-5">
-                  <p className="text-xs font-bold text-[#6aaa8f] uppercase tracking-tighter mb-1">
+                <div className="mb-4">
+                  <p className="mb-1 text-xs font-semibold text-[#56665f]">
                     #{request.request_id?.slice(-6).toUpperCase()}
                   </p>
                   <div className="flex justify-between items-start">
-                    <h2 className="font-['Manrope'] font-bold text-[#22352c] text-base leading-snug">
+                    <h2 className="text-[17px] font-bold leading-snug text-[#142522]">
                       {(locale === "en" ? request.categories?.name_en : null) ||
                         request.categories?.name ||
                         request.service_type ||
                         t("customerQuotes.defaultService")}
                     </h2>
                     <div className="flex flex-col items-end ml-2 flex-shrink-0 gap-1">
-                      <span
-                        className={`${statusBadgeClass} inline-flex items-center gap-1 font-bold px-2 py-1 rounded text-xs whitespace-nowrap`}
-                      >
-                        <span className="material-symbols-outlined text-[12px]">
+                      <span className={`ds-badge ${statusBadgeClass}`}>
+                        <span
+                          aria-hidden="true"
+                          className="material-symbols-outlined text-[14px]"
+                        >
                           {statusIcon}
                         </span>
                         {statusLabel}
                       </span>
                       {activeTab === "IN_PROGRESS" && !isExpired && (
                         <span
-                          className={`text-xs font-bold ${isHurry ? "text-red-500 animate-pulse" : "text-[#526058]"}`}
+                          className={`text-[13px] font-semibold ${isHurry ? "text-[#b42318]" : "text-[#56665f]"}`}
                         >
                           {t("customerQuotes.timeLeft")}
                           {hoursRemaining}
@@ -750,28 +755,37 @@ export default function CustomerQuotesClient() {
                       )}
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-y-3 gap-x-2 mt-4">
+                  <div className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2">
                     <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#a6cfba] text-[18px]">
+                      <span
+                        aria-hidden="true"
+                        className="material-symbols-outlined text-[18px] text-[#8a958f]"
+                      >
                         location_on
                       </span>
-                      <span className="text-xs text-[#526058]">
+                      <span className="text-sm text-[#2f3f3a]">
                         {request.region || t("customerQuotes.noRegion")}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#a6cfba] text-[18px]">
+                      <span
+                        aria-hidden="true"
+                        className="material-symbols-outlined text-[18px] text-[#8a958f]"
+                      >
                         groups
                       </span>
-                      <span className="text-xs text-[#526058]">
+                      <span className="text-sm text-[#2f3f3a]">
                         {request.quote_count || 0} / 5
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#a6cfba] text-[18px]">
+                      <span
+                        aria-hidden="true"
+                        className="material-symbols-outlined text-[18px] text-[#8a958f]"
+                      >
                         calendar_today
                       </span>
-                      <span className="text-xs text-[#526058]">
+                      <span className="text-sm text-[#2f3f3a]">
                         {new Date(request.created_at).toLocaleDateString(
                           "en-US",
                           { year: "numeric", month: "short", day: "numeric" },
@@ -785,9 +799,12 @@ export default function CustomerQuotesClient() {
                 {activeTab === "IN_PROGRESS" && (
                   <button
                     onClick={() => setViewRequestModal({ request })}
-                    className="w-full bg-[#176b57] hover:bg-[#124c40] text-white py-3.5 rounded-lg font-bold text-sm mb-4 transition flex items-center justify-center gap-2"
+                    className="ds-btn ds-btn--secondary ds-btn--block mb-4"
                   >
-                    <span className="material-symbols-outlined text-[18px]">
+                    <span
+                      aria-hidden="true"
+                      className="material-symbols-outlined text-[20px]"
+                    >
                       description
                     </span>
                     {t("customerQuotes.viewMyRequest")}
@@ -796,7 +813,7 @@ export default function CustomerQuotesClient() {
 
                 {reqQuotes.length > 0 ? (
                   <div className="space-y-3">
-                    <h3 className="text-xs font-bold text-[#6aaa8f] uppercase tracking-widest mb-2">
+                    <h3 className="mb-1 text-sm font-bold text-[#142522]">
                       {t("customerQuotes.quotesArrived")} · {reqQuotes.length}
                     </h3>
                     {reqQuotes.map((quote: any) => {
@@ -826,11 +843,11 @@ export default function CustomerQuotesClient() {
                         return (
                           <div
                             key={quote.quote_id}
-                            className="bg-[#f7f7f2] p-3 rounded-lg border border-[#d8dfd7]/20 opacity-50"
+                            className="rounded-[14px] border border-[#dde3da] bg-[#f7f8f2] p-3 opacity-60"
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <div className="w-6 h-6 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <div className="w-8 h-8 bg-[#eef1ec] rounded-full flex items-center justify-center flex-shrink-0">
                                   <svg
                                     className="w-3.5 h-3.5 text-gray-500"
                                     fill="currentColor"
@@ -843,11 +860,11 @@ export default function CustomerQuotesClient() {
                                     />
                                   </svg>
                                 </div>
-                                <span className="font-medium text-gray-500 text-sm">
+                                <span className="text-[15px] font-semibold text-[#56665f]">
                                   {proName}
                                 </span>
                               </div>
-                              <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
+                              <span className="ds-badge">
                                 {t("customerQuotes.notSelected")}
                               </span>
                             </div>
@@ -858,7 +875,7 @@ export default function CustomerQuotesClient() {
                       return (
                         <div
                           key={quote.quote_id}
-                          className="bg-[#f7f7f2] p-4 rounded-lg border border-[#d8dfd7]/20 flex flex-col space-y-3"
+                          className="flex flex-col gap-3 rounded-[16px] border border-[#dde3da] bg-[#f7f8f2] p-4"
                         >
                           {/* 상단 터치 존: 전체 클릭 시 프로필 모달 오픈 */}
                           <div
@@ -881,65 +898,70 @@ export default function CustomerQuotesClient() {
                                 isCompleted,
                               });
                             }}
-                            className="cursor-pointer hover:bg-[#e8f3ed]/30 -m-1 p-2 rounded-lg transition active:bg-[#e8f3ed]/60 mt-1 space-y-1.5"
+                            className="-m-2 cursor-pointer space-y-2 rounded-[12px] p-2 transition hover:bg-[#e8f3ed]/50 active:bg-[#e8f3ed]"
                           >
-                            <div className="flex justify-between items-center">
-                              <div className="flex items-center flex-wrap gap-1.5">
-                                {/* 고수 아바타 아이콘 */}
-                                <div className="w-7 h-7 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
-                                  {avatarUrl ? (
-                                    <img
-                                      src={avatarUrl}
-                                      alt="Profile"
-                                      className="w-full h-full object-cover"
+                            <div className="flex items-start gap-3">
+                              {/* 고수 아바타 아이콘 */}
+                              <div className="w-11 h-11 bg-white rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
+                                {avatarUrl ? (
+                                  <img
+                                    src={avatarUrl}
+                                    alt="Profile"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <svg
+                                    className="w-6 h-6 text-[#176b57]/60"
+                                    fill="currentColor"
+                                    viewBox="0 0 20 20"
+                                  >
+                                    <path
+                                      fillRule="evenodd"
+                                      d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                      clipRule="evenodd"
                                     />
-                                  ) : (
-                                    <svg
-                                      className="w-4 h-4 text-[#176b57]/60"
-                                      fill="currentColor"
-                                      viewBox="0 0 20 20"
-                                    >
-                                      <path
-                                        fillRule="evenodd"
-                                        d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
-                                        clipRule="evenodd"
-                                      />
-                                    </svg>
+                                  </svg>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="min-w-0 truncate text-base font-bold text-[#142522]">
+                                    {proName}
+                                  </span>
+                                  <span className="flex-shrink-0 pt-0.5 text-[13px] text-[#56665f]">
+                                    {new Date(
+                                      quote.created_at,
+                                    ).toLocaleTimeString("en-US", {
+                                      hour: "numeric",
+                                      minute: "2-digit",
+                                      hour12: true,
+                                    })}
+                                  </span>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  <span className="inline-flex items-center gap-0.5 text-[13px] font-bold text-[#142522]">
+                                    <StarIcon className="h-4 w-4 text-[#f5a524]" />
+                                    {Number(avgRating).toFixed(1)}
+                                  </span>
+                                  <span className="text-[13px] text-[#56665f]">
+                                    ({reviewCount})
+                                  </span>
+                                  {proUser?.is_phone_verified && (
+                                    <span className="ds-badge ds-badge--green">
+                                      {t("customerQuotes.phoneVerified")}
+                                    </span>
+                                  )}
+                                  {proUser?.facebook_url && (
+                                    <span className="ds-badge">
+                                      {t("customerQuotes.facebookLinked")}
+                                    </span>
                                   )}
                                 </div>
-                                <span className="font-bold text-[#22352c]">
-                                  {proName}
-                                </span>
-                                {proUser?.is_phone_verified && (
-                                  <span className="inline-flex items-center gap-0.5 text-xs bg-[#cbe1d5] text-[#436757] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
-                                    {t("customerQuotes.phoneVerified")}
-                                  </span>
-                                )}
-                                {proUser?.facebook_url && (
-                                  <span className="inline-flex items-center gap-0.5 text-xs bg-[#ffdad3] text-[#87200e] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap flex-shrink-0">
-                                    {t("customerQuotes.facebookLinked")}
-                                  </span>
-                                )}
-                                <span className="text-xs font-bold text-yellow-400">
-                                  ⭐ {Number(avgRating).toFixed(1)}
-                                </span>
-                                <span className="text-xs text-gray-400">
-                                  ({reviewCount}개)
-                                </span>
                               </div>
-                              <span className="text-xs text-gray-400 flex-shrink-0">
-                                {new Date(quote.created_at).toLocaleTimeString(
-                                  "en-US",
-                                  {
-                                    hour: "numeric",
-                                    minute: "2-digit",
-                                    hour12: true,
-                                  },
-                                )}
-                              </span>
                             </div>
-                            <p className="text-xs text-gray-400 text-right">
+                            <p className="flex items-center justify-end gap-0.5 text-[13px] font-semibold text-[#176b57]">
                               {t("customerQuotes.viewProfile")}
+                              <ChevronRightIcon />
                             </p>
                           </div>
 
@@ -947,11 +969,11 @@ export default function CustomerQuotesClient() {
                             // ── [확장] 이미 다른 고수와 MATCHED된 요청건의 미확정 고수 카드 버튼 비활성화 ──
                             request.status === "MATCHED" &&
                             quote.status !== "ACCEPTED" ? (
-                              <div className="mt-2 bg-gray-100 text-gray-500 font-bold py-2.5 rounded-lg text-sm text-center border border-gray-200">
+                              <div className="rounded-[12px] bg-[#eef1ec] py-3 text-center text-sm font-semibold text-[#56665f]">
                                 {t("customerQuotes.matchedOther")}
                               </div>
                             ) : (
-                              <div className="flex gap-2 mt-2">
+                              <div className="flex gap-2">
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -966,19 +988,11 @@ export default function CustomerQuotesClient() {
                                       request,
                                     });
                                   }}
-                                  className={`flex-1 font-bold py-2.5 rounded-lg shadow-sm transition text-sm border ${
+                                  className={`ds-btn flex-1 ${
                                     !quote.is_read
-                                      ? "bg-[#176b57] hover:bg-[#124c40] text-white border-transparent animate-pulse"
-                                      : "bg-gray-50 text-gray-500 border-gray-200 hover:bg-gray-100"
+                                      ? "ds-btn--lime"
+                                      : "ds-btn--secondary"
                                   }`}
-                                  style={
-                                    !quote.is_read
-                                      ? {
-                                          boxShadow:
-                                            "0 0 20px rgba(255,136,181,0.3)",
-                                        }
-                                      : {}
-                                  }
                                 >
                                   {!quote.is_read
                                     ? t("customerQuotes.newQuoteBtn")
@@ -991,14 +1005,14 @@ export default function CustomerQuotesClient() {
                                       request_id: request.request_id,
                                     })
                                   }
-                                  className="flex-1 bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-2.5 rounded-lg shadow-sm transition text-sm"
+                                  className="ds-btn ds-btn--primary flex-1"
                                 >
                                   {t("customerQuotes.chatBtn")}
                                 </button>
                               </div>
                             )
                           ) : (
-                            <div className="mt-2 text-center">
+                            <div className="text-center">
                               {quote.status === "ACCEPTED" ? (
                                 (() => {
                                   const roomId =
@@ -1011,8 +1025,11 @@ export default function CustomerQuotesClient() {
 
                                   return (
                                     <div className="flex flex-col gap-2">
-                                      <div className="bg-[#ffdad3] text-[#87200e] py-2 rounded-lg text-sm font-bold flex items-center justify-center gap-1">
-                                        <span className="material-symbols-outlined text-[16px]">
+                                      <div className="flex items-center justify-center gap-1 rounded-[12px] bg-[#e2f2a6] py-2.5 text-sm font-bold text-[#173e31]">
+                                        <span
+                                          aria-hidden="true"
+                                          className="material-symbols-outlined text-[18px]"
+                                        >
                                           handshake
                                         </span>
                                         {t("customerQuotes.finalMatch")}
@@ -1031,7 +1048,7 @@ export default function CustomerQuotesClient() {
                                             request,
                                           });
                                         }}
-                                        className="w-full bg-gray-50 hover:bg-gray-100 text-[#176b57] font-bold py-2.5 rounded-lg shadow-sm transition text-sm border border-[#176b57]/30 flex items-center justify-center gap-2"
+                                        className="ds-btn ds-btn--secondary ds-btn--block"
                                       >
                                         {t("customerQuotes.viewQuoteDetail")}
                                       </button>
@@ -1039,7 +1056,7 @@ export default function CustomerQuotesClient() {
                                       {isReviewed ? (
                                         <button
                                           disabled
-                                          className="w-full bg-gray-100 text-gray-500 font-bold py-2.5 rounded-lg shadow-sm transition text-sm flex items-center justify-center gap-2 cursor-not-allowed border border-gray-200"
+                                          className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
                                         >
                                           {t("customerQuotes.dealDone")}
                                         </button>
@@ -1051,7 +1068,7 @@ export default function CustomerQuotesClient() {
                                               request_id: request.request_id,
                                             })
                                           }
-                                          className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-2.5 rounded-lg shadow-sm transition text-sm flex items-center justify-center gap-2"
+                                          className="ds-btn ds-btn--primary ds-btn--block"
                                         >
                                           {t("customerQuotes.chatRoomBtn")}
                                         </button>
@@ -1060,7 +1077,7 @@ export default function CustomerQuotesClient() {
                                       {isReviewed ? (
                                         <button
                                           disabled
-                                          className="w-full bg-gray-100 text-gray-500 font-bold py-2.5 rounded-lg text-sm flex items-center justify-center gap-2 cursor-not-allowed border border-gray-200"
+                                          className="ds-btn ds-btn--block cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
                                         >
                                           {t("customerQuotes.reviewDone")}
                                         </button>
@@ -1072,7 +1089,7 @@ export default function CustomerQuotesClient() {
                                               request.request_id,
                                             )
                                           }
-                                          className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-2.5 rounded-lg shadow-sm transition text-sm flex items-center justify-center gap-2"
+                                          className="ds-btn ds-btn--primary ds-btn--block"
                                         >
                                           {t("customerQuotes.leaveReview")}
                                         </button>
@@ -1082,7 +1099,7 @@ export default function CustomerQuotesClient() {
                                 })()
                               ) : quote.status === "REJECTED" ||
                                 request.status === "MATCHED" ? (
-                                <div className="bg-gray-100 text-gray-500 py-2 rounded-lg text-sm font-bold border border-gray-200">
+                                <div className="rounded-[12px] bg-[#eef1ec] py-3 text-sm font-semibold text-[#56665f]">
                                   {request.status === "MATCHED"
                                     ? t("customerQuotes.matchFailed")
                                     : t("customerQuotes.rejected")}
@@ -1104,7 +1121,7 @@ export default function CustomerQuotesClient() {
                                         request,
                                       });
                                     }}
-                                    className="w-full bg-gray-50 hover:bg-gray-100 text-[#176b57] font-bold py-2.5 rounded-lg shadow-sm transition text-sm border border-[#176b57]/30 flex items-center justify-center gap-2"
+                                    className="ds-btn ds-btn--secondary ds-btn--block"
                                   >
                                     {t("customerQuotes.viewQuoteDetail2")}
                                   </button>
@@ -1115,7 +1132,7 @@ export default function CustomerQuotesClient() {
                                         request_id: request.request_id,
                                       })
                                     }
-                                    className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-2.5 rounded-lg shadow-sm transition text-sm flex items-center justify-center gap-2"
+                                    className="ds-btn ds-btn--primary ds-btn--block"
                                   >
                                     {t("customerQuotes.consultChat")}
                                   </button>
@@ -1128,22 +1145,21 @@ export default function CustomerQuotesClient() {
                     })}
                   </div>
                 ) : (
-                  <div className="text-center p-6 bg-[#f7f7f2] rounded-lg border border-[#d8dfd7]/20 border-dashed text-sm">
+                  <div className="rounded-[16px] border border-dashed border-[#c7d4cc] bg-[#f7f8f2] p-5 text-center text-sm">
                     {activeTab === "IN_PROGRESS" ? (
-                      <div className="flex flex-col items-center gap-4 py-8">
-                        <div className="w-28 h-28 rounded-full border-2 border-[#176b57]/20 flex items-center justify-center">
-                          <div className="w-20 h-20 bg-[#f0f6f1] rounded-2xl flex items-center justify-center shadow-sm">
+                      <div className="flex flex-col items-center gap-3 py-3">
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f3ed]">
+                          <div className="flex items-center justify-center">
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
-                              width="48"
-                              height="48"
+                              width="32"
+                              height="32"
                               viewBox="0 0 24 24"
                               fill="none"
                               stroke="#176b57"
-                              strokeWidth="1.2"
+                              strokeWidth="1.6"
                               strokeLinecap="round"
                               strokeLinejoin="round"
-                              opacity="0.7"
                             >
                               <rect
                                 x="8"
@@ -1160,31 +1176,29 @@ export default function CustomerQuotesClient() {
                           </div>
                         </div>
                         <div className="flex flex-col items-center gap-1">
-                          <p className="text-[#22352c] font-semibold text-base">
+                          <p className="text-base font-semibold text-[#142522]">
                             {t("customerQuotes.noActiveRequests")}
                           </p>
-                          <p className="text-[#526058] text-xs">
+                          <p className="text-sm text-[#56665f]">
                             {t("customerQuotes.noQuotesInProgress")}
                           </p>
                         </div>
                         <button
                           onClick={() => router.push("/request")}
-                          className="bg-[#176b57] hover:bg-[#124c40] text-white rounded-lg px-6 py-3.5 font-bold text-sm flex items-center gap-2 transition"
+                          className="ds-btn ds-btn--primary mt-1"
                         >
-                          <span className="material-symbols-outlined text-[18px]">
-                            add_circle
-                          </span>
+                          <PlusIcon />
                           {t("customerQuotes.createNewRequest")}
                         </button>
                         <button
                           onClick={() => router.push("/")}
-                          className="text-[#124c40] text-xs font-bold tracking-wider uppercase"
+                          className="ds-btn ds-btn--ghost ds-btn--sm"
                         >
                           {t("customerQuotes.browseProfessionals")}
                         </button>
                       </div>
                     ) : (
-                      <span className="text-gray-400">
+                      <span className="text-[#56665f]">
                         {t("customerQuotes.noQuotesClosed")}
                       </span>
                     )}
@@ -1194,7 +1208,7 @@ export default function CustomerQuotesClient() {
                 {activeTab === "CLOSED" && (
                   <button
                     disabled
-                    className="w-full mt-4 bg-[#f7f7f2] text-[#526058] font-bold py-3 rounded-lg cursor-not-allowed text-sm border border-[#d8dfd7]/20"
+                    className="ds-btn ds-btn--block mt-4 cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
                   >
                     {t("customerQuotes.closedRequest")}
                   </button>
@@ -1206,24 +1220,34 @@ export default function CustomerQuotesClient() {
       </div>
       {/* 리뷰 모달 */}
       {isReviewModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-sm shadow-2xl flex flex-col max-h-[calc(100vh-72px)]">
-            <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4">
-              <h2 className="text-lg font-bold text-center text-gray-900 font-['Plus_Jakarta_Sans']">
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="customer-review-title"
+            className="ds-sheet ds-sheet--flush"
+          >
+            <div className="ds-sheet-body flex flex-col gap-4">
+              <h2
+                id="customer-review-title"
+                className="text-lg font-bold text-center text-[#142522]"
+              >
                 {t("customerQuotes.reviewTitle")}
               </h2>
               <div className="flex flex-col items-center">
-                <span className="text-sm text-gray-500 mb-2">
+                <span className="text-sm text-[#56665f] mb-1">
                   {t("customerQuotes.reviewRatingLabel")}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <button
                       key={star}
                       onClick={() => setReviewRating(star)}
-                      className={`text-3xl transition ${star <= reviewRating ? "text-[#176b57]" : "text-gray-300"}`}
+                      aria-label={`${star} / 5`}
+                      aria-pressed={star <= reviewRating}
+                      className={`flex h-12 w-12 items-center justify-center transition ${star <= reviewRating ? "text-[#f5a524]" : "text-[#d5dbd4]"}`}
                     >
-                      ★
+                      <StarIcon className="h-9 w-9" />
                     </button>
                   ))}
                 </div>
@@ -1232,19 +1256,19 @@ export default function CustomerQuotesClient() {
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 placeholder={t("customerQuotes.reviewPlaceholder")}
-                className="w-full bg-gray-100 border border-gray-200 rounded-xl p-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#176b57]/30 min-h-[100px]"
+                className="ds-input !min-h-[120px] resize-none placeholder:text-[#8a958f]"
               />
             </div>
-            <div className="flex-none border-t border-gray-200 p-4 flex gap-2">
+            <div className="ds-sheet-foot">
               <button
                 onClick={() => setIsReviewModalOpen(false)}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-500 font-bold py-3 rounded-xl transition text-sm border border-gray-200"
+                className="ds-btn ds-btn--secondary flex-1"
               >
                 {t("customerQuotes.reviewCancel")}
               </button>
               <button
                 onClick={handleReviewSubmit}
-                className="flex-1 bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-3 rounded-xl transition text-sm"
+                className="ds-btn ds-btn--primary flex-1"
               >
                 {t("customerQuotes.reviewSubmit")}
               </button>
@@ -1309,52 +1333,57 @@ export default function CustomerQuotesClient() {
           );
 
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-              <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-md max-h-[calc(100vh-72px)] shadow-2xl flex flex-col">
-                <div className="flex-none bg-white p-5 pb-3 border-b border-gray-200 rounded-t-2xl">
-                  <div className="flex justify-between items-center">
-                    <h2 className="text-lg font-bold text-gray-900 font-['Plus_Jakarta_Sans']">
-                      {t("customerQuotes.viewRequestTitle")}
-                    </h2>
-                    <button
-                      onClick={() => setViewRequestModal(null)}
-                      className="text-gray-500 hover:text-gray-900 text-xl transition"
-                    >
-                      ✕
-                    </button>
-                  </div>
+            <div className="ds-sheet-backdrop">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="customer-view-request-title"
+                className="ds-sheet ds-sheet--flush sm:max-w-md"
+              >
+                <div className="ds-sheet-head">
+                  <h2
+                    id="customer-view-request-title"
+                    className="ds-sheet-title"
+                  >
+                    {t("customerQuotes.viewRequestTitle")}
+                  </h2>
+                  <button
+                    onClick={() => setViewRequestModal(null)}
+                    aria-label={t("customerQuotes.closeBtn")}
+                    className="ds-icon-btn"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+                <div className="ds-sheet-body space-y-4">
                   {hasQuotes && (
-                    <div className="mt-3 bg-[#176b57]/10 border border-[#176b57]/20 text-[#176b57] text-xs font-bold p-3 rounded-lg">
+                    <div className="rounded-[12px] bg-[#e8f3ed] p-3 text-[13px] font-semibold text-[#124c40]">
                       {t("customerQuotes.quoteLocked")}
                     </div>
                   )}
-                </div>
-                <div className="flex-1 overflow-y-auto p-5 space-y-4">
-                  <div className="space-y-3">
-                    <div className="bg-gray-100 p-3 rounded-lg border border-gray-200">
-                      <span className="text-xs font-bold text-gray-400">
+                  <div className="space-y-2">
+                    <div className="ds-field">
+                      <span className="ds-field-label">
                         {t("customerQuotes.serviceLabel")}
                       </span>
-                      <p className="text-sm font-bold text-gray-900 mt-1">
+                      <p className="ds-field-value">
                         {(locale === "en" ? req.categories?.name_en : null) ||
                           req.categories?.name ||
                           req.service_type ||
                           "-"}
                       </p>
                     </div>
-                    <div className="bg-gray-100 p-3 rounded-lg border border-gray-200">
-                      <span className="text-xs font-bold text-gray-400">
+                    <div className="ds-field">
+                      <span className="ds-field-label">
                         {t("customerQuotes.regionLabel")}
                       </span>
-                      <p className="text-sm font-bold text-gray-900 mt-1">
-                        📍 {req.region || "-"}
-                      </p>
+                      <p className="ds-field-value">{req.region || "-"}</p>
                     </div>
-                    <div className="bg-gray-100 p-3 rounded-lg border border-gray-200">
-                      <span className="text-xs font-bold text-gray-400">
+                    <div className="ds-field">
+                      <span className="ds-field-label">
                         {t("customerQuotes.requestDateLabel")}
                       </span>
-                      <p className="text-sm font-bold text-gray-900 mt-1">
+                      <p className="ds-field-value">
                         {new Date(req.created_at).toLocaleDateString("en-US", {
                           year: "numeric",
                           month: "short",
@@ -1366,8 +1395,8 @@ export default function CustomerQuotesClient() {
 
                   {/* _history가 있으면 질문-답변 형식, 없으면 기존 fallback */}
                   {historyData.length > 0 ? (
-                    <div className="space-y-3 border-t pt-4 border-gray-200">
-                      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                    <div className="space-y-2 border-t pt-4 border-[#dde3da]">
+                      <h3 className="mb-1 text-sm font-bold text-[#142522]">
                         {t("customerQuotes.detailedAnswers")}
                       </h3>
                       {historyData
@@ -1388,14 +1417,11 @@ export default function CustomerQuotesClient() {
                           return !skipTexts.some((s) => text.includes(s));
                         })
                         .map((item, idx) => (
-                          <div
-                            key={idx}
-                            className="bg-gray-100 p-3 rounded-lg border border-gray-200"
-                          >
-                            <span className="text-xs font-bold text-[#176b57]">
+                          <div key={idx} className="ds-field">
+                            <span className="ds-field-label !text-[#176b57]">
                               Q. {item.stepText}
                             </span>
-                            <p className="text-sm text-gray-900 mt-1 font-medium">
+                            <p className="ds-field-value">
                               {Array.isArray(item.userAnswer)
                                 ? item.userAnswer.join(", ")
                                 : String(item.userAnswer)}
@@ -1404,19 +1430,14 @@ export default function CustomerQuotesClient() {
                         ))}
                     </div>
                   ) : fallbackEntries.length > 0 ? (
-                    <div className="space-y-3 border-t pt-4 border-gray-200">
-                      <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+                    <div className="space-y-2 border-t pt-4 border-[#dde3da]">
+                      <h3 className="mb-1 text-sm font-bold text-[#142522]">
                         {t("customerQuotes.detailedAnswers")}
                       </h3>
                       {fallbackEntries.map(([key, value]) => (
-                        <div
-                          key={key}
-                          className="bg-gray-100 p-3 rounded-lg border border-gray-200"
-                        >
-                          <span className="text-xs font-bold text-gray-400">
-                            {key}
-                          </span>
-                          <p className="text-sm text-gray-900 mt-1">
+                        <div key={key} className="ds-field">
+                          <span className="ds-field-label">{key}</span>
+                          <p className="ds-field-value">
                             {Array.isArray(value)
                               ? value.join(", ")
                               : String(value)}
@@ -1426,10 +1447,10 @@ export default function CustomerQuotesClient() {
                     </div>
                   ) : null}
                 </div>
-                <div className="flex-none bg-white p-5 pt-3 border-t border-gray-200 rounded-b-2xl">
+                <div className="ds-sheet-foot">
                   <button
                     onClick={() => setViewRequestModal(null)}
-                    className="w-full bg-gray-100 hover:bg-gray-100 text-gray-500 font-bold py-3 rounded-xl transition text-sm border border-gray-200"
+                    className="ds-btn ds-btn--secondary ds-btn--block"
                   >
                     {t("customerQuotes.closeBtn")}
                   </button>
@@ -1450,14 +1471,22 @@ export default function CustomerQuotesClient() {
           ).length;
 
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-              <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-sm p-6 shadow-2xl flex flex-col gap-4 max-h-[calc(100vh-72px)]">
-                <h2 className="text-lg font-bold text-center text-gray-900 font-['Plus_Jakarta_Sans']">
+            <div className="ds-sheet-backdrop">
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="customer-cancel-title"
+                className="ds-sheet flex flex-col gap-4"
+              >
+                <h2
+                  id="customer-cancel-title"
+                  className="text-lg font-bold text-center text-[#142522]"
+                >
                   {t("customerQuotes.cancelTitle")}
                 </h2>
-                <div className="text-sm text-gray-500 text-center space-y-2">
+                <div className="text-[15px] leading-relaxed text-[#56665f] text-center space-y-2">
                   <p>
-                    <strong className="text-gray-900">
+                    <strong className="text-[#142522]">
                       {(locale === "en" ? req.categories?.name_en : null) ||
                         req.categories?.name ||
                         req.service_type ||
@@ -1466,13 +1495,13 @@ export default function CustomerQuotesClient() {
                     {t("customerQuotes.cancelConfirm")}
                   </p>
                   {hasQuotes && (
-                    <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold p-3 rounded-lg mt-3 text-left">
+                    <div className="mt-3 rounded-[12px] bg-[#fdecea] p-3 text-left text-[13px] font-semibold text-[#b42318]">
                       {t("customerQuotes.cancelHasQuotes")}
                     </div>
                   )}
                   {/* ── [확장] 미열람 견적 환불 안내 ── */}
                   {unreadQuoteCount > 0 && (
-                    <div className="bg-[#176b57]/10 border border-[#176b57]/20 text-[#176b57] text-xs font-bold p-3 rounded-lg mt-2 text-left">
+                    <div className="mt-2 rounded-[12px] bg-[#e8f3ed] p-3 text-left text-[13px] font-semibold text-[#124c40]">
                       {t("customerQuotes.cancelUnreadRefund").replace(
                         "{count}",
                         String(unreadQuoteCount),
@@ -1484,14 +1513,14 @@ export default function CustomerQuotesClient() {
                   <button
                     onClick={() => setCancelConfirmModal(null)}
                     disabled={cancelLoading}
-                    className="flex-1 bg-gray-100 hover:bg-gray-100 text-gray-500 font-bold py-3 rounded-xl transition text-sm border border-gray-200 disabled:opacity-50"
+                    className="ds-btn ds-btn--secondary flex-1"
                   >
                     {t("customerQuotes.cancelBack")}
                   </button>
                   <button
                     onClick={() => handleCancelRequest(req)}
                     disabled={cancelLoading}
-                    className="flex-1 bg-red-500/80 hover:bg-red-500 text-white font-bold py-3 rounded-xl transition text-sm disabled:opacity-50"
+                    className="ds-btn flex-1 bg-[#b42318] text-white hover:bg-[#912018]"
                   >
                     {cancelLoading
                       ? t("customerQuotes.cancelLoading")

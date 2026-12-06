@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useTranslations } from "next-intl";
+import { CloseIcon, StarIcon } from "@/components/common/UiIcons";
 import {
   DYNAMIC_ANSWER_LABELS,
   DYNAMIC_ANSWER_ORDERED_KEYS,
@@ -59,33 +60,34 @@ export default function QuoteDetailModal({
   const reviewCount = proProfile?.review_count || 0;
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex flex-col bg-black bg-opacity-50 p-4"
-      onClick={onClose}
-    >
-      <div className="flex-1 flex items-center justify-center">
+    <div className="ds-sheet-backdrop" onClick={onClose}>
+      <div className="contents">
         <div
-          className="bg-white w-full max-w-md rounded-2xl shadow-2xl flex flex-col max-h-[calc(100vh-2rem)] overflow-hidden relative"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quote-detail-title"
+          className="ds-sheet ds-sheet--flush relative sm:max-w-md"
           onClick={(e) => e.stopPropagation()}
         >
           {/* 헤더 */}
-          <div className="flex items-center justify-between p-4 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-800">
+          <div className="ds-sheet-head">
+            <h2 id="quote-detail-title" className="ds-sheet-title">
               {t("quoteModal.title")}
             </h2>
             <button
               onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 transition text-gray-500"
+              aria-label="Close"
+              className="ds-icon-btn"
             >
-              ✕
+              <CloseIcon />
             </button>
           </div>
 
           {/* 스크롤 가능 본문 */}
-          <div className="flex-1 overflow-y-auto p-4 pb-4 space-y-4">
+          <div className="ds-sheet-body space-y-4 !pb-[calc(20px+env(safe-area-inset-bottom))]">
             {/* A. 고수 정보 + 트러스트 배지 */}
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-[#e8f3ed] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
+              <div className="w-12 h-12 bg-[#e8f3ed] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -108,25 +110,26 @@ export default function QuoteDetailModal({
               </div>
               <div>
                 <div className="flex items-center flex-wrap gap-1.5">
-                  <span className="font-bold text-gray-800 text-base">
+                  <span className="text-[17px] font-bold text-[#142522]">
                     {displayProName}
                   </span>
                   {proProfile?.is_phone_verified && (
-                    <span className="inline-flex items-center text-xs bg-green-50 text-green-700 font-bold px-1.5 py-0.5 rounded-full border border-green-200 whitespace-nowrap">
+                    <span className="ds-badge ds-badge--green">
                       {t("quoteModal.phoneVerified")}
                     </span>
                   )}
                   {proProfile?.facebook_url && (
-                    <span className="inline-flex items-center text-xs bg-[#f0f6f1] text-[#124c40] font-bold px-1.5 py-0.5 rounded-full border border-[#cbe1d5] whitespace-nowrap">
+                    <span className="ds-badge">
                       {t("quoteModal.facebookLinked")}
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <span className="text-xs font-bold text-yellow-500">
-                    ⭐ {Number(avgRating).toFixed(1)}
+                <div className="flex items-center gap-1 mt-1">
+                  <span className="inline-flex items-center gap-0.5 text-[13px] font-bold text-[#142522]">
+                    <StarIcon className="h-4 w-4 text-[#f5a524]" />
+                    {Number(avgRating).toFixed(1)}
                   </span>
-                  <span className="text-xs text-gray-400">
+                  <span className="text-[13px] text-[#56665f]">
                     ({reviewCount}
                     {t("quoteModal.reviewCount")})
                   </span>
@@ -136,38 +139,38 @@ export default function QuoteDetailModal({
 
             {/* 한 줄 소개 */}
             {proProfile?.intro && (
-              <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg border border-gray-100 italic">
+              <p className="rounded-[12px] bg-[#f7f8f2] p-3 text-[15px] leading-relaxed text-[#2f3f3a]">
                 &ldquo;{proProfile.intro}&rdquo;
               </p>
             )}
 
             {/* B. 제안 금액 (가장 눈에 띄게) */}
-            <div className="bg-[#f0f6f1] py-3 px-5 rounded-xl border border-[#e8f3ed] text-center">
-              <span className="text-xs font-bold text-[#21846b] uppercase tracking-wider block mb-1">
+            <div className="rounded-[16px] bg-[#e8f3ed] px-5 py-4 text-center">
+              <span className="mb-1 block text-[13px] font-semibold text-[#124c40]">
                 {t("quoteModal.proposedPrice")}
               </span>
               {quote.price ? (
-                <span className="text-3xl font-black text-gray-900">
+                <span className="text-[32px] font-extrabold tracking-[-0.02em] text-[#142522]">
                   {Number(quote.price).toLocaleString()}
                 </span>
               ) : (
-                <span className="text-lg font-bold text-gray-400">
+                <span className="text-lg font-bold text-[#56665f]">
                   {t("quoteModal.noPrice")}
                 </span>
               )}
             </div>
 
             {/* C. 상세 설명 */}
-            <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+            <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+              <h3 className="mb-2 text-sm font-bold text-[#142522]">
                 {t("quoteModal.descriptionTitle")}
               </h3>
               {quote.description ? (
-                <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+                <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-[#2f3f3a]">
                   {quote.description}
                 </p>
               ) : (
-                <p className="text-sm text-gray-400">
+                <p className="text-[15px] text-[#56665f]">
                   {t("quoteModal.noDescription")}
                 </p>
               )}
@@ -194,8 +197,8 @@ export default function QuoteDetailModal({
               if (imageList.length === 0) return null;
 
               return (
-                <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
-                  <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">
+                <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                  <h3 className="mb-2 text-sm font-bold text-[#142522]">
                     {t("quoteModal.photosTitle")} ({imageList.length})
                   </h3>
                   <div className="flex flex-col gap-3">
@@ -210,7 +213,7 @@ export default function QuoteDetailModal({
                         <img
                           src={url}
                           alt={`${t("quoteModal.quoteImageAlt")}${idx + 1}`}
-                          className="w-full rounded-lg object-contain border border-gray-200 shadow-sm max-h-80 bg-white"
+                          className="w-full rounded-[12px] object-contain border border-[#dde3da] max-h-80 bg-white"
                         />
                       </a>
                     ))}
@@ -221,8 +224,8 @@ export default function QuoteDetailModal({
 
             {/* E. 요청 내용 (고객 원본 데이터) */}
             {request && request.dynamic_answers && (
-              <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 mt-6">
-                <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">
+              <div className="rounded-[14px] bg-[#f7f8f2] p-4">
+                <h3 className="mb-3 text-sm font-bold text-[#142522]">
                   {t("quoteModal.requestTitle")}
                 </h3>
                 <ul className="space-y-3">
@@ -271,7 +274,7 @@ export default function QuoteDetailModal({
 
                     if (answerEntries.length === 0) {
                       return (
-                        <p className="text-sm text-gray-400">
+                        <p className="text-[15px] text-[#56665f]">
                           {t("quoteModal.noRequestDetails")}
                         </p>
                       );
@@ -281,10 +284,10 @@ export default function QuoteDetailModal({
                       const label = labelMap[key] || key;
                       return (
                         <li key={key} className="flex flex-col">
-                          <span className="text-xs text-gray-400 font-medium mb-1">
+                          <span className="mb-1 text-[13px] font-semibold text-[#56665f]">
                             {label}
                           </span>
-                          <div className="text-sm font-medium text-gray-800 bg-white p-2.5 rounded-lg border border-gray-100 whitespace-pre-wrap leading-relaxed">
+                          <div className="whitespace-pre-wrap rounded-[10px] border border-[#dde3da] bg-white p-3 text-[15px] font-medium leading-relaxed text-[#142522]">
                             {(() => {
                               if (key === "images" && Array.isArray(value)) {
                                 return (
@@ -299,7 +302,7 @@ export default function QuoteDetailModal({
                                       >
                                         <img
                                           src={img.url}
-                                          className="w-20 h-20 object-cover border border-gray-200"
+                                          className="w-20 h-20 object-cover border border-[#dde3da]"
                                           alt={`${t("quoteModal.imageAlt")}${i + 1}`}
                                         />
                                         {img.description && (
@@ -337,7 +340,7 @@ export default function QuoteDetailModal({
             )}
 
             {/* 견적 도착 시간 */}
-            <p className="text-xs text-gray-400 text-right">
+            <p className="text-right text-[13px] text-[#56665f]">
               {t("quoteModal.arrivedAt")}
               {new Date(quote.created_at).toLocaleString("en-US", {
                 year: "numeric",
