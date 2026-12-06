@@ -26,6 +26,11 @@ const STATIC_PATHS = [
   { path: "/support/business-info", priority: "0.3", changefreq: "yearly" },
   { path: "/legal/TERMS", priority: "0.2", changefreq: "yearly" },
   { path: "/legal/PRIVACY", priority: "0.2", changefreq: "yearly" },
+  // 고객지원 문서 (2026-12-06 영어 본문·서버 렌더). 한 줄짜리(trust, verification)와 회사 소개는 넣지 않는다
+  { path: "/support/customer/refund", priority: "0.4", changefreq: "monthly" },
+  { path: "/support/faq/general", priority: "0.5", changefreq: "monthly" },
+  { path: "/support/customer/guide", priority: "0.5", changefreq: "monthly" },
+  { path: "/support/pro/guide", priority: "0.5", changefreq: "monthly" },
 ];
 
 function readPublicEnv() {

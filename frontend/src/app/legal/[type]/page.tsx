@@ -1,91 +1,57 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useParams, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getLocale, getTranslations } from "next-intl/server";
+import BackButton from "@/components/common/BackButton";
+import { SITE_URL } from "@/lib/site";
+import { toLang } from "@/lib/servicePages";
+import {
+  docDescription,
+  getLegalDoc,
+  pickContent,
+  pickTitle,
+} from "@/lib/publicDocs";
 
 export const runtime = "edge";
 
-export default function LegalDocumentViewer() {
-  const t = useTranslations();
-  const params = useParams();
-  const router = useRouter();
-  const [legalDoc, setLegalDoc] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+type PageProps = { params: Promise<{ type: string }> };
 
-  useEffect(() => {
-    const fetchDoc = async () => {
-      if (!params.type) return;
-      const typeParam =
-        typeof params.type === "string" ? params.type.toUpperCase() : "";
+const headerClass =
+  "truncate px-2 text-[17px] font-bold text-[#142522]";
+const backClass = "ds-icon-btn !text-[#142522]";
 
-      // 타입(TERMS, PRIVACY)에 맞는 활성화된 최신 문서 가져오기
-      const { data } = await supabase
-        .from("legal_documents")
-        .select("*")
-        .eq("document_type", typeParam)
-        .eq("is_active", true)
-        .order("effective_date", { ascending: false })
-        .limit(1)
-        .single();
+// 서버에서 본문까지 그려 보낸다 → 검색엔진이 약관 내용을 읽을 수 있다.
+// 언어: 쿠키(locale)가 en이면 영어 칸(title_en/content_en), ko면 기본 칸 (영어 칸이 비면 기본 본문)
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { type } = await params;
+  const doc = await getLegalDoc(type.toUpperCase());
+  if (!doc) return {};
+  const lang = toLang(await getLocale());
+  const title = pickTitle(doc, lang);
+  const description = docDescription(pickContent(doc, lang), title);
+  const url = `${SITE_URL}/legal/${doc.document_type}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: "article", siteName: "HiddenPro", url, title, description },
+  };
+}
 
-      if (data) {
-        setLegalDoc(data);
-      }
-      setLoading(false);
-    };
-    fetchDoc();
-  }, [params]);
-
-  if (loading) {
-    return (
-      <div className="min-h-full bg-white flex flex-col">
-        <div className="border-b border-[#eef1ec] bg-white">
-          <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
-            <button
-              onClick={() => router.back()}
-              aria-label="Back"
-              className="ds-icon-btn !text-[#142522]"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined">
-                arrow_back
-              </span>
-            </button>
-            <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
-              {t("legal.title")}
-            </h1>
-            <div aria-hidden="true" className="w-11"></div>
-          </div>
-        </div>
-        <div className="flex-1 flex items-center justify-center">
-          <div
-            role="status"
-            aria-label="Loading"
-            className="w-8 h-8 rounded-full border-2 border-[#dde3da] border-t-[#176b57] animate-spin"
-          ></div>
-        </div>
-      </div>
-    );
-  }
+export default async function LegalDocumentViewer({ params }: PageProps) {
+  const { type } = await params;
+  const legalDoc = await getLegalDoc(type.toUpperCase());
+  const lang = toLang(await getLocale());
+  const t = await getTranslations();
 
   if (!legalDoc) {
     return (
       <div className="min-h-full bg-white flex flex-col">
         <div className="border-b border-[#eef1ec] bg-white">
           <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
-            <button
-              onClick={() => router.back()}
-              aria-label="Back"
-              className="ds-icon-btn !text-[#142522]"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined">
-                arrow_back
-              </span>
-            </button>
-            <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
-              {t("legal.notFound")}
-            </h1>
+            <BackButton label={t("common.back")} className={backClass} />
+            <h1 className={headerClass}>{t("legal.notFound")}</h1>
             <div aria-hidden="true" className="w-11"></div>
           </div>
         </div>
@@ -104,12 +70,9 @@ export default function LegalDocumentViewer() {
           <p className="text-[15px] text-[#56665f] mb-6">
             {t("legal.notFoundSub")}
           </p>
-          <button
-            onClick={() => router.push("/")}
-            className="ds-btn ds-btn--primary"
-          >
+          <Link href="/" className="ds-btn ds-btn--primary">
             {t("common.goToMain")}
-          </button>
+          </Link>
         </div>
       </div>
     );
@@ -119,16 +82,8 @@ export default function LegalDocumentViewer() {
     <div className="min-h-full bg-white text-[#142522] flex flex-col pb-24 overflow-x-hidden">
       <header className="border-b border-[#eef1ec] bg-white">
         <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
-          <button
-            onClick={() => router.back()}
-            aria-label="Back"
-            className="ds-icon-btn !text-[#142522]"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined">
-              arrow_back
-            </span>
-          </button>
-          <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
+          <BackButton label={t("common.back")} className={backClass} />
+          <h1 className={headerClass}>
             {legalDoc.document_type === "TERMS"
               ? t("legal.terms")
               : legalDoc.document_type === "REFUND"
@@ -142,11 +97,11 @@ export default function LegalDocumentViewer() {
         {/* 에디토리얼 헤더 */}
         <div className="mb-8">
           <span className="text-[#176b57] font-bold text-[13px] mb-2 block">
-            Legal
+            {t("legal.eyebrow")}
           </span>
           <div className="flex justify-between items-end gap-4 mb-2">
             <h2 className="text-[26px] md:text-4xl font-extrabold text-[#142522] tracking-[-0.01em] leading-tight">
-              {legalDoc.title}
+              {pickTitle(legalDoc, lang)}
             </h2>
             <span className="ds-badge shrink-0 font-mono">
               {legalDoc.version}
@@ -176,7 +131,7 @@ export default function LegalDocumentViewer() {
             prose-code:text-[#176b57] prose-code:bg-[#f1f8f3]
             whitespace-pre-wrap break-keep
           "
-          dangerouslySetInnerHTML={{ __html: legalDoc.content }}
+          dangerouslySetInnerHTML={{ __html: pickContent(legalDoc, lang) }}
         />
       </main>
     </div>

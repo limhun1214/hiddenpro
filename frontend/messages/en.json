@@ -73,7 +73,8 @@
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
     "refund": "Payment & Refund Policy",
-    "effectiveDate": "Effective Date:"
+    "effectiveDate": "Effective Date:",
+    "eyebrow": "Legal"
   },
   "businessInfo": {
     "title": "Business Information",
@@ -87,7 +88,8 @@
     "supportHours": "(Hours: 09:00~18:00, Closed on weekends & holidays)",
     "email": "Email:",
     "hosting": "Hosting Provider:",
-    "disclaimer": "HiddenPro is a service intermediary platform and is not a party to any e-commerce transactions. Therefore, HiddenPro bears no responsibility for the content, terms, or quality of services registered by professionals. All responsibilities regarding service provision and transactions lie solely with the professionals and clients involved."
+    "disclaimer": "HiddenPro is a service intermediary platform and is not a party to any e-commerce transactions. Therefore, HiddenPro bears no responsibility for the content, terms, or quality of services registered by professionals. All responsibilities regarding service provision and transactions lie solely with the professionals and clients involved.",
+    "eyebrow": "Business"
   },
   "inquiry": {
     "loginRequired": "Login is required to use this service.",

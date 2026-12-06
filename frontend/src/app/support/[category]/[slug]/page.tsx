@@ -1,128 +1,71 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useParams, useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getLocale, getTranslations } from "next-intl/server";
+import BackButton from "@/components/common/BackButton";
+import { SITE_URL } from "@/lib/site";
+import { toLang } from "@/lib/servicePages";
+import {
+  NOINDEX_SUPPORT_DOCS,
+  SUPPORT_DOC_CANONICAL,
+  docDescription,
+  getSupportDoc,
+  pickContent,
+  pickTitle,
+} from "@/lib/publicDocs";
 
 export const runtime = "edge";
 
-export default function SupportPageViewer() {
-  const params = useParams();
-  const router = useRouter();
-  const t = useTranslations();
-  const [pageContent, setPageContent] = useState<any | null>(null);
-  const [loading, setLoading] = useState(true);
+type PageProps = { params: Promise<{ category: string; slug: string }> };
 
-  useEffect(() => {
-    const fetchPage = async () => {
-      if (!params.category || !params.slug) return;
+// 서버에서 본문까지 그려 보낸다 → 검색엔진이 문서 내용을 읽을 수 있다.
+// 언어: 쿠키(locale)가 en이면 영어 칸, ko면 한국어 칸 (영어 칸이 비면 기본 본문)
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { category, slug } = await params;
+  const doc = await getSupportDoc(category, slug);
+  if (!doc) return {};
+  const lang = toLang(await getLocale());
+  const title = pickTitle(doc, lang);
+  const description = docDescription(pickContent(doc, lang), title);
+  const key = `${doc.category.slug}/${doc.slug}`;
+  const url = `${SITE_URL}${SUPPORT_DOC_CANONICAL[key] ?? `/support/${key}`}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      siteName: "HiddenPro",
+      url,
+      title,
+      description,
+    },
+    ...(NOINDEX_SUPPORT_DOCS.has(key)
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
+}
 
-      // 카테고리 슬러그로 카테고리 ID 조회
-      const { data: catData } = await supabase
-        .from("support_categories")
-        .select("id, title")
-        .eq("slug", params.category)
-        .single();
+export default async function SupportPageViewer({ params }: PageProps) {
+  const { category, slug } = await params;
+  const doc = await getSupportDoc(category, slug);
+  if (!doc) notFound();
 
-      if (!catData) {
-        setLoading(false);
-        return;
-      }
-
-      // 카테고리 ID와 슬러그로 페이지 조회
-      const { data: pageData } = await supabase
-        .from("support_pages")
-        .select("*")
-        .eq("category_id", catData.id)
-        .eq("slug", params.slug)
-        .eq("is_active", true)
-        .single();
-
-      if (pageData) {
-        setPageContent({ ...pageData, categoryTitle: catData.title });
-      }
-      setLoading(false);
-    };
-    fetchPage();
-  }, [params]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <div className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
-          <div className="max-w-3xl mx-auto px-4 h-14 flex justify-between items-center">
-            <button
-              onClick={() => router.back()}
-              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition-colors active:scale-90"
-            >
-              <span className="material-symbols-outlined text-[#176b57]">
-                arrow_back
-              </span>
-            </button>
-            <h1 className="font-bold text-gray-900">
-              {t("supportPage.header")}
-            </h1>
-            <div className="w-10"></div>
-          </div>
-        </div>
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-4 border-gray-200 border-t-[#176b57] animate-spin"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!pageContent) {
-    return (
-      <div className="min-h-screen bg-white flex flex-col">
-        <div className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
-          <div className="max-w-3xl mx-auto px-4 h-14 flex justify-between items-center">
-            <button
-              onClick={() => router.back()}
-              className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition-colors active:scale-90"
-            >
-              <span className="material-symbols-outlined text-[#176b57]">
-                arrow_back
-              </span>
-            </button>
-            <h1 className="font-bold text-gray-900">
-              {t("supportPage.notFoundHeader")}
-            </h1>
-            <div className="w-10"></div>
-          </div>
-        </div>
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-          <div className="text-gray-500 mb-4 text-6xl">📄</div>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">
-            {t("supportPage.notFoundTitle")}
-          </h2>
-          <p className="text-gray-500 mb-6">{t("supportPage.notFoundDesc")}</p>
-          <button
-            onClick={() => router.push("/")}
-            className="bg-gradient-to-r from-[#176b57] to-[#75b09a] text-white px-6 py-3 rounded-full font-bold active:scale-[0.98] transition-all"
-          >
-            {t("common.goToMain")}
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const lang = toLang(await getLocale());
+  const t = await getTranslations();
 
   return (
     <div className="min-h-screen bg-white text-gray-900 flex flex-col pb-32 overflow-x-hidden">
       <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-10">
         <div className="max-w-3xl mx-auto px-4 h-14 flex justify-between items-center">
-          <button
-            onClick={() => router.back()}
+          <BackButton
+            label={t("common.back")}
             className="flex items-center justify-center w-10 h-10 rounded-full hover:bg-gray-100 transition-colors active:scale-90"
-          >
-            <span className="material-symbols-outlined text-[#176b57]">
-              arrow_back
-            </span>
-          </button>
+            iconClassName="text-[#176b57]"
+          />
           <h1 className="font-bold text-gray-900">
-            {pageContent.categoryTitle}
+            {pickTitle(doc.category, lang)}
           </h1>
           <div className="w-10"></div>
         </div>
@@ -134,10 +77,10 @@ export default function SupportPageViewer() {
             {t("supportPage.eyebrow")}
           </span>
           <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3">
-            {pageContent.title}
+            {pickTitle(doc, lang)}
           </h2>
         </div>
-        {/* CMS V2 본문 영역: HTML 렌더링 */}
+        {/* CMS V2 본문 영역: HTML 렌더링 (관리자가 작성한 내용) */}
         <div
           className="
             prose max-w-none
@@ -151,7 +94,7 @@ export default function SupportPageViewer() {
             prose-code:text-[#176b57] prose-code:bg-gray-100
             whitespace-pre-wrap break-keep
           "
-          dangerouslySetInnerHTML={{ __html: pageContent.content }}
+          dangerouslySetInnerHTML={{ __html: pickContent(doc, lang) }}
         />
       </main>
     </div>
