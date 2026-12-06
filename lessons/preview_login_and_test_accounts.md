@@ -1,0 +1,24 @@
+# 미리보기 주소에서 로그인 확인하기 · 테스트 고수 계정 (2026-12-06)
+
+## 함정 1 — 미리보기에서 로그인하면 운영 주소로 튕긴다
+
+- 증상: `https://<브랜치>.hiddenpro.pages.dev` 에서 Google 로그인 → `https://hidden-pro.com/?code=...` 로 돌아오고, 양쪽 모두 로그인되지 않는다.
+- 원인: Supabase Auth의 Redirect URLs 허용 목록에 미리보기 주소가 없으면 Site URL(운영)로 보낸다. 로그인 확인값(PKCE)은 미리보기 쪽 브라우저 저장소에 있어서 운영에서도 로그인 교환이 실패한다.
+- 해결(2026-12-06 적용): Supabase → Authentication → URL Configuration → Redirect URLs에 `https://*.hiddenpro.pages.dev/**` 추가. Site URL(`https://hidden-pro.com`)은 그대로 둔다(바꾸면 운영 로그인 깨짐).
+- 안전성: `*.hiddenpro.pages.dev` 하위 주소는 우리 Cloudflare Pages 프로젝트 배포만 만들 수 있다.
+- 참고: HiddenPro 프로젝트는 Supabase **limhun1214** 계정(조직 "limhun1214's Org", 프로젝트 HiddenPro-Production) 소속. callingu1004 계정(Globalling 조직)에는 없다.
+
+## 함정 2 — 이미 가입한 고객 계정은 "고수로 가입"해도 고수가 되지 않는다
+
+- `app/auth/complete/page.tsx`: 기존 회원은 DB 역할을 그대로 쓰고(역할 충돌 안내만 표시) 새 역할로 바꾸지 않는다.
+- 고객 → 고수 전환은 DB에서 `users.role = 'PRO'` + `pro_profiles` 1줄(pro_id, current_cash 0) 추가. 그 뒤 **로그아웃 → 다시 로그인**해야 `user_metadata.role`(미들웨어가 읽는 값)이 맞춰진다.
+- 2026-12-06 테스트 고수: `bapzocs@gmail.com`. SQL·되돌리기: `database/20261206_test_pro_bapzocs.sql`.
+
+## 함정 3 — 운영 DB에 데이터가 없으면 로그인 화면의 절반은 빈 화면만 보인다
+
+- 2026-12-06 기준 요청·견적·채팅·리뷰 0건. 견적 카드·견적 상세 창·고수 견적 보내기·채팅방은 측정 불가.
+- 첫 실제 요청이 생기거나, 테스트 고객 → 테스트 고수 흐름으로 요청 1건을 만든 뒤 375px에서 다시 잰다(테스트 데이터는 확인 후 지우는 SQL을 함께 남긴다).
+
+## 측정 방법
+
+- 에고 브라우저에서 로그인 상태를 유지한 채 `page.cdp("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, mobile: true })` 로 휴대폰 너비를 흉내 내고, `page.evaluate()` 로 13px 미만 글자·44px 미만 누르는 곳·가로 넘침·16px 미만 입력칸을 센다. 끝나면 `Emulation.clearDeviceMetricsOverride`.

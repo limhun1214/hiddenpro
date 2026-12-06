@@ -138,8 +138,16 @@
 - [ ] Search Console URL 검사로 서비스 소개 16개 색인 생성 요청(하루 한도 고려해 나눠서)
   - [x] 1차 9개 — 2026-12-06 / "색인 생성 요청됨" 확인: /services, aircon-cleaning, aircon-repair, house-cleaning, move-in-cleaning, pest-control, house-moving, plumbing-repair, drain-unclogging (10번째에서 일일 할당량 초과)
   - [ ] 2차 8개(2026-12-07 이후): electrical-wiring, appliance-repair, painting, condo-interior, event-photo-video, party-catering, bir-tax-bookkeeping, business-registration
-- [ ] 2단계(모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크
+- [x] 2단계(모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크 — 2026-12-06 main ab8f6a9
 - [x] 작업 브랜치(codex/website-refresh-2026-09-28)를 main에 합치기 전 `origin/main`(a10cdd0) 먼저 병합
 - [ ] 관리자에서 서비스 추가·수정·비활성화 시 `node scripts/generate_seo_catalog.mjs` 재실행 후 배포
 - [ ] 모바일 개편 1단계 운영 반영 후 고객·고수 실계정으로 로그인해 휴대폰 상단바(알림·지갑)·하단 탭(받은 견적·받은 요청 배지) 확인
 - [ ] 모바일 개편 1단계와 함께 나간 2026-10-01 작업(무료 견적 모드·관리자 개편) 운영 화면 확인
+
+### 2026-12-06 모바일 앱형 디자인 개편 2~4단계
+
+- [x] 2단계 고객 화면·3단계 고수 화면·4단계 약관/문의/404 운영 반영 — main ab8f6a9 (1단계는 df951bb)
+- [x] 로그인 화면 375px 측정(고객 bapzocs·고수 bapzocs 전환 후): 작은 글씨 0·작은 버튼 0·가로 넘침 0, 1280px 넘침 0
+- [x] Supabase Auth Redirect URLs에 `https://*.hiddenpro.pages.dev/**` 추가(미리보기 로그인용, Site URL 그대로)
+- [ ] 데이터가 있어야 보이는 화면(견적 카드·견적 상세 창·고수 견적 보내기·채팅방) 375px 재측정
+- [ ] 출시 전 테스트 고수 `bapzocs@gmail.com` 원복 여부 결정 (`database/20261206_test_pro_bapzocs.sql` 되돌리기)
