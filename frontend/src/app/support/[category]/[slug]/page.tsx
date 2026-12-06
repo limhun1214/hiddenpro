@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export const runtime = "edge";
 
 export default function SupportPageViewer() {
   const params = useParams();
   const router = useRouter();
+  const t = useTranslations();
   const [pageContent, setPageContent] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -58,7 +60,9 @@ export default function SupportPageViewer() {
                 arrow_back
               </span>
             </button>
-            <h1 className="font-bold text-gray-900">고객 지원</h1>
+            <h1 className="font-bold text-gray-900">
+              {t("supportPage.header")}
+            </h1>
             <div className="w-10"></div>
           </div>
         </div>
@@ -82,23 +86,23 @@ export default function SupportPageViewer() {
                 arrow_back
               </span>
             </button>
-            <h1 className="font-bold text-gray-900">문서를 찾을 수 없음</h1>
+            <h1 className="font-bold text-gray-900">
+              {t("supportPage.notFoundHeader")}
+            </h1>
             <div className="w-10"></div>
           </div>
         </div>
         <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
           <div className="text-gray-500 mb-4 text-6xl">📄</div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">
-            원하시는 페이지를 찾을 수 없습니다
+            {t("supportPage.notFoundTitle")}
           </h2>
-          <p className="text-gray-500 mb-6">
-            주소가 잘못되었거나 문서가 삭제되었을 수 있습니다.
-          </p>
+          <p className="text-gray-500 mb-6">{t("supportPage.notFoundDesc")}</p>
           <button
             onClick={() => router.push("/")}
             className="bg-gradient-to-r from-[#176b57] to-[#75b09a] text-white px-6 py-3 rounded-full font-bold active:scale-[0.98] transition-all"
           >
-            메인으로 돌아가기
+            {t("common.goToMain")}
           </button>
         </div>
       </div>
@@ -127,7 +131,7 @@ export default function SupportPageViewer() {
         {/* 에디토리얼 헤더 */}
         <div className="mb-10">
           <span className="text-[#176b57] font-bold tracking-widest text-xs uppercase mb-3 block">
-            Documentation
+            {t("supportPage.eyebrow")}
           </span>
           <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 tracking-tight leading-tight mb-3">
             {pageContent.title}

@@ -255,7 +255,7 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                 }}
                 className="rounded-xl bg-[#e8f3ed] px-3 py-3 text-xs font-semibold text-[#176b57] hover:bg-[#d6e9de] transition-colors"
               >
-                관리자 대시보드
+                {t("pcTopNav.adminDashboard")}
               </button>
             )}
 
@@ -284,14 +284,14 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
               id="admin-pin-title"
               className="text-lg font-bold text-gray-900 text-center"
             >
-              관리자 인증
+              {t("pcTopNav.adminPinTitle")}
             </h2>
             <p className="text-sm text-gray-500 text-center">
-              PIN 번호 6자리를 입력하세요
+              {t("pcTopNav.adminPinDesc")}
             </p>
             <input
               type="password"
-              aria-label="관리자 PIN"
+              aria-label={t("pcTopNav.adminPinLabel")}
               aria-invalid={pinError}
               value={pin}
               onChange={(e) => {
@@ -309,7 +309,7 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                   }
                 }
               }}
-              placeholder="PIN 입력"
+              placeholder={t("pcTopNav.adminPinPlaceholder")}
               maxLength={10}
               className="border border-gray-300 rounded-xl px-4 py-3 text-center text-xl tracking-widest outline-none focus:border-[#176b57] focus:ring-2 focus:ring-[#176b57]/20 transition"
             />
@@ -318,7 +318,7 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                 role="alert"
                 className="text-red-500 text-sm text-center -mt-2"
               >
-                PIN 번호가 올바르지 않습니다.
+                {t("pcTopNav.adminPinError")}
               </p>
             )}
             <div className="flex gap-3">
@@ -326,7 +326,7 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                 onClick={() => setShowPinModal(false)}
                 className="flex-1 py-2.5 rounded-xl border border-gray-300 text-gray-600 text-sm hover:bg-gray-50 transition"
               >
-                취소
+                {t("pcTopNav.adminPinCancel")}
               </button>
               <button
                 onClick={() => {
@@ -340,7 +340,7 @@ export default function PCTopNav({ isFixed = false }: { isFixed?: boolean }) {
                 }}
                 className="flex-1 py-2.5 rounded-xl bg-[#173e31] text-white text-sm font-semibold hover:bg-[#105441] transition"
               >
-                확인
+                {t("pcTopNav.adminPinConfirm")}
               </button>
             </div>
           </div>
