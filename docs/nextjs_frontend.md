@@ -384,6 +384,13 @@ const t = await getTranslations('PageName');
 <button>{t('submit')}</button> // ✅
 ```
 
+- **예외: 관리자 화면(`app/admin/page.tsx`와 하위 탭)** 은 `t()` 대신 `adminLocale` 삼항식(`{ko ? "한국어" : "English"}`)을 쓴다. 관리자 언어 버튼은 next-intl 메시지를 다시 불러오지 않기 때문이다. 하위 탭 컴포넌트는 `locale={adminLocale}` prop으로 언어를 받는다(예: `AdminReferralTab`). 근거: `lessons/i18n_missing_keys_and_admin_locale.md`.
+- 키를 추가하면 `en.json`·`ko.json` 키 개수가 같은지 확인한다. ko.json에 없는 키는 대체 언어 없이 키 이름이 그대로 화면에 보인다.
+- **DB에 저장된 문서(고객지원 문서·약관·사업자 정보)** 는 기본 칸(`title`/`content`)이 한국어, `title_en`/`content_en`이 영어다(서비스 분야 `name`/`name_en`과 같은 규칙). 영어 칸이 비면 기본 칸을 보여 준다.
+  - 공개 문서 화면은 서버 컴포넌트에서 `src/lib/publicDocs.ts`(anon 키, 활성 문서만, React `cache`)로 읽어 본문을 HTML에 포함한다(검색 노출).
+  - 검색 제외 문서와 대표 주소는 `NOINDEX_SUPPORT_DOCS`·`SUPPORT_DOC_CANONICAL`에서 관리한다.
+  - 뒤로 가기는 `components/common/BackButton.tsx`를 쓴다.
+
 ---
 
 ## 7. 이미지 업로드 및 최적화

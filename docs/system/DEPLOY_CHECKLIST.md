@@ -137,12 +137,25 @@
 - [x] Google Search Console 도메인 속성 `hidden-pro.com` 등록(Cloudflare DNS TXT `google-site-verification` 확인, 이 TXT 기록은 삭제 금지) 및 `https://hidden-pro.com/sitemap.xml` 제출 — 2026-12-06 / 상태 성공, 발견 페이지 22개
 - [ ] Search Console URL 검사로 서비스 소개 16개 색인 생성 요청(하루 한도 고려해 나눠서)
   - [x] 1차 9개 — 2026-12-06 / "색인 생성 요청됨" 확인: /services, aircon-cleaning, aircon-repair, house-cleaning, move-in-cleaning, pest-control, house-moving, plumbing-repair, drain-unclogging (10번째에서 일일 할당량 초과)
-  - [ ] 2차 8개(2026-12-07 이후): electrical-wiring, appliance-repair, painting, condo-interior, event-photo-video, party-catering, bir-tax-bookkeeping, business-registration
+  - [x] 2차 1개 — 2026-12-06 / electrical-wiring "색인 생성 요청됨" (다음 appliance-repair에서 다시 할당량 초과)
+  - [ ] 3차 7개(2026-12-07 이후): appliance-repair, painting, condo-interior, event-photo-video, party-catering, bir-tax-bookkeeping, business-registration (예약 작업 `hiddenpro-index-requests-3`, 2026-12-07 09:00 KST 자동 실행)
 - [x] 2단계(모바일 디자인 개편 후): 루트 layout `metadataBase`·홈/요청서 canonical, 푸터·메인에서 `/services` 링크 — 2026-12-06 main ab8f6a9
 - [x] 작업 브랜치(codex/website-refresh-2026-09-28)를 main에 합치기 전 `origin/main`(a10cdd0) 먼저 병합
 - [ ] 관리자에서 서비스 추가·수정·비활성화 시 `node scripts/generate_seo_catalog.mjs` 재실행 후 배포
 - [ ] 모바일 개편 1단계 운영 반영 후 고객·고수 실계정으로 로그인해 휴대폰 상단바(알림·지갑)·하단 탭(받은 견적·받은 요청 배지) 확인
 - [ ] 모바일 개편 1단계와 함께 나간 2026-10-01 작업(무료 견적 모드·관리자 개편) 운영 화면 확인
+
+### 2026-12-06 화면 번역 보완 1~3순위
+
+- [x] 운영 기준(df951bb) 분리 worktree 브랜치 `i18n-gaps-2026-12-06`에서 typecheck·lint(새 경고 없음)·프로덕션 빌드 통과, en/ko 키 874개 일치
+- [x] 관리자 본 화면 변경분 AST 비교: 글자 외 구조 차이는 의도한 4곳(formatRelativeTime 언어 인자, AdminReferralTab locale prop, 한국어 조사 2곳)뿐, 비교·조회·value 문자열 개수 동일
+- [x] Cloudflare 미리보기: 고객지원 문서 화면 영/한 전환(제목줄·안내 문서 라벨·없는 문서 안내), 390px 가로 넘침 없음, 관리자 승급 API 비인증 401
+- [x] 운영 배포 — 2026-12-06 / main de17c91
+- [ ] 디렉터 확인(로그인 필요): 한국어로 추천 화면(`/referral`)·고수 지갑 초대 배너에 키 이름 대신 한국어가 나오는지, 관리자 화면 언어 버튼으로 견적·리뷰·설정·CMS·문의·출금·감사 로그·추천 탭·고수 상세 창이 한/영으로 바뀌는지, PC 상단 관리자 PIN 창
+- [ ] 작업 브랜치(codex/website-refresh-2026-09-28)를 main에 올리기 전 `origin/main`(de17c91) 병합 — 2026-12-06 확인 시 충돌 없음
+- [ ] (4순위·별도 계획) 알림 문구를 받는 사람 언어로 — DB 변경 필요
+- [ ] (5순위·디자인 개편 후) 요청서 세부 질문 약 660개 한국어
+- [ ] 고객지원 문서 본문 8개가 한국어로만 되어 있음(영어 사용자에게도 한국어) — 영어 본문 작성 또는 언어별 본문 칸 추가. `/support/intro/company` 본문은 "중요내용 적용할것…"으로 시작하는 내부 메모로 보임 → 공개 여부 디렉터 확인
 
 ### 2026-12-06 모바일 앱형 디자인 개편 2~4단계
 
@@ -151,3 +164,29 @@
 - [x] Supabase Auth Redirect URLs에 `https://*.hiddenpro.pages.dev/**` 추가(미리보기 로그인용, Site URL 그대로)
 - [x] 데이터가 있어야 보이는 화면(견적 카드·견적 상세 창·고수 견적 보내기·채팅방) 375px 재측정 — 2026-12-06 시험 데이터로 측정, 고친 것 main b678126, 시험 데이터 삭제(`database/20261206_test_flow_cleanup.sql`)
 - [ ] 출시 전 테스트 고수 `bapzocs@gmail.com` 원복 여부 결정 (`database/20261206_test_pro_bapzocs.sql` 되돌리기)
+
+### 2026-12-06 고객지원 문서·약관 영어 본문
+
+- [x] 운영 기준 분리 worktree 브랜치 `docs-english-2026-12-06`에서 typecheck·lint(새 경고 없음)·프로덕션 빌드 통과, en/ko 키 877개 일치
+- [x] 고객지원 문서·약관·사업자 정보 화면 서버 렌더(본문이 HTML에 포함), 문서별 title·description·canonical, 회사 소개·한 줄 문서 noindex, 없는 문서 404, 390px 가로 넘침 없음 — 미리보기·운영 확인
+- [x] 운영 배포 — 2026-12-06 / main 00aaf86 / 문서 화면·/·/services·/request 200, sitemap 26개 URL, 관리자 승급 API 비인증 401
+- [x] **디렉터 SQL 실행:** `database/20261206_docs_english.sql` (Supabase SQL Editor에서 파일 전체 실행 → 마지막 확인 표에서 회사 소개만 영어 본문 비어 있으면 정상). 되돌리기 `database/rollback/20261206_docs_english_rollback.sql` — 2026-12-06 디렉터 위임으로 에이전트가 SQL Editor에서 실행, 확인 표 14행 정상
+- [ ] SQL 실행 후 확인: 영어로 `/legal/TERMS`·`/support/customer/refund` 영어 본문, 한국어로 한국어 본문·한국어 제목, 프로필 도움말 목록 제목, 관리자 고객지원 페이지·법적 문서 편집에 영어 칸 표시·저장
+  - [x] 공개 화면 확인(2026-12-06): 약관·환불 정책·사업자 정보·고객지원 문서가 영어 쿠키에서 영어 본문·영어 제목, 한국어 쿠키에서 한국어 본문·한국어 제목
+  - [ ] 남은 확인(로그인 필요): 프로필 도움말 목록 제목, 관리자 화면의 영어 칸 표시·저장
+- [x] 문서 내용 문제 정리(빈칸·DPO 연락처·서로 다른 내용·내부 메모 공개) — `docs/current/doc-content-issues-2026-12-06.md` — 2026-12-06 아래 "고객지원 문서 내용 정리" 섹션으로 처리, 실제 회사 정보 빈칸만 남김
+- [ ] 약관·환불 정책 영어판 필리핀 법률 전문가 검토, 영어판 기준본 문장 추가 여부 결정
+- [ ] Search Console URL 검사로 문서 4개 색인 생성 요청(SQL 실행 후): /support/customer/refund, /support/faq/general, /support/customer/guide, /support/pro/guide
+  - 예약: 2026-12-08 09:00 예약 작업 `hiddenpro-index-requests-docs`(12-07은 서비스 페이지 7개 예약으로 하루 한도 사용)
+
+### 2026-12-06 고객지원 문서 내용 정리 (DB 데이터만 변경, 화면 코드 변경 없음)
+
+- [x] 고객 이용 가이드·고수 이용 가이드·자주 묻는 질문을 실제 화면·코드·운영 DB 기준으로 다시 씀(한국어·영어) — 로그인 수단(Google·Facebook), 서비스 확정은 고객이 함, 무료 견적 기간·하루 한도, 출금 신청 미운영, 추천 프로그램 미운영, 리뷰 1건·수정 불가, 알림 설정 없음, 1:1 문의 분야·한도, 운영 시간(필리핀 시간). 마크다운 기호·붙은 표 없이 일반 글로 정리
+- [x] 회사 소개(`/support/intro/company`, 내부 메모 본문) 숨김(is_active=false) → 운영 404 확인
+- [x] 개인정보처리방침 끝 "추가 권장 사항"(작성 메모) 블록 삭제(한국어·영어). 조항은 변경 없음
+- [x] 실행: `database/20261206_docs_content_fix.sql` (2026-12-06 에이전트가 SQL Editor에서 실행) / 되돌리기 `database/rollback/20261206_docs_content_fix_rollback.sql`(실행 직전 원문 그대로)
+- [x] 운영 확인: 세 문서 한국어·영어 새 본문·검색 설명, 약관·환불 정책·사업자 정보·신뢰·인증 문서는 그대로
+- [ ] **실제 회사 정보 반영(디렉터 제공 후):** 회사 정식 이름(HiddenPro Philippines Inc. / HiddenPro Online Services 중 확정), SEC 등록번호, TIN, DTI, 사업장 주소, 대표자, 대표 전화, DPO 이름·전화, 위탁 업체(SMS·이메일·고객센터), 연락 이메일(support@·dpo@·help@hiddenpro.ph — 사이트 주소는 hidden-pro.com이라 메일함 실제 사용 여부 확인) → 개인정보처리방침·이용약관·환불 정책·사업자 정보 한국어·영어 칸
+- [ ] 결제 및 환불 정책 제8조 "견적 1건 400 Credits"가 현재 설정(quote_cost 10, 무료 견적 모드)과 다름 — 유료 전환 전 정책 개정(시행 7일 전, 불리한 변경 30일 전 공지) 필요
+- [ ] 출금 기능을 열기 전: 숨겨진 출금 창은 은행 계좌 입력인데 정책 제18조는 GCash·Maya 본인 명의 — 둘 중 하나로 맞추기
+- [ ] Search Console 색인 생성 요청: 내용이 바뀐 /support/customer/guide·/support/pro/guide·/support/faq/general (위 문서 4개 항목과 같은 URL, 하루 약 10건 한도)

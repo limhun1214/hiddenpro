@@ -625,6 +625,18 @@ $$ LANGUAGE plpgsql SECURITY DEFINER;
 
 ---
 
+## 7-B. 공개 문서 테이블 (고객지원·약관)
+
+- 원본 정의: `database/update_cms_v2.sql`. RLS: 공개 읽기(`*_public_read`), 쓰기는 관리자 — `supabase/migrations/20261001000100_security_hardening.sql`.
+- `support_categories`: `slug`, `title`(한국어), `title_en`(영어, 2026-12-06), `sort_order`.
+- `support_pages`: `category_id`(FK → support_categories), `slug`, `title`(한국어), `title_en`, `content`(한국어), `content_en`(영어), `is_active`, `sort_order`. `(category_id, slug)` 유일.
+- `legal_documents`: `document_type`(TERMS/PRIVACY), `version`, `title`(한국어), `title_en`, `content`(한국어), `content_en`, `effective_date`, `is_active`. `(document_type, version)` 유일.
+- 언어 규칙: 기본 칸은 한국어, `_en`은 영어(비어 있으면 화면이 기본 칸을 보여 줌).
+  - 2026-12-06 `database/20261206_docs_english.sql`로 `_en` 칸을 추가했다. 되돌리기는 `database/rollback/20261206_docs_english_rollback.sql`.
+  - 그 전에는 고객지원 제목이 영어였다.
+
+---
+
 ## 8. MVP 기획 핵심 정책 통합 (DB 스키마)
 
 ### 8.1 하이브리드 동적 폼 데이터 구조
