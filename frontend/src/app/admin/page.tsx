@@ -2284,6 +2284,13 @@ function AdminDashboardPageContent() {
     setInquiryStatusUpdating(false);
   };
 
+  // 문서 영어 칸(title_en/content_en, 2026-12-06 추가): 객체에 키가 있을 때만 보낸다.
+  // DB 칸이 생기기 전(SQL 실행 전)에 열어 둔 문서는 키가 없으므로 기존 저장이 그대로 동작한다.
+  const englishDocFields = (doc: Record<string, unknown>) => ({
+    ...("title_en" in doc ? { title_en: doc.title_en || null } : {}),
+    ...("content_en" in doc ? { content_en: doc.content_en || null } : {}),
+  });
+
   const handleSaveSupportPage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSupportPage) return;
@@ -2296,6 +2303,7 @@ function AdminDashboardPageContent() {
         is_active: editingSupportPage.is_active,
         category_id: editingSupportPage.category_id,
         slug: editingSupportPage.slug,
+        ...englishDocFields(editingSupportPage),
       })
       .eq("id", editingSupportPage.id);
 
@@ -2336,6 +2344,7 @@ function AdminDashboardPageContent() {
           content: editingLegalDoc.content,
           effective_date: editingLegalDoc.effective_date,
           is_active: editingLegalDoc.is_active,
+          ...englishDocFields(editingLegalDoc),
         });
       error = insertErr;
     } else {
@@ -2347,6 +2356,7 @@ function AdminDashboardPageContent() {
           effective_date: editingLegalDoc.effective_date,
           is_active: editingLegalDoc.is_active,
           version: editingLegalDoc.version,
+          ...englishDocFields(editingLegalDoc),
         })
         .eq("id", editingLegalDoc.id);
       error = updateErr;
@@ -8101,7 +8111,7 @@ function AdminDashboardPageContent() {
                             </div>
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                {ko ? "페이지 제목" : "Page Title"}
+                                {ko ? "페이지 제목 (한국어)" : "Page Title (Korean)"}
                               </label>
                               <input
                                 type="text"
@@ -8118,9 +8128,25 @@ function AdminDashboardPageContent() {
                             </div>
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
+                                {ko ? "페이지 제목 (영어)" : "Page Title (English)"}
+                              </label>
+                              <input
+                                type="text"
+                                value={editingSupportPage.title_en ?? ""}
+                                onChange={(e) =>
+                                  setEditingSupportPage({
+                                    ...editingSupportPage,
+                                    title_en: e.target.value,
+                                  })
+                                }
+                                className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 {ko
-                                  ? "내용 (HTML 사용 가능)"
-                                  : "Content (HTML supported)"}
+                                  ? "내용 (한국어, HTML 사용 가능)"
+                                  : "Content (Korean, HTML supported)"}
                               </label>
                               <textarea
                                 value={editingSupportPage.content}
@@ -8132,6 +8158,23 @@ function AdminDashboardPageContent() {
                                 }
                                 className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 required
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
+                                {ko
+                                  ? "내용 (영어, HTML 사용 가능) — 비워 두면 영어 화면에도 한국어 내용이 나옵니다"
+                                  : "Content (English, HTML supported) — if empty, the Korean content is shown"}
+                              </label>
+                              <textarea
+                                value={editingSupportPage.content_en ?? ""}
+                                onChange={(e) =>
+                                  setEditingSupportPage({
+                                    ...editingSupportPage,
+                                    content_en: e.target.value,
+                                  })
+                                }
+                                className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                               />
                             </div>
                             <div className="flex items-center gap-2">
@@ -8392,7 +8435,7 @@ function AdminDashboardPageContent() {
 
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                {ko ? "문서 제목" : "Document Title"}
+                                {ko ? "문서 제목 (한국어)" : "Document Title (Korean)"}
                               </label>
                               <input
                                 type="text"
@@ -8404,16 +8447,34 @@ function AdminDashboardPageContent() {
                                   })
                                 }
                                 className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
-                                placeholder={ko ? "예: HiddenPro 이용약관" : "e.g., HiddenPro Terms of Service"}
+                                placeholder={ko ? "예: HiddenPro 이용약관" : "e.g., HiddenPro 이용약관"}
                                 required
                               />
                             </div>
 
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
+                                {ko ? "문서 제목 (영어)" : "Document Title (English)"}
+                              </label>
+                              <input
+                                type="text"
+                                value={editingLegalDoc.title_en ?? ""}
+                                onChange={(e) =>
+                                  setEditingLegalDoc({
+                                    ...editingLegalDoc,
+                                    title_en: e.target.value,
+                                  })
+                                }
+                                className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
+                                placeholder="e.g., HiddenPro Terms of Service"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
                                 {ko
-                                  ? "내용 (HTML 사용 가능)"
-                                  : "Content (HTML supported)"}
+                                  ? "내용 (한국어, HTML 사용 가능)"
+                                  : "Content (Korean, HTML supported)"}
                               </label>
                               <textarea
                                 value={editingLegalDoc.content}
@@ -8425,6 +8486,24 @@ function AdminDashboardPageContent() {
                                 }
                                 className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                                 required
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-sm font-bold text-[#607166] mb-1">
+                                {ko
+                                  ? "내용 (영어, HTML 사용 가능) — 비워 두면 영어 화면에도 한국어 내용이 나옵니다"
+                                  : "Content (English, HTML supported) — if empty, the Korean content is shown"}
+                              </label>
+                              <textarea
+                                value={editingLegalDoc.content_en ?? ""}
+                                onChange={(e) =>
+                                  setEditingLegalDoc({
+                                    ...editingLegalDoc,
+                                    content_en: e.target.value,
+                                  })
+                                }
+                                className="w-full bg-white border border-[#e2e8df] rounded p-3 h-64 font-mono text-xs text-[#176b57] focus:ring-2 focus:ring-[#21846b] outline-none"
                               />
                             </div>
 

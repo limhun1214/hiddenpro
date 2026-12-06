@@ -1,78 +1,44 @@
-"use client";
+import type { Metadata } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
+import BackButton from "@/components/common/BackButton";
+import { SITE_URL } from "@/lib/site";
+import { toLang } from "@/lib/servicePages";
+import {
+  docDescription,
+  getBusinessInfoDoc,
+  pickContent,
+} from "@/lib/publicDocs";
+
 export const runtime = "edge";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
-import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+// 서버에서 본문까지 그려 보낸다. 언어: 쿠키(locale)가 en이면 영어 칸(content_en), ko면 기본 칸
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  const lang = toLang(await getLocale());
+  const doc = await getBusinessInfoDoc();
+  const title = t("businessInfo.title");
+  const url = `${SITE_URL}/support/business-info`;
+  return {
+    title,
+    ...(doc ? { description: docDescription(pickContent(doc, lang), title) } : {}),
+    alternates: { canonical: url },
+  };
+}
 
-export default function BusinessInfoPage() {
-  const t = useTranslations();
-  const router = useRouter();
-  const [bizInfoHtml, setBizInfoHtml] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchBizInfo = async () => {
-      const { data } = await supabase
-        .from("support_pages")
-        .select("content")
-        .eq("slug", "business")
-        .eq("is_active", true)
-        .single();
-
-      if (data && data.content) {
-        setBizInfoHtml(data.content);
-      }
-      setLoading(false);
-    };
-    fetchBizInfo();
-  }, []);
-
-  if (loading) {
-    return (
-      <div className="min-h-full bg-white flex flex-col">
-        <div className="border-b border-[#eef1ec] bg-white">
-          <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
-            <button
-              onClick={() => router.back()}
-              aria-label={t("common.back")}
-              className="ds-icon-btn !text-[#142522]"
-            >
-              <span aria-hidden="true" className="material-symbols-outlined">
-                arrow_back
-              </span>
-            </button>
-            <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
-              {t("businessInfo.title")}
-            </h1>
-            <div aria-hidden="true" className="w-11"></div>
-          </div>
-        </div>
-        <div className="flex-1 flex items-center justify-center">
-          <div
-            role="status"
-            aria-label={t("common.loading")}
-            className="w-8 h-8 rounded-full border-2 border-[#dde3da] border-t-[#176b57] animate-spin"
-          ></div>
-        </div>
-      </div>
-    );
-  }
+export default async function BusinessInfoPage() {
+  const t = await getTranslations();
+  const lang = toLang(await getLocale());
+  const doc = await getBusinessInfoDoc();
+  const bizInfoHtml = doc ? pickContent(doc, lang) || null : null;
 
   return (
     <div className="min-h-full bg-white text-[#142522] flex flex-col pb-24 overflow-x-hidden">
       <header className="border-b border-[#eef1ec] bg-white">
         <div className="max-w-3xl mx-auto px-2 h-14 flex justify-between items-center">
-          <button
-            onClick={() => router.back()}
-            aria-label={t("common.back")}
+          <BackButton
+            label={t("common.back")}
             className="ds-icon-btn !text-[#142522]"
-          >
-            <span aria-hidden="true" className="material-symbols-outlined">
-              arrow_back
-            </span>
-          </button>
+          />
           <h1 className="truncate px-2 text-[17px] font-bold text-[#142522]">
             {t("businessInfo.title")}
           </h1>
@@ -83,7 +49,7 @@ export default function BusinessInfoPage() {
         {/* 에디토리얼 헤더 */}
         <div className="mb-8">
           <span className="text-[#176b57] font-bold text-[13px] mb-2 block">
-            Business
+            {t("businessInfo.eyebrow")}
           </span>
           <h2 className="text-[26px] md:text-4xl font-extrabold text-[#142522] tracking-[-0.01em] leading-tight">
             {t("businessInfo.title")}

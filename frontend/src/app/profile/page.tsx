@@ -17,7 +17,7 @@ import {
   phoneErrorKey,
 } from "@/lib/mockAuth";
 import { useToast } from "@/components/ui/Toast";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
 import {
   ChevronRightIcon,
@@ -2006,6 +2006,10 @@ function ProProfile({ user }: { user: any }) {
 // ─────────────────────────────────────────────
 function CustomerSupportSection() {
   const t = useTranslations();
+  const locale = useLocale();
+  // 문서 제목: 기본 칸(title)은 한국어, title_en은 영어. 영어 칸이 비면 기본 칸
+  const docTitle = (row: { title?: string | null; title_en?: string | null }) =>
+    (locale === "en" ? row.title_en || row.title : row.title) || "";
   const [categories, setCategories] = useState<any[]>([]);
   const [pages, setPages] = useState<any[]>([]);
   const [expandedCatId, setExpandedCatId] = useState<number | null>(null);
@@ -2079,10 +2083,10 @@ function CustomerSupportSection() {
                     aria-hidden="true"
                     className="material-symbols-outlined text-[#176b57] text-[22px] leading-none"
                   >
-                    {getCatIcon(cat.title)}
+                    {getCatIcon(cat.title_en || cat.title || "")}
                   </span>
                   <span className="text-[15px] font-semibold text-[#142522]">
-                    {cat.title}
+                    {docTitle(cat)}
                   </span>
                 </div>
                 <span
@@ -2105,7 +2109,7 @@ function CustomerSupportSection() {
                           href={`/support/${cat.slug}/${page.slug}`}
                           className="flex min-h-[44px] items-center text-[15px] text-[#2f3f3a] hover:text-[#176b57] transition pl-3 border-l-2 border-transparent hover:border-[#176b57]"
                         >
-                          {page.title}
+                          {docTitle(page)}
                         </Link>
                       </li>
                     ))
