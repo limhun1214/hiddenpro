@@ -462,11 +462,11 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 9px;
+  padding: 3px 10px;
   border-radius: var(--ds-radius-pill);
   background: #eef1ec;
   color: var(--ds-ink-2);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;

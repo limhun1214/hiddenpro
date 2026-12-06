@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
+import { StarIcon } from "@/components/common/UiIcons";
 
 function ProReviewCard({
   review,
@@ -22,10 +23,10 @@ function ProReviewCard({
   const comment = review.comment || t("proReviews.noComment");
 
   return (
-    <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+    <div className="ds-card p-5 space-y-3">
       <div className="flex justify-between items-center w-full">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
+          <div className="w-10 h-10 bg-[#eef1ec] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
             {customerProfile?.avatar ? (
               <img
                 src={customerProfile.avatar}
@@ -34,7 +35,7 @@ function ProReviewCard({
               />
             ) : (
               <svg
-                className="w-5 h-5 text-gray-400"
+                className="w-6 h-6 text-[#8a958f]"
                 fill="currentColor"
                 viewBox="0 0 24 24"
               >
@@ -42,30 +43,31 @@ function ProReviewCard({
               </svg>
             )}
           </div>
-          <span className="font-bold text-gray-800 text-sm">
+          <span className="text-base font-bold text-[#142522]">
             {customerProfile?.name || t("proReviews.unknownCustomer")}
           </span>
         </div>
-        <span className="text-xs text-gray-400">
+        <span className="text-[13px] text-[#56665f]">
           {new Date(review.created_at).toLocaleDateString()}
         </span>
       </div>
-      <div className="flex items-center gap-1">
+      <div
+        className="flex items-center gap-0.5"
+        aria-label={`${review.rating} / 5`}
+      >
         {[1, 2, 3, 4, 5].map((s) => (
-          <span
+          <StarIcon
             key={s}
-            className={`text-lg ${s <= review.rating ? "text-yellow-400" : "text-gray-200"}`}
-          >
-            ★
-          </span>
+            className={`h-5 w-5 ${s <= review.rating ? "text-[#f5a524]" : "text-[#d5dbd4]"}`}
+          />
         ))}
-        <span className="text-sm font-bold text-gray-600 ml-1">
+        <span className="text-sm font-bold text-[#142522] ml-1">
           {Number(review.rating).toFixed(1)}
         </span>
       </div>
       <div
         onClick={() => setExpanded(!expanded)}
-        className={`text-sm text-gray-600 bg-gray-50 p-3 rounded-xl border border-gray-100 cursor-pointer transition-all ${!expanded ? "line-clamp-2" : ""}`}
+        className={`text-[15px] leading-relaxed text-[#2f3f3a] bg-[#f7f8f2] p-3 rounded-[12px] cursor-pointer transition-all ${!expanded ? "line-clamp-2" : ""}`}
         style={
           !expanded
             ? {
@@ -82,19 +84,19 @@ function ProReviewCard({
       {comment.length > 50 && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="text-xs text-[#21846b] font-medium hover:underline"
+          className="-my-2 inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#176b57]"
         >
           {expanded ? t("proReviews.collapse") : t("proReviews.expand")}
         </button>
       )}
 
       {review.request && review.quote && (
-        <div className="mt-4 pt-4 border-t border-gray-100 flex w-full sm:justify-end">
+        <div className="mt-2 pt-3 border-t border-[#eef1ec] flex w-full sm:justify-end">
           <button
             onClick={() => onClickViewQuote(review)}
-            className="w-full sm:w-auto justify-center text-xs font-bold text-[#176b57] hover:text-[#153f35] bg-[#f0f6f1] px-4 py-2 rounded-lg border border-[#cbe1d5] transition-colors flex items-center gap-1"
+            className="ds-btn ds-btn--secondary ds-btn--sm w-full sm:w-auto"
           >
-            <span>📋</span> {t("proReviews.viewQuote")}
+            {t("proReviews.viewQuote")}
           </button>
         </div>
       )}
@@ -253,46 +255,62 @@ export default function ProReviewsPage() {
 
   if (loading)
     return (
-      <div className="p-10 text-center text-gray-500">
+      <div
+        role="status"
+        className="flex min-h-[60vh] items-center justify-center text-[15px] text-[#56665f]"
+      >
         {t("proReviews.loading")}
       </div>
     );
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 pb-24 space-y-4 max-w-3xl mx-auto w-full">
-      <div className="flex items-center gap-3 bg-white p-4 rounded-xl shadow-sm border border-gray-100 sticky top-0 z-10">
+    <div className="min-h-full bg-[#f7f8f2] px-4 pt-3 pb-24 space-y-4 max-w-3xl mx-auto w-full sm:px-8">
+      <div className="flex items-center gap-1">
         <button
           onClick={() => router.back()}
-          className="text-gray-500 hover:text-gray-800 text-xl font-bold"
+          aria-label="Back"
+          className="ds-icon-btn -ml-2 !text-[#142522]"
         >
-          ←
+          <svg
+            aria-hidden="true"
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M15 19l-7-7 7-7" />
+          </svg>
         </button>
-        <h1 className="text-xl font-bold text-gray-800">
+        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#142522]">
           {t("proReviews.title")}
         </h1>
       </div>
 
       {/* 평점 대시보드 */}
-      <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col items-center space-y-3">
-        <span className="text-sm font-bold text-gray-500 uppercase tracking-wider">
+      <div className="ds-card p-6 flex flex-col items-center space-y-2">
+        <span className="text-sm font-semibold text-[#56665f]">
           {t("proReviews.avgRating")}
         </span>
         <div className="flex items-center gap-2">
-          <div className="flex">
+          <div
+            className="flex gap-0.5"
+            aria-label={`${avgRating.toFixed(1)} / 5`}
+          >
             {[1, 2, 3, 4, 5].map((s) => (
-              <span
+              <StarIcon
                 key={s}
-                className={`text-3xl ${s <= Math.round(avgRating) ? "text-yellow-400" : "text-gray-200"}`}
-              >
-                ★
-              </span>
+                className={`h-7 w-7 ${s <= Math.round(avgRating) ? "text-[#f5a524]" : "text-[#d5dbd4]"}`}
+              />
             ))}
           </div>
-          <span className="text-3xl font-black text-gray-800">
+          <span className="text-[32px] font-extrabold leading-none text-[#142522]">
             {avgRating.toFixed(1)}
           </span>
         </div>
-        <span className="text-sm text-gray-500 font-medium">
+        <span className="text-[15px] text-[#56665f]">
           <strong className="text-[#176b57]">{reviewCount}</strong>{" "}
           {t("proReviews.totalReviews")}
         </span>
@@ -300,18 +318,20 @@ export default function ProReviewsPage() {
 
       {/* 리뷰 목록 */}
       {reviews.length === 0 ? (
-        <div className="text-center p-16 bg-white rounded-2xl shadow-sm border border-gray-100">
-          <div className="text-4xl mb-4">📭</div>
-          <p className="text-gray-500 font-medium">
+        <div className="flex flex-col items-center rounded-[20px] border border-[#dde3da] bg-white px-6 py-14 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#eef1ec] text-[#8a958f]">
+            <StarIcon className="h-8 w-8" />
+          </div>
+          <p className="text-base font-semibold text-[#142522]">
             {t("proReviews.noReviews")}
           </p>
-          <p className="text-xs text-gray-400 mt-2">
+          <p className="text-sm text-[#56665f] mt-1">
             {t("proReviews.noReviewsSub")}
           </p>
         </div>
       ) : (
         <div className="space-y-3">
-          <h2 className="text-xs font-bold text-gray-400 uppercase tracking-wider px-1">
+          <h2 className="px-1 text-[15px] font-bold text-[#142522]">
             {t("proReviews.reviewList")}
           </h2>
           {reviews.map((review: any) => (

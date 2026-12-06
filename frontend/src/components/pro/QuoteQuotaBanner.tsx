@@ -35,22 +35,28 @@ export default function QuoteQuotaBanner({
   if (isDailyLimitReached(status)) {
     return (
       <section
-        className={`rounded-xl border border-amber-200 bg-amber-50 p-4 ${className}`}
+        className={`rounded-[16px] border border-[#f0d9a8] bg-[#fff8e8] p-4 ${className}`}
         aria-live="polite"
       >
         <div className="flex items-start gap-3">
-          <span
-            className="material-symbols-outlined shrink-0 text-amber-600"
-            style={{ fontSize: "22px" }}
+          <svg
             aria-hidden="true"
+            className="h-[22px] w-[22px] shrink-0 text-[#b4690e]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.9}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            schedule
-          </span>
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-amber-900">
+            <p className="text-[15px] font-bold text-[#7a4a06]">
               {t("limitReachedTitle")}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-amber-800 break-keep">
+            <p className="mt-1 text-[13px] leading-relaxed text-[#8a5a12] break-keep">
               {t("limitReachedDesc", {
                 limit: status.dailyLimit,
                 time: resetTime,
@@ -70,19 +76,19 @@ export default function QuoteQuotaBanner({
 
   return (
     <section
-      className={`rounded-xl border border-[#cfe3d7] bg-[#f1f8f3] p-4 ${className}`}
+      className={`rounded-[16px] border border-[#cfe3d7] bg-[#f1f8f3] p-4 ${className}`}
       aria-live="polite"
     >
       <div className="flex items-start gap-3">
         {status.freeMode && (
-          <span className="mt-0.5 inline-flex shrink-0 items-center rounded-full bg-[#176b57] px-2.5 py-1 text-[11px] font-extrabold tracking-wide text-white">
+          <span className="ds-badge mt-0.5 shrink-0 !bg-[#176b57] !text-white">
             {t("freeBadge")}
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-[#123d33]">{title}</p>
+          <p className="text-[15px] font-bold text-[#123d33]">{title}</p>
           {status.freeMode && (
-            <p className="mt-0.5 text-xs leading-relaxed text-[#4b5f56] break-keep">
+            <p className="mt-0.5 text-[13px] leading-relaxed text-[#4b5f56] break-keep">
               {hasLimit
                 ? t("freeDesc", { limit: status.dailyLimit })
                 : t("freeDescUnlimited")}
@@ -93,18 +99,18 @@ export default function QuoteQuotaBanner({
 
       {hasLimit ? (
         <div className="mt-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[13px]">
             <span className="font-bold text-[#2f4a40]">
               {t("todayRemaining", { remaining, limit: status.dailyLimit })}
             </span>
             {resetTime && (
-              <span className="text-[#6b7d74]">
+              <span className="text-[#56665f]">
                 {t("resetsAt", { time: resetTime })}
               </span>
             )}
           </div>
           <div
-            className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[#d8e9df]"
+            className="mt-2 h-2 overflow-hidden rounded-full bg-[#d8e9df]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={status.dailyLimit}
@@ -118,7 +124,7 @@ export default function QuoteQuotaBanner({
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-xs font-semibold text-[#2f4a40]">
+        <p className="mt-2 text-[13px] font-semibold text-[#2f4a40]">
           {t("todayUnlimited")}
         </p>
       )}

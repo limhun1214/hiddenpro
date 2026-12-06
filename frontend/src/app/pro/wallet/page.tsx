@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
+import AppIcon from "@/components/common/AppIcon";
 import { fetchQuoteSendStatus, type QuoteSendStatus } from "@/lib/quoteBilling";
 import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
 import QuoteQuotaBanner from "@/components/pro/QuoteQuotaBanner";
@@ -306,30 +307,30 @@ export default function ProWalletPage() {
     .reduce((s, i) => s + Math.abs(Number(i.amount)), 0);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f2] text-gray-900 pb-32 font-body">
-      <main className="px-6 space-y-8 pt-6 max-w-3xl mx-auto w-full">
+    <div className="min-h-full bg-[#f7f8f2] text-[#142522] pb-24 font-body">
+      <main className="px-4 space-y-5 pt-5 max-w-3xl mx-auto w-full sm:px-8 lg:pt-8">
         {/* ── Balance Hero ── */}
-        <section className="flex flex-col items-center text-center space-y-3 py-6">
-          <p className="text-[#526058] font-bold uppercase tracking-widest text-xs">
+        <section className="ds-card flex flex-col items-center text-center space-y-3 px-5 py-7">
+          <p className="text-[15px] font-semibold text-[#56665f]">
             {t("wallet.title")}
           </p>
-          <h2 className="font-headline font-extrabold text-5xl text-[#176b57] tracking-tighter">
+          <h2 className="font-headline text-[40px] font-extrabold leading-none tracking-[-0.02em] text-[#176b57]">
             {loading
               ? "..."
               : balance !== null
                 ? (balance + bonusBalance).toLocaleString()
                 : "0"}{" "}
-            <span className="font-headline font-extrabold text-5xl">
+            <span className="text-[22px] font-bold text-[#142522]">
               {t("wallet.cashUnit")}
             </span>
           </h2>
 
           {!loading && bonusBalance > 0 && (
-            <div className="flex justify-center gap-3 text-xs">
-              <span className="bg-[#cbe1d5]/20 text-[#436757] px-3 py-1 rounded-full font-bold border border-[#cbe1d5]/30">
+            <div className="flex flex-wrap justify-center gap-2 text-[13px]">
+              <span className="rounded-full border border-[#dde3da] bg-[#f7f8f2] px-3 py-1.5 font-semibold text-[#2f3f3a]">
                 {t("wallet.realBalance")} {(balance || 0).toLocaleString()}
               </span>
-              <span className="flex items-center gap-1 bg-[#cbe1d5]/20 text-green-600 px-3 py-1 rounded-full font-bold border border-[#cbe1d5]/30">
+              <span className="flex items-center gap-1 rounded-full border border-[#cfe3d7] bg-[#f1f8f3] px-3 py-1.5 font-semibold text-[#176b57]">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   className="w-3.5 h-3.5 shrink-0"
@@ -345,7 +346,7 @@ export default function ProWalletPage() {
 
           {/* 결제 오픈 전: 무료 안내 / 결제 오픈 후: 충전 버튼 */}
           {!loading && quoteStatus?.freeMode && (
-            <p className="max-w-sm text-xs leading-relaxed text-[#526058] break-keep">
+            <p className="max-w-sm text-[13px] leading-relaxed text-[#56665f] break-keep">
               {t("quoteBilling.creditsLaterNote")}
             </p>
           )}
@@ -353,16 +354,18 @@ export default function ProWalletPage() {
             <div className="pt-2 w-full flex justify-center">
               <button
                 onClick={() => setIsChargeModalOpen(true)}
-                className="w-full max-w-[300px] py-4 bg-[#176b57] hover:bg-[#124c40] text-white font-bold text-lg rounded-xl shadow-[0_32px_64px_-15px_rgba(0,15,93,0.18)] active:scale-[0.96] transition-all flex items-center justify-center gap-2"
+                className="ds-btn ds-btn--primary ds-btn--block max-w-[320px] !min-h-[52px]"
               >
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="22"
-                  height="22"
+                  aria-hidden="true"
+                  className="h-5 w-5"
                   viewBox="0 0 24 24"
-                  fill="currentColor"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
                 >
-                  <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
+                  <path d="M12 5v14M5 12h14" />
                 </svg>
                 {t("wallet.chargeBtn")}
               </button>
@@ -375,43 +378,46 @@ export default function ProWalletPage() {
 
         {/* ── Error ── */}
         {errorMsg && (
-          <div className="text-red-500 font-bold p-3 rounded-xl border border-red-300 bg-red-50">
+          <div
+            role="alert"
+            className="rounded-[12px] border border-[#f1c4bf] bg-[#fdf1f0] p-3 text-[15px] font-semibold text-[#b42318]"
+          >
             {errorMsg}
           </div>
         )}
 
         {/* ── Credit Summary (Bento Grid) ── */}
         {!loading && (
-          <section className="grid grid-cols-2 gap-4">
-            <div
-              className="p-5 rounded-xl bg-white"
-              style={{ boxShadow: "0 -4px 20px rgba(0,15,93,0.04)" }}
-            >
-              <div className="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center mb-3">
-                <span className="material-symbols-outlined text-green-600 text-[20px]">
+          <section className="grid grid-cols-2 gap-3">
+            <div className="ds-card p-4">
+              <div className="w-10 h-10 rounded-full bg-[#e8f3ed] flex items-center justify-center mb-3">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[#176b57] text-[20px]"
+                >
                   arrow_downward
                 </span>
               </div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#526058] mb-1">
+              <p className="text-[13px] font-semibold text-[#56665f] mb-1">
                 {t("wallet.totalCharged")}
               </p>
-              <p className="font-extrabold text-xl text-green-600">
+              <p className="font-extrabold text-xl text-[#176b57]">
                 +{totalIn.toLocaleString()}
               </p>
             </div>
-            <div
-              className="p-5 rounded-xl bg-white"
-              style={{ boxShadow: "0 -4px 20px rgba(0,15,93,0.04)" }}
-            >
-              <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center mb-3">
-                <span className="material-symbols-outlined text-red-500 text-[20px]">
+            <div className="ds-card p-4">
+              <div className="w-10 h-10 rounded-full bg-[#fdf1f0] flex items-center justify-center mb-3">
+                <span
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[#b42318] text-[20px]"
+                >
                   arrow_upward
                 </span>
               </div>
-              <p className="text-xs font-bold uppercase tracking-widest text-[#526058] mb-1">
+              <p className="text-[13px] font-semibold text-[#56665f] mb-1">
                 {t("wallet.totalUsed")}
               </p>
-              <p className="font-extrabold text-xl text-gray-900">
+              <p className="font-extrabold text-xl text-[#142522]">
                 -{totalOut.toLocaleString()}
               </p>
             </div>
@@ -476,21 +482,18 @@ export default function ProWalletPage() {
         )}
 
         {/* ── Credit History ── */}
-        <section className="space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="font-black text-lg text-[#22352c] tracking-tight">
+        <section className="space-y-3">
+          <div className="flex flex-col gap-3">
+            <h3 className="text-[17px] font-bold text-[#142522]">
               {t("wallet.ledgerTitle")}
             </h3>
-            <div className="flex gap-2">
+            <div className="flex gap-2 overflow-x-auto">
               {(["ALL", "CHARGE", "USAGE"] as const).map((type) => (
                 <button
                   key={type}
                   onClick={() => setFilterType(type)}
-                  className={`px-4 py-1.5 text-xs font-bold rounded-lg transition-colors ${
-                    filterType === type
-                      ? "bg-[#176b57] text-white"
-                      : "bg-[#f1f3ed] text-[#526058] hover:bg-[#e8eee5]"
-                  }`}
+                  aria-pressed={filterType === type}
+                  className="ds-chip shrink-0"
                 >
                   {type === "ALL"
                     ? t("wallet.filterAll")
@@ -503,25 +506,32 @@ export default function ProWalletPage() {
           </div>
 
           {loading ? (
-            <p className="text-center text-gray-500 py-6">
+            <p
+              role="status"
+              className="text-center text-[15px] text-[#56665f] py-6"
+            >
               {t("wallet.loading")}
             </p>
           ) : ledger.length === 0 ? (
-            <div className="text-center py-8 bg-white rounded-xl border border-[#d8dfd7]/30">
-              <p className="text-sm text-gray-500">{t("wallet.noLedger")}</p>
+            <div className="text-center py-10 bg-white rounded-[20px] border border-[#dde3da]">
+              <p className="text-[15px] text-[#56665f]">
+                {t("wallet.noLedger")}
+              </p>
             </div>
           ) : filteredLedger.length === 0 ? (
-            <div className="text-center py-8 bg-white rounded-xl border border-[#d8dfd7]/30">
-              <p className="text-sm text-gray-500">{t("wallet.noFiltered")}</p>
+            <div className="text-center py-10 bg-white rounded-[20px] border border-[#dde3da]">
+              <p className="text-[15px] text-[#56665f]">
+                {t("wallet.noFiltered")}
+              </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="overflow-hidden rounded-[20px] border border-[#dde3da] bg-white">
               {filteredLedger.map((item) => {
                 const isPositive = item.amount > 0;
                 const operator = isPositive ? "+" : "";
                 const amountColor = isPositive
-                  ? "text-green-600"
-                  : "text-red-500";
+                  ? "text-[#176b57]"
+                  : "text-[#b42318]";
                 const {
                   label: txLabel,
                   icon: txIcon,
@@ -531,21 +541,22 @@ export default function ProWalletPage() {
                 return (
                   <div
                     key={item.transaction_id}
-                    className="flex items-center justify-between p-5 rounded-xl bg-white border border-[#d8dfd7]/30 hover:border-[#d8dfd7]/60 transition-colors"
+                    className="flex items-center justify-between gap-3 border-b border-[#eef1ec] px-4 py-3.5 last:border-b-0"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-[#f0f6f1] flex items-center justify-center shrink-0">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="w-11 h-11 rounded-full bg-[#e8f3ed] flex items-center justify-center shrink-0">
                         <span
-                          className={`material-symbols-outlined text-[#176b57]`}
+                          aria-hidden="true"
+                          className={`material-symbols-outlined text-[22px] ${iconColor === "text-gray-500" ? "text-[#56665f]" : "text-[#176b57]"}`}
                         >
                           {txIcon}
                         </span>
                       </div>
-                      <div>
-                        <p className="font-bold text-[#22352c] text-sm">
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] font-bold text-[#142522]">
                           {txLabel}
                         </p>
-                        <p className="text-xs text-[#526058]">
+                        <p className="text-[13px] text-[#56665f]">
                           {new Date(item.created_at).toLocaleDateString(
                             "en-US",
                             { year: "numeric", month: "short", day: "numeric" },
@@ -559,18 +570,18 @@ export default function ProWalletPage() {
                           )}
                         </p>
                         {item.description && (
-                          <p className="text-xs text-[#526058] mt-0.5">
+                          <p className="mt-0.5 line-clamp-2 text-[13px] text-[#56665f]">
                             {item.description}
                           </p>
                         )}
                       </div>
                     </div>
-                    <div className="text-right shrink-0 ml-2">
-                      <p className={`font-bold text-base ${amountColor}`}>
+                    <div className="text-right shrink-0">
+                      <p className={`text-base font-bold ${amountColor}`}>
                         {operator}
                         {Math.abs(item.amount).toLocaleString()}
                       </p>
-                      <p className="text-xs text-[#526058] mt-1">
+                      <p className="mt-0.5 text-[13px] text-[#56665f]">
                         {t("wallet.balanceLabel")}
                         {item.balance_snapshot?.toLocaleString()}
                       </p>
@@ -584,38 +595,40 @@ export default function ProWalletPage() {
 
         {/* ── Payout History ── */}
         {payoutHistory.length > 0 && (
-          <section className="space-y-3 border-t border-gray-200 pt-6">
-            <h3 className="font-bold text-lg">
+          <section className="space-y-3 pt-2">
+            <h3 className="text-[17px] font-bold text-[#142522]">
               {t("wallet.payoutHistoryTitle")}
             </h3>
             <div className="space-y-2">
               {payoutHistory.map((p) => (
                 <div
                   key={p.id}
-                  className="bg-white border border-[#d8dfd7]/30 p-4 rounded-xl flex justify-between items-center"
+                  className="ds-card p-4 flex justify-between items-center gap-3"
                 >
-                  <div>
-                    <p className="text-xs text-gray-500">
+                  <div className="min-w-0">
+                    <p className="text-[13px] text-[#56665f]">
                       {new Date(p.requested_at).toLocaleDateString()}
                     </p>
-                    <p className="text-sm font-bold text-gray-900">
+                    <p className="truncate text-[15px] font-bold text-[#142522]">
                       {p.bank_name} {p.account_number}
                     </p>
-                    <p className="text-xs text-gray-500">{p.account_holder}</p>
+                    <p className="text-[13px] text-[#56665f]">
+                      {p.account_holder}
+                    </p>
                   </div>
-                  <div className="text-right">
-                    <p className="text-base font-bold text-green-600">
+                  <div className="shrink-0 text-right">
+                    <p className="mb-1 text-base font-bold text-[#176b57]">
                       {p.amount.toLocaleString()} {t("wallet.cashUnit")}
                     </p>
                     <span
-                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                      className={`ds-badge ${
                         p.status === "APPROVED"
-                          ? "bg-green-50 text-green-600"
+                          ? "ds-badge--green"
                           : p.status === "REJECTED"
-                            ? "bg-red-50 text-red-500"
+                            ? "ds-badge--danger"
                             : p.status === "HELD"
-                              ? "bg-yellow-50 text-yellow-600"
-                              : "bg-[#176b57]/10 text-[#176b57]"
+                              ? "!bg-[#fff8e8] !text-[#8a5a12]"
+                              : ""
                       }`}
                     >
                       {p.status === "APPROVED"
@@ -636,37 +649,43 @@ export default function ProWalletPage() {
 
       {/* ── Charge Modal ── */}
       {isChargeModalOpen && paymentEnabled && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-sm p-6 shadow-xl flex flex-col gap-4">
-            <h2 className="text-xl font-bold text-center text-gray-900 mb-2">
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wallet-charge-title"
+            className="ds-sheet flex flex-col gap-3"
+          >
+            <h2
+              id="wallet-charge-title"
+              className="mb-1 text-center text-lg font-bold text-[#142522]"
+            >
               {t("wallet.chargeModalTitle")}
             </h2>
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               <button
                 onClick={() => handleChargeMock(100)}
-                className="w-full bg-gray-50 hover:bg-gray-100 text-[#176b57] font-bold py-4 rounded-xl border border-gray-200 transition text-lg"
+                className="ds-option justify-center !text-[17px] !font-bold !text-[#176b57]"
               >
                 100 Credits
               </button>
               <button
                 onClick={() => handleChargeMock(300)}
-                className="w-full bg-gray-50 hover:bg-gray-100 text-[#176b57] font-bold py-4 rounded-xl border border-[#176b57]/20 transition text-lg"
+                className="ds-option justify-center !text-[17px] !font-bold !text-[#176b57]"
               >
                 300 Credits
               </button>
               <button
                 onClick={() => handleChargeMock(500)}
-                className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-4 rounded-xl shadow-[0_32px_64px_-15px_rgba(0,15,93,0.18)] transition text-lg"
+                className="ds-btn ds-btn--primary ds-btn--block !min-h-[56px] !text-[17px]"
               >
-                500 Credits{" "}
-                <span className="text-sm bg-green-400 text-white px-2 py-0.5 rounded-full ml-1">
-                  BEST
-                </span>
+                500 Credits
+                <span className="ds-badge ds-badge--lime ml-1">BEST</span>
               </button>
             </div>
             <button
               onClick={() => setIsChargeModalOpen(false)}
-              className="w-full bg-gray-50 hover:bg-gray-100 text-gray-500 font-bold py-4 rounded-xl transition mt-2"
+              className="ds-btn ds-btn--ghost ds-btn--block mt-1"
             >
               {t("wallet.chargeClose")}
             </button>
@@ -676,12 +695,20 @@ export default function ProWalletPage() {
 
       {/* ── Payout Modal ── */}
       {isPayoutModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm p-4 sm:items-center">
-          <div className="bg-white border border-gray-200 rounded-t-3xl sm:rounded-2xl w-full max-w-sm p-6 shadow-xl flex flex-col gap-4">
-            <h2 className="text-xl font-bold text-center text-gray-900 mb-2">
+        <div className="ds-sheet-backdrop">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wallet-payout-title"
+            className="ds-sheet flex flex-col gap-4"
+          >
+            <h2
+              id="wallet-payout-title"
+              className="text-center text-lg font-bold text-[#142522]"
+            >
               {t("wallet.payoutModalTitle")}
             </h2>
-            <p className="text-xs text-gray-500 text-center -mt-2">
+            <p className="-mt-2 text-center text-[13px] text-[#56665f]">
               {t("wallet.payoutAvailable")}
               <span className="font-bold text-[#176b57]">
                 {(balance || 0).toLocaleString()} {t("wallet.cashUnit")}
@@ -693,37 +720,38 @@ export default function ProWalletPage() {
                 value={payoutAmount}
                 onChange={(e) => setPayoutAmount(e.target.value)}
                 placeholder={t("wallet.payoutAmountPlaceholder")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#176b57]/50"
+                inputMode="decimal"
+                className="ds-input placeholder:text-[#8a958f]"
               />
               <input
                 type="text"
                 value={payoutBankName}
                 onChange={(e) => setPayoutBankName(e.target.value)}
                 placeholder={t("wallet.payoutBankPlaceholder")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#176b57]/50"
+                className="ds-input placeholder:text-[#8a958f]"
               />
               <input
                 type="text"
                 value={payoutAccountNumber}
                 onChange={(e) => setPayoutAccountNumber(e.target.value)}
                 placeholder={t("wallet.payoutAccountPlaceholder")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#176b57]/50"
+                className="ds-input placeholder:text-[#8a958f]"
               />
               <input
                 type="text"
                 value={payoutAccountHolder}
                 onChange={(e) => setPayoutAccountHolder(e.target.value)}
                 placeholder={t("wallet.payoutHolderPlaceholder")}
-                className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-[#176b57]/50"
+                className="ds-input placeholder:text-[#8a958f]"
               />
-              <p className="text-xs text-yellow-600 bg-yellow-50 p-3 rounded-xl border border-yellow-200">
+              <p className="rounded-[12px] border border-[#f0d9a8] bg-[#fff8e8] p-3 text-[13px] leading-relaxed text-[#8a5a12]">
                 {t("wallet.payoutWarning")}
               </p>
             </div>
             <button
               onClick={handlePayoutRequest}
               disabled={isPayoutLoading}
-              className="w-full bg-green-400 hover:opacity-90 disabled:opacity-50 text-white font-bold py-4 rounded-xl shadow-md transition"
+              className="ds-btn ds-btn--primary ds-btn--block !min-h-[52px]"
             >
               {isPayoutLoading
                 ? t("wallet.payoutSubmitting")
@@ -731,7 +759,7 @@ export default function ProWalletPage() {
             </button>
             <button
               onClick={() => setIsPayoutModalOpen(false)}
-              className="w-full bg-gray-50 hover:bg-gray-100 text-gray-500 font-bold py-4 rounded-xl transition"
+              className="ds-btn ds-btn--ghost ds-btn--block -mt-2"
             >
               {t("wallet.payoutClose")}
             </button>
@@ -741,25 +769,58 @@ export default function ProWalletPage() {
 
       {/* ── Info Modal ── */}
       {infoModal && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-          <div className="bg-white border border-gray-200 rounded-2xl w-full max-w-xs shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex flex-col items-center px-6 pt-8 pb-6 gap-3">
-              <div className="w-16 h-16 rounded-full bg-gray-50 flex items-center justify-center text-4xl mb-1">
-                {infoModal.icon}
+        <div className="ds-sheet-backdrop !z-[110]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="wallet-info-title"
+            className="ds-sheet !p-0 sm:max-w-xs"
+          >
+            <div className="flex flex-col items-center px-6 pt-8 pb-5 gap-3">
+              <div
+                className={`mb-1 flex h-16 w-16 items-center justify-center rounded-full ${
+                  infoModal.icon === "❌"
+                    ? "bg-[#fdf1f0] text-[#b42318]"
+                    : "bg-[#e8f3ed] text-[#176b57]"
+                }`}
+              >
+                {infoModal.icon === "💳" ? (
+                  <AppIcon name="wallet" size={30} />
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    className="h-8 w-8"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {infoModal.icon === "❌" ? (
+                      <path d="M7 7l10 10M17 7L7 17" />
+                    ) : (
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    )}
+                  </svg>
+                )}
               </div>
-              <h3 className="text-lg font-black text-gray-900">
+              <h3
+                id="wallet-info-title"
+                className="text-lg font-bold text-[#142522]"
+              >
                 {infoModal.title}
               </h3>
-              <p className="text-sm text-gray-500 text-center whitespace-pre-line leading-relaxed">
+              <p className="text-[15px] text-[#56665f] text-center whitespace-pre-line leading-relaxed">
                 {infoModal.message}
               </p>
             </div>
-            <div className="px-6 pb-6 flex flex-col gap-2">
+            <div className="px-6 pb-6 flex flex-col gap-2 max-sm:pb-[calc(24px+env(safe-area-inset-bottom))]">
               {chargeAmountPending ? (
                 <>
                   <button
                     onClick={handleChargeMockConfirm}
-                    className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-3.5 rounded-xl transition"
+                    className="ds-btn ds-btn--primary ds-btn--block"
                   >
                     {t("wallet.chargeConfirmBtn")}
                   </button>
@@ -768,7 +829,7 @@ export default function ProWalletPage() {
                       setInfoModal(null);
                       setChargeAmountPending(null);
                     }}
-                    className="w-full bg-gray-50 hover:bg-gray-100 text-gray-500 font-bold py-3 rounded-xl transition"
+                    className="ds-btn ds-btn--ghost ds-btn--block"
                   >
                     {t("wallet.chargeCancelBtn")}
                   </button>
@@ -776,7 +837,7 @@ export default function ProWalletPage() {
               ) : (
                 <button
                   onClick={() => setInfoModal(null)}
-                  className="w-full bg-[#176b57] hover:bg-[#124c40] text-white font-bold py-3.5 rounded-xl transition"
+                  className="ds-btn ds-btn--primary ds-btn--block"
                 >
                   {t("wallet.infoConfirmBtn")}
                 </button>

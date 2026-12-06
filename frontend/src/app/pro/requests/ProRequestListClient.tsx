@@ -463,34 +463,24 @@ export default function ProRequestListClient() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f7f7f2] pb-24 max-w-3xl mx-auto w-full">
+    <div className="min-h-full bg-[#f7f8f2] pb-24 max-w-3xl mx-auto w-full">
       {/* 헤더 */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-10 px-6 pt-4 pb-0 flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-semibold text-[#1F2937] tracking-tight">
-            {t("proRequestList.pageTitle")}
-          </h1>
-        </div>
+      <header className="px-4 pt-5 pb-1 flex flex-col gap-3 sm:px-8 lg:pt-8">
+        <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#142522] lg:text-[28px]">
+          {t("proRequestList.pageTitle")}
+        </h1>
 
-        {/* 메인 탭 토글 — underline */}
-        <div className="flex items-center gap-0">
+        {/* 메인 탭 */}
+        <div className="ds-segment">
           <button
             onClick={() => setFilterType("NEW")}
-            className={`flex-1 py-2.5 px-6 text-sm font-semibold transition-all duration-300 border-b-2 ${
-              filterType === "NEW"
-                ? "text-[#176b57] border-[#176b57]"
-                : "text-[#6B7280] border-transparent hover:text-[#6B7280]"
-            }`}
+            aria-pressed={filterType === "NEW"}
           >
             {t("proRequestList.tabNew")}
           </button>
           <button
             onClick={() => setFilterType("QUOTED")}
-            className={`flex-1 py-2.5 px-6 text-sm font-semibold transition-all duration-300 border-b-2 ${
-              filterType === "QUOTED"
-                ? "text-[#176b57] border-[#176b57]"
-                : "text-[#6B7280] border-transparent hover:text-[#6B7280]"
-            }`}
+            aria-pressed={filterType === "QUOTED"}
           >
             {t("proRequestList.tabQuoted")}
           </button>
@@ -498,24 +488,18 @@ export default function ProRequestListClient() {
 
         {/* 2뎁스 서브 탭 (보낸 견적 선택 시에만 노출) */}
         {filterType === "QUOTED" && (
-          <div className="flex space-x-2 pb-3">
+          <div className="flex gap-2">
             <button
               onClick={() => setQuotedSubTab("IN_PROGRESS")}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-full transition ${
-                quotedSubTab === "IN_PROGRESS"
-                  ? "bg-[#176b57]/10 text-[#176b57] border border-[#176b57]/30"
-                  : "text-[#374151] hover:text-[#6B7280] border border-gray-200"
-              }`}
+              aria-pressed={quotedSubTab === "IN_PROGRESS"}
+              className="ds-chip"
             >
               {t("proRequestList.subTabInProgress")}
             </button>
             <button
               onClick={() => setQuotedSubTab("ARCHIVED")}
-              className={`flex-1 py-1.5 text-xs font-bold rounded-full transition ${
-                quotedSubTab === "ARCHIVED"
-                  ? "bg-gray-100 text-[#1F2937] border border-gray-300"
-                  : "text-[#374151] hover:text-[#6B7280] border border-gray-200"
-              }`}
+              aria-pressed={quotedSubTab === "ARCHIVED"}
+              className="ds-chip"
             >
               {t("proRequestList.subTabArchived")}
             </button>
@@ -523,19 +507,32 @@ export default function ProRequestListClient() {
         )}
       </header>
 
-      <div className="px-6 pt-4 space-y-3">
+      <div className="px-4 pt-3 space-y-3 sm:px-8">
         {!isAcceptingRequests ? (
-          <div className="flex flex-col items-center justify-center p-12 bg-white rounded-2xl border border-gray-200 shadow-sm mt-4 text-center">
-            <span className="text-4xl mb-4 opacity-80">🔒</span>
-            <h2 className="text-lg font-black text-[#1F2937] mb-2">
+          <div className="ds-card mt-2 flex flex-col items-center justify-center px-6 py-12 text-center">
+            <span className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#eef1ec] text-[#56665f]">
+              <svg
+                aria-hidden="true"
+                className="h-8 w-8"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M6 10.5h12v9.5H6z" />
+              </svg>
+            </span>
+            <h2 className="text-lg font-bold text-[#142522] mb-2">
               {t("proRequestList.vacationTitle")}
             </h2>
-            <p className="text-sm text-[#6B7280] max-w-xs leading-relaxed mb-4">
+            <p className="text-[15px] text-[#56665f] max-w-xs leading-relaxed mb-5">
               {t("proRequestList.vacationDesc")}
             </p>
             <button
               onClick={() => router.push("/profile")}
-              className="bg-[#176b57] hover:bg-[#124c40] text-white font-black py-2 px-6 rounded-full text-sm transition shadow-lg shadow-[#176b57]/20"
+              className="ds-btn ds-btn--primary"
             >
               {t("proRequestList.vacationBtn")}
             </button>
@@ -544,21 +541,14 @@ export default function ProRequestListClient() {
           <>
             {/* 보관함 CS 방어 배너 */}
             {filterType === "QUOTED" && quotedSubTab === "ARCHIVED" && (
-              <div
-                className="flex gap-3 items-start text-sm leading-relaxed p-4 rounded-2xl"
-                style={{
-                  background: "#FFF7F0",
-                  border: "1px solid #F3E2D9",
-                  borderLeft: "3px solid #176b57",
-                }}
-              >
+              <div className="flex items-start gap-3 rounded-[16px] bg-[#e8f3ed] p-4 text-sm leading-relaxed">
                 <span
-                  className="material-symbols-outlined text-[#176b57] shrink-0"
-                  style={{ fontSize: "1.1rem", marginTop: "1px" }}
+                  aria-hidden="true"
+                  className="material-symbols-outlined shrink-0 text-[20px] text-[#176b57]"
                 >
                   lightbulb
                 </span>
-                <p className="text-[#6B7280]">
+                <p className="text-[#2f3f3a]">
                   {t("proRequestList.archiveBanner")}
                 </p>
               </div>
@@ -620,67 +610,54 @@ export default function ProRequestListClient() {
               filterType === "QUOTED" && quotedSubTab === "ARCHIVED" ? (
                 <div className="flex flex-col items-center justify-center py-12 w-full mt-2">
                   <div className="relative flex flex-col items-center">
-                    <div className="relative z-10 w-20 h-20 mb-6 rounded-2xl flex items-center justify-center border border-gray-200 bg-gray-50">
+                    <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#eef1ec] text-[#56665f]">
                       <span
-                        className="material-symbols-outlined text-[#176b57]/70"
-                        style={{ fontSize: "2rem" }}
+                        aria-hidden="true"
+                        className="material-symbols-outlined"
+                        style={{ fontSize: "30px" }}
                       >
                         inventory_2
                       </span>
                     </div>
-                    <h3 className="relative z-10 text-lg font-bold text-[#1F2937] mb-2 tracking-tight">
+                    <h3 className="text-lg font-bold text-[#142522] mb-1">
                       {t("proRequestList.noArchived")}
                     </h3>
-                    <p className="relative z-10 text-sm text-[#374151] text-center max-w-[240px] leading-relaxed">
+                    <p className="text-[15px] text-[#56665f] text-center max-w-[260px] leading-relaxed">
                       {t("proRequestList.noArchivedSubtext")}
                     </p>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col items-center justify-center py-8 w-full">
-                  <div className="relative w-full aspect-square max-w-sm flex items-center justify-center">
-                    <div className="relative z-10 flex flex-col items-center text-center">
-                      <div className="w-32 h-32 mb-8 rounded-xl flex items-center justify-center border border-gray-200 bg-gray-50 -rotate-6 shadow-sm">
-                        <span
-                          className="material-symbols-outlined text-[#176b57]"
-                          style={{
-                            fontSize: "60px",
-                            fontVariationSettings: "'FILL' 1, 'wght' 400",
-                          }}
-                        >
-                          assignment_late
-                        </span>
-                      </div>
-                      <h2 className="text-2xl font-black text-[#1F2937] mb-3 tracking-tight">
-                        {t("proRequestList.emptyTitle")}
-                      </h2>
-                      <p className="text-[#6B7280] max-w-[280px] leading-relaxed text-sm">
-                        {t("proRequestList.emptySubtext")}
-                      </p>
-                    </div>
-                    <div className="absolute top-10 right-4 w-12 h-12 rounded-full flex items-center justify-center opacity-40 border border-[#176b57]/20 bg-[#176b57]/5">
-                      <span
-                        className="material-symbols-outlined text-[#176b57]"
-                        style={{ fontSize: "20px" }}
+                <div className="flex flex-col items-center justify-center py-14 w-full">
+                  <div className="flex flex-col items-center text-center">
+                    <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+                      <svg
+                        aria-hidden="true"
+                        className="h-9 w-9"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={1.75}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                       >
-                        bolt
-                      </span>
+                        <path d="M3.75 13.25 6.1 6.1A2 2 0 0 1 8 4.75h8a2 2 0 0 1 1.9 1.35l2.35 7.15v5.25a1.75 1.75 0 0 1-1.75 1.75h-13a1.75 1.75 0 0 1-1.75-1.75z" />
+                        <path d="M3.75 13.25h4.1L9 15.5h6l1.15-2.25h4.1" />
+                      </svg>
                     </div>
-                    <div className="absolute bottom-20 left-4 w-16 h-16 rounded-2xl flex items-center justify-center opacity-30 rotate-12 border border-purple-200 bg-purple-50">
-                      <span
-                        className="material-symbols-outlined text-purple-400"
-                        style={{ fontSize: "24px" }}
-                      >
-                        history
-                      </span>
-                    </div>
+                    <h2 className="text-xl font-bold text-[#142522] mb-2">
+                      {t("proRequestList.emptyTitle")}
+                    </h2>
+                    <p className="text-[#56665f] max-w-[280px] leading-relaxed text-[15px]">
+                      {t("proRequestList.emptySubtext")}
+                    </p>
                   </div>
                   {/* Refresh Feed 버튼 */}
-                  <div className="mt-2 w-full max-w-xs">
+                  <div className="mt-7 w-full max-w-xs">
                     <button
                       onClick={() => setRefreshTrigger((prev) => prev + 1)}
                       disabled={isRefreshing}
-                      className="w-full py-4 rounded-full font-black text-base text-white bg-[#176b57] hover:bg-[#124c40] transition-all active:scale-95 shadow-xl shadow-[#176b57]/20 flex items-center justify-center gap-2 disabled:opacity-70"
+                      className="ds-btn ds-btn--primary ds-btn--block"
                     >
                       {isRefreshing ? (
                         <>
@@ -788,18 +765,13 @@ export default function ProRequestListClient() {
                   return (
                     <div
                       key={req.request_id}
-                      className={`p-4 rounded-lg border transition-all duration-200 hover:-translate-y-0.5 ${
-                        isExpired || isMatchedButNotMe
-                          ? "bg-white border-gray-100 opacity-60"
-                          : isReadLocally && !myQuote
-                            ? "bg-white border-gray-200"
-                            : "bg-white border-gray-200"
+                      className={`ds-card p-4 ${
+                        isExpired || isMatchedButNotMe ? "opacity-60" : ""
                       }`}
-                      style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}
                     >
-                      <div className="flex justify-between items-start mb-2">
-                        <div className="flex items-center gap-3 mb-2">
-                          <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
+                      <div className="flex justify-between items-start gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div className="w-11 h-11 bg-[#eef1ec] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
                             {customerAvatar ? (
                               <img
                                 src={customerAvatar}
@@ -808,7 +780,7 @@ export default function ProRequestListClient() {
                               />
                             ) : (
                               <svg
-                                className="w-5 h-5 text-gray-400"
+                                className="w-6 h-6 text-[#8a958f]"
                                 fill="currentColor"
                                 viewBox="0 0 24 24"
                               >
@@ -816,12 +788,12 @@ export default function ProRequestListClient() {
                               </svg>
                             )}
                           </div>
-                          <div>
-                            <h2 className="text-sm font-medium text-[#1F2937]">
+                          <div className="min-w-0">
+                            <h2 className="text-[15px] font-bold leading-snug text-[#142522]">
                               {customerName}
                               {t("proRequestList.requestTitle")}
                             </h2>
-                            <p className="text-xs text-[#374151]">
+                            <p className="mt-0.5 text-[13px] leading-snug text-[#56665f]">
                               {req.categories?.name_en || req.service_type
                                 ? `${req.categories?.name_en || req.service_type} | `
                                 : ""}
@@ -830,39 +802,35 @@ export default function ProRequestListClient() {
                                 : `카테고리: ${req.categories?.name_en || req.category_id} | 지역: ${req.region_id}`}
                             </p>
                             {customerVerifiedMap[req.customer_id] && (
-                              <span className="inline-flex items-center gap-1 bg-green-50 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full mt-1">
+                              <span className="ds-badge ds-badge--green mt-1.5 mr-1">
                                 {t("proRequestList.verifiedCustomer")}
                               </span>
                             )}
                             {/* ── [확장] 3-15-0 어뷰징 경고 배지 (고수에게만 노출) ── */}
                             {flaggedCustomerIds.has(req.customer_id) && (
-                              <span className="inline-flex items-center gap-1 bg-red-50 text-red-600 text-xs font-bold px-2 py-0.5 rounded-full border border-red-200 mt-1 animate-pulse">
+                              <span className="ds-badge ds-badge--danger mt-1.5">
                                 {t("proRequestList.abuseWarning")}
                               </span>
                             )}
                           </div>
                         </div>
-                        <div className="text-right">
+                        <div className="flex-shrink-0 text-right">
                           <span
-                            className={`inline-block font-semibold px-3 py-1 rounded-full text-xs ${
-                              isClosed
-                                ? "bg-gray-50 text-[#374151] border border-gray-200"
-                                : "bg-[#176b57]/10 text-[#176b57] border border-[#176b57]/20 animate-pulse"
-                            }`}
+                            className={`ds-badge ${isClosed ? "" : "ds-badge--green"}`}
                           >
-                            💡 {req.quote_count} / {req.max_quotes || 5}
+                            {req.quote_count} / {req.max_quotes || 5}
                             {t("proBidding.proCount")}{" "}
                             {isClosed
                               ? t("proRequestList.bidClosed")
                               : t("proRequestList.bidding")}
                           </span>
                           <div
-                            className={`text-xs mt-1 font-bold ${
+                            className={`text-[13px] mt-1.5 font-semibold ${
                               isExpired || isMatchedButNotMe
-                                ? "text-[#6B7280]"
+                                ? "text-[#56665f]"
                                 : isHurrying
-                                  ? "text-[#176b57] animate-pulse"
-                                  : "text-[#6B7280]"
+                                  ? "text-[#b42318]"
+                                  : "text-[#56665f]"
                             }`}
                           >
                             {req.status === "MATCHED"
@@ -874,31 +842,81 @@ export default function ProRequestListClient() {
                         </div>
                       </div>
                       {isReviewed ? (
-                        <div className="mt-3 bg-gray-50 text-[#6B7280] px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2 border border-gray-200">
-                          <span>✅</span> {t("proRequestList.dealDone")}
+                        <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#eef1ec] px-3 py-2.5 text-sm font-semibold text-[#56665f]">
+                          <svg
+                            aria-hidden="true"
+                            className="h-[18px] w-[18px] shrink-0"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                          {t("proRequestList.dealDone")}
                         </div>
                       ) : isAccepted ? (
-                        <div className="mt-3 bg-green-50 text-green-700 px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2 border border-green-200">
-                          <span>🎉</span> {t("proRequestList.matchSuccess")}
+                        <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#e2f2a6] px-3 py-2.5 text-sm font-bold text-[#173e31]">
+                          <svg
+                            aria-hidden="true"
+                            className="h-[18px] w-[18px] shrink-0"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                          {t("proRequestList.matchSuccess")}
                         </div>
                       ) : isMatchedButNotMe ? (
                         <div
-                          className={`mt-3 px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2 border ${
+                          className={`mt-3 flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-sm font-semibold ${
                             isUnreadRefund
-                              ? "bg-green-50 text-green-700 border-green-200"
-                              : "bg-gray-50 text-[#374151] border-gray-100"
+                              ? "bg-[#e8f3ed] text-[#124c40]"
+                              : "bg-[#eef1ec] text-[#56665f]"
                           }`}
                         >
-                          <span>{isUnreadRefund ? "🎁" : "🔒"}</span>
+                          {isUnreadRefund ? (
+                            <svg
+                              aria-hidden="true"
+                              className="h-[18px] w-[18px] shrink-0"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5c-1.5-3-5-3.5-5-1.25S9.5 7.5 12 7.5zm0 0c1.5-3 5-3.5 5-1.25S14.5 7.5 12 7.5z" />
+                            </svg>
+                          ) : (
+                            <svg
+                              aria-hidden="true"
+                              className="h-[18px] w-[18px] shrink-0"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M7 10.5V8a5 5 0 0 1 10 0v2.5M6 10.5h12v9.5H6z" />
+                            </svg>
+                          )}
                           {isUnreadRefund
                             ? t("proRequestList.unreadRefund")
                             : t("proRequestList.closedOther")}
                         </div>
                       ) : myQuote ? (
-                        <div className="mt-3 bg-purple-50 text-purple-600 px-3 py-2 rounded-xl text-sm font-bold flex items-center gap-2 border border-purple-200">
+                        <div className="mt-3 flex items-center gap-2 rounded-[12px] bg-[#e8f3ed] px-3 py-2.5 text-sm font-semibold text-[#124c40]">
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
-                            className="w-4 h-4 text-purple-500 shrink-0"
+                            className="w-[18px] h-[18px] shrink-0"
                             viewBox="0 0 20 20"
                             fill="currentColor"
                             aria-hidden="true"
@@ -920,16 +938,16 @@ export default function ProRequestListClient() {
                           isMatchedButNotMe ||
                           req.status === "CANCELED"
                         }
-                        className={`w-full min-h-[48px] mt-4 font-semibold py-2.5 rounded-lg transition text-sm break-keep ${
+                        className={`ds-btn ds-btn--block mt-3 break-keep ${
                           (isExpired && !isAccepted) ||
                           isMatchedButNotMe ||
                           req.status === "CANCELED"
                             ? isUnreadRefund
-                              ? "bg-green-50 text-green-700 cursor-not-allowed border border-green-200"
-                              : "bg-gray-100 text-[#374151] cursor-not-allowed border border-gray-200"
+                              ? "cursor-not-allowed bg-[#e8f3ed] text-[#124c40] !opacity-100"
+                              : "cursor-not-allowed bg-[#eef1ec] text-[#56665f] !opacity-100"
                             : !myQuote && !isAccepted
-                              ? "bg-[#176b57] hover:bg-[#124c40] text-white shadow-lg shadow-[#176b57]/20"
-                              : "bg-[#176b57]/80 hover:bg-[#176b57] text-white shadow-md shadow-[#176b57]/10"
+                              ? "ds-btn--primary"
+                              : "ds-btn--secondary"
                         }`}
                       >
                         {isAccepted

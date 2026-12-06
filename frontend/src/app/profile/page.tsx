@@ -14,6 +14,12 @@ import { PHILIPPINES_REGIONS } from "@/lib/constants";
 import { mockVerifyProPhone, mockLinkFacebook } from "@/lib/mockAuth";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
+import { REFERRAL_PROGRAM_ENABLED } from "@/lib/features";
+import {
+  ChevronRightIcon,
+  CloseIcon,
+  StarIcon,
+} from "@/components/common/UiIcons";
 
 const DEPTH1_EN: Record<string, string> = {
   "이사/청소": "Moving & Cleaning",
@@ -216,13 +222,16 @@ export default function ProfilePage() {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] p-10 text-center text-[#69756d]">
+      <div
+        role="status"
+        className="min-h-[60vh] bg-[#f7f8f2] p-10 text-center text-[15px] text-[#56665f]"
+      >
         {t("profile.loading")}
       </div>
     );
   if (!userRole)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] p-10 text-center text-red-500">
+      <div className="min-h-[60vh] bg-[#f7f8f2] p-10 text-center text-[15px] text-[#b42318]">
         {t("profile.error")}
       </div>
     );
@@ -230,24 +239,17 @@ export default function ProfilePage() {
   // [기획 핵심] 강제 Early Return (고객일 경우 고수 DB 조회 원천 차단)
   if (userRole === "CUSTOMER") {
     return (
-      <div
-        className="min-h-screen bg-[#f7f7f2] flex flex-col"
-        onClick={() => {}}
-      >
-        {/* 배경 장식 */}
-        <div className="fixed top-0 right-0 -z-10 w-1/2 h-1/2 bg-gradient-to-bl from-[#124c40]/5 to-transparent blur-3xl pointer-events-none" />
-        <div className="fixed bottom-0 left-0 -z-10 w-2/3 h-1/2 bg-gradient-to-tr from-[#cbe1d5]/10 to-transparent blur-3xl pointer-events-none" />
-
+      <div className="min-h-full bg-[#f7f8f2] flex flex-col" onClick={() => {}}>
         {/* 헤더 */}
-        <header className="bg-white/80 backdrop-blur-xl border-b border-slate-200/50 shadow-sm sticky top-0 z-10">
-          <div className="max-w-xl mx-auto w-full px-6 h-16 flex items-center">
-            <h1 className="font-headline font-bold text-lg tracking-tight text-[#173c31]">
+        <header className="pt-5 pb-1 lg:pt-8">
+          <div className="max-w-xl mx-auto w-full px-4 flex items-center sm:px-8">
+            <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#142522] lg:text-[28px]">
               {t("profile.title")}
             </h1>
           </div>
         </header>
 
-        <main className="flex-1 max-w-xl mx-auto w-full px-6 pt-8 space-y-8 pb-24">
+        <main className="flex-1 max-w-xl mx-auto w-full px-4 pt-4 space-y-5 pb-24 sm:px-8">
           <ProfileHeader
             user={sessionUser}
             role="CUSTOMER"
@@ -258,7 +260,254 @@ export default function ProfilePage() {
           <CustomerProfile user={sessionUser} />
           <CustomerSupportSection />
 
-          {/* Invite & Earn */}
+          {/* Invite & Earn — 추천인 프로그램 폐기(2026-10-01)로 비노출 */}
+          {REFERRAL_PROGRAM_ENABLED && (
+            <div className="relative overflow-hidden bg-gradient-to-br from-[#176b57] to-[#21846b] rounded-2xl p-8 shadow-xl">
+              {/* 장식 원 */}
+              <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+              <div className="absolute -bottom-10 -left-6 w-32 h-32 bg-[#cbe1d5]/20 rounded-full blur-xl pointer-events-none" />
+              <div className="relative z-10 flex flex-col gap-4">
+                <span className="material-symbols-outlined text-[32px] text-white/80">
+                  featured_seasonal
+                </span>
+                <div>
+                  <p className="font-bold text-lg text-white leading-snug">
+                    Invite your friends &amp; earn credits together
+                  </p>
+                  <p className="text-sm text-white/70 mt-1">
+                    Get $20 for every friend you invite to the curated platform.
+                  </p>
+                </div>
+                <button
+                  onClick={() => router.push("/referral")}
+                  className="self-start bg-white text-[#176b57] px-5 py-3 rounded-xl text-sm font-bold hover:bg-white/90 transition"
+                >
+                  Send Invite
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* 로그아웃 + 탈퇴 버튼 (가로) */}
+          <div className="pt-2 flex justify-center items-center gap-1">
+            <button
+              onClick={handleLogout}
+              className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-semibold text-[#b42318] transition hover:text-[#8f1c13]"
+            >
+              {t("profile.logout")}
+            </button>
+            <span aria-hidden="true" className="w-px h-4 bg-[#dde3da]" />
+            <button
+              onClick={() => {
+                setShowWithdrawModal(true);
+                setWithdrawReason("");
+                setWithdrawConfirmText("");
+              }}
+              className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-semibold text-[#b42318] transition hover:text-[#8f1c13]"
+            >
+              {t("profile.withdraw")}
+            </button>
+          </div>
+
+          {/* Legal Links */}
+          <div className="pb-8 flex flex-wrap justify-center gap-x-1">
+            <Link
+              href="/legal/TERMS"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
+            >
+              {t("footer.terms")}
+            </Link>
+            <span
+              aria-hidden="true"
+              className="self-center text-[13px] text-[#a3ada7]"
+            >
+              ·
+            </span>
+            <Link
+              href="/legal/PRIVACY"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
+            >
+              {t("footer.privacy")}
+            </Link>
+            <span
+              aria-hidden="true"
+              className="self-center text-[13px] text-[#a3ada7]"
+            >
+              ·
+            </span>
+            <Link
+              href="/support/customer/refund"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
+            >
+              {t("footer.refund")}
+            </Link>
+            <span
+              aria-hidden="true"
+              className="self-center text-[13px] text-[#a3ada7]"
+            >
+              ·
+            </span>
+            <Link
+              href="/support/inquiry"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
+            >
+              {t("footer.contactUs")}
+            </Link>
+            <span
+              aria-hidden="true"
+              className="self-center text-[13px] text-[#a3ada7]"
+            >
+              ·
+            </span>
+            <Link
+              href="/support/business-info"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
+            >
+              {t("footer.businessInfo")}
+            </Link>
+          </div>
+        </main>
+
+        {/* ── 회원 탈퇴 모달 (CUSTOMER) ── */}
+        {showWithdrawModal && (
+          <div className="ds-sheet-backdrop !z-[300]">
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("profile.withdrawModalTitle")}
+              className="ds-sheet flex flex-col gap-4"
+            >
+              <div className="text-center">
+                <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#fdf1f0] text-[#b42318]">
+                  <svg
+                    aria-hidden="true"
+                    className="h-7 w-7"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                    <path d="M9 16l-4-4 4-4M5 12h10" />
+                  </svg>
+                </span>
+                <h3 className="text-lg font-bold text-[#142522]">
+                  {t("profile.withdrawModalTitle")}
+                </h3>
+                <p className="text-[15px] text-[#56665f] mt-1 leading-relaxed">
+                  {t("profile.withdrawModalDesc")}
+                </p>
+              </div>
+
+              {/* 탈퇴 사유 선택 */}
+              <div>
+                <p className="text-[13px] font-semibold text-[#2f3f3a] mb-2">
+                  {t("profile.withdrawReasonLabel")}
+                </p>
+                <select
+                  value={withdrawReason}
+                  onChange={(e) => setWithdrawReason(e.target.value)}
+                  className="ds-input"
+                >
+                  <option value="">
+                    {t("profile.withdrawReasonPlaceholder")}
+                  </option>
+                  <option value="서비스 불만족">
+                    {t("profile.withdrawReason1")}
+                  </option>
+                  <option value="이용 빈도 낮음">
+                    {t("profile.withdrawReason2")}
+                  </option>
+                  <option value="개인정보 우려">
+                    {t("profile.withdrawReason3")}
+                  </option>
+                  <option value="다른 서비스 이용">
+                    {t("profile.withdrawReason4")}
+                  </option>
+                  <option value="기타">{t("profile.withdrawReason5")}</option>
+                </select>
+              </div>
+
+              {/* 확인 텍스트 입력 */}
+              <div>
+                <p className="text-[13px] font-semibold text-[#2f3f3a] mb-2">
+                  {t("profile.withdrawConfirmLabel")}{" "}
+                  <span className="text-[#b42318]">
+                    {t("profile.withdrawConfirmHighlight")}
+                  </span>
+                  {t("profile.withdrawConfirmSuffix")}
+                </p>
+                <input
+                  type="text"
+                  value={withdrawConfirmText}
+                  onChange={(e) => setWithdrawConfirmText(e.target.value)}
+                  placeholder={t("profile.withdrawConfirmPlaceholder")}
+                  className="ds-input text-center !font-bold placeholder:text-[#a3ada7]"
+                  disabled={withdrawing}
+                />
+              </div>
+
+              {/* 버튼 */}
+              <div className="flex gap-2 mt-1">
+                <button
+                  onClick={() => setShowWithdrawModal(false)}
+                  disabled={withdrawing}
+                  className="ds-btn ds-btn--secondary flex-1"
+                >
+                  {t("profile.withdrawCancelBtn")}
+                </button>
+                <button
+                  onClick={handleWithdraw}
+                  disabled={
+                    withdrawConfirmText !==
+                      t("profile.withdrawConfirmKeyword") || withdrawing
+                  }
+                  className={`ds-btn flex-1 disabled:!opacity-100 ${
+                    withdrawConfirmText ===
+                      t("profile.withdrawConfirmKeyword") && !withdrawing
+                      ? "bg-[#b42318] text-white hover:bg-[#8f1c13]"
+                      : "bg-[#eef1ec] text-[#8a958f] cursor-not-allowed"
+                  }`}
+                >
+                  {withdrawing
+                    ? t("profile.withdrawing")
+                    : t("profile.withdrawSubmitBtn")}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-full bg-[#f7f8f2] flex flex-col">
+      {/* 헤더 */}
+      <header className="pt-5 pb-1 lg:pt-8">
+        <div className="max-w-xl mx-auto w-full px-4 flex items-center sm:px-8">
+          <h1 className="text-[22px] font-bold tracking-[-0.01em] text-[#142522] lg:text-[28px]">
+            {t("profile.title")}
+          </h1>
+        </div>
+      </header>
+
+      <main className="flex-1 max-w-xl mx-auto w-full px-4 pt-4 space-y-5 pb-24 sm:px-8">
+        <ProfileHeader
+          user={sessionUser}
+          role="PRO"
+          tableName="pro_profiles"
+          idColumn="pro_id"
+          onLogout={handleLogout}
+          reviewHref="/pro/reviews"
+        />
+        <ProProfile user={sessionUser} />
+        <CustomerSupportSection />
+
+        {/* Invite & Earn — 추천인 프로그램 폐기(2026-10-01)로 비노출 */}
+        {REFERRAL_PROGRAM_ENABLED && (
           <div className="relative overflow-hidden bg-gradient-to-br from-[#176b57] to-[#21846b] rounded-2xl p-8 shadow-xl">
             {/* 장식 원 */}
             <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
@@ -283,270 +532,82 @@ export default function ProfilePage() {
               </button>
             </div>
           </div>
-
-          {/* 로그아웃 + 탈퇴 버튼 (가로) */}
-          <div className="pt-4 pb-2 flex justify-center items-center gap-4">
-            <button
-              onClick={handleLogout}
-              className="text-sm text-[#ba1a1a] font-medium hover:text-[#ba1a1a]/80 transition"
-            >
-              {t("profile.logout")}
-            </button>
-            <span className="w-[1px] h-3 bg-[#d8dfd7]" />
-            <button
-              onClick={() => {
-                setShowWithdrawModal(true);
-                setWithdrawReason("");
-                setWithdrawConfirmText("");
-              }}
-              className="text-sm text-[#ba1a1a] font-medium hover:text-[#ba1a1a]/80 transition"
-            >
-              {t("profile.withdraw")}
-            </button>
-          </div>
-
-          {/* Legal Links */}
-          <div className="pt-1 pb-12 flex flex-wrap justify-center gap-x-3 gap-y-1">
-            <Link
-              href="/legal/TERMS"
-              className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
-            >
-              {t("footer.terms")}
-            </Link>
-            <span className="text-xs text-[#d8dfd7]">·</span>
-            <Link
-              href="/legal/PRIVACY"
-              className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
-            >
-              {t("footer.privacy")}
-            </Link>
-            <span className="text-xs text-[#d8dfd7]">·</span>
-            <Link
-              href="/support/customer/refund"
-              className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
-            >
-              {t("footer.refund")}
-            </Link>
-            <span className="text-xs text-[#d8dfd7]">·</span>
-            <Link
-              href="/support/inquiry"
-              className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
-            >
-              {t("footer.contactUs")}
-            </Link>
-            <span className="text-xs text-[#d8dfd7]">·</span>
-            <Link
-              href="/support/business-info"
-              className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
-            >
-              {t("footer.businessInfo")}
-            </Link>
-          </div>
-        </main>
-
-        {/* ── 회원 탈퇴 모달 (CUSTOMER) ── */}
-        {showWithdrawModal && (
-          <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-4">
-              <div className="text-center">
-                <span className="text-4xl block mb-2">😢</span>
-                <h3 className="text-lg font-black text-gray-800">
-                  {t("profile.withdrawModalTitle")}
-                </h3>
-                <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                  {t("profile.withdrawModalDesc")}
-                </p>
-              </div>
-
-              {/* 탈퇴 사유 선택 */}
-              <div>
-                <p className="text-xs font-bold text-gray-600 mb-2">
-                  {t("profile.withdrawReasonLabel")}
-                </p>
-                <select
-                  value={withdrawReason}
-                  onChange={(e) => setWithdrawReason(e.target.value)}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-red-300"
-                >
-                  <option value="">
-                    {t("profile.withdrawReasonPlaceholder")}
-                  </option>
-                  <option value="서비스 불만족">
-                    {t("profile.withdrawReason1")}
-                  </option>
-                  <option value="이용 빈도 낮음">
-                    {t("profile.withdrawReason2")}
-                  </option>
-                  <option value="개인정보 우려">
-                    {t("profile.withdrawReason3")}
-                  </option>
-                  <option value="다른 서비스 이용">
-                    {t("profile.withdrawReason4")}
-                  </option>
-                  <option value="기타">{t("profile.withdrawReason5")}</option>
-                </select>
-              </div>
-
-              {/* 확인 텍스트 입력 */}
-              <div>
-                <p className="text-xs font-bold text-gray-600 mb-2">
-                  {t("profile.withdrawConfirmLabel")}{" "}
-                  <span className="text-red-500">
-                    {t("profile.withdrawConfirmHighlight")}
-                  </span>
-                  {t("profile.withdrawConfirmSuffix")}
-                </p>
-                <input
-                  type="text"
-                  value={withdrawConfirmText}
-                  onChange={(e) => setWithdrawConfirmText(e.target.value)}
-                  placeholder={t("profile.withdrawConfirmPlaceholder")}
-                  className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-red-300 placeholder:text-gray-300"
-                  disabled={withdrawing}
-                />
-              </div>
-
-              {/* 버튼 */}
-              <div className="flex gap-2 mt-1">
-                <button
-                  onClick={() => setShowWithdrawModal(false)}
-                  disabled={withdrawing}
-                  className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 transition"
-                >
-                  {t("profile.withdrawCancelBtn")}
-                </button>
-                <button
-                  onClick={handleWithdraw}
-                  disabled={
-                    withdrawConfirmText !==
-                      t("profile.withdrawConfirmKeyword") || withdrawing
-                  }
-                  className={`flex-1 py-3 rounded-xl font-bold text-sm transition ${
-                    withdrawConfirmText ===
-                      t("profile.withdrawConfirmKeyword") && !withdrawing
-                      ? "bg-red-500 hover:bg-red-600 text-white"
-                      : "bg-gray-100 text-gray-300 cursor-not-allowed"
-                  }`}
-                >
-                  {withdrawing
-                    ? t("profile.withdrawing")
-                    : t("profile.withdrawSubmitBtn")}
-                </button>
-              </div>
-            </div>
-          </div>
         )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-[#f7f7f2] flex flex-col">
-      {/* 배경 장식 */}
-      <div className="fixed top-0 right-0 -z-10 w-1/2 h-1/2 bg-gradient-to-bl from-[#124c40]/5 to-transparent blur-3xl pointer-events-none" />
-      <div className="fixed bottom-0 left-0 -z-10 w-2/3 h-1/2 bg-gradient-to-tr from-[#cbe1d5]/10 to-transparent blur-3xl pointer-events-none" />
-
-      {/* 헤더 */}
-      <header className="bg-white/80 backdrop-blur-xl border-b border-slate-200/50 shadow-sm sticky top-0 z-10">
-        <div className="max-w-xl mx-auto w-full px-6 h-16 flex items-center">
-          <h1 className="font-headline font-bold text-lg tracking-tight text-[#173c31]">
-            {t("profile.title")}
-          </h1>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-xl mx-auto w-full px-6 pt-8 space-y-8 pb-24">
-        <ProfileHeader
-          user={sessionUser}
-          role="PRO"
-          tableName="pro_profiles"
-          idColumn="pro_id"
-          onLogout={handleLogout}
-          reviewHref="/pro/reviews"
-        />
-        <ProProfile user={sessionUser} />
-        <CustomerSupportSection />
-
-        {/* Invite & Earn */}
-        <div className="relative overflow-hidden bg-gradient-to-br from-[#176b57] to-[#21846b] rounded-2xl p-8 shadow-xl">
-          {/* 장식 원 */}
-          <div className="absolute -top-8 -right-8 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-          <div className="absolute -bottom-10 -left-6 w-32 h-32 bg-[#cbe1d5]/20 rounded-full blur-xl pointer-events-none" />
-          <div className="relative z-10 flex flex-col gap-4">
-            <span className="material-symbols-outlined text-[32px] text-white/80">
-              featured_seasonal
-            </span>
-            <div>
-              <p className="font-bold text-lg text-white leading-snug">
-                Invite your friends &amp; earn credits together
-              </p>
-              <p className="text-sm text-white/70 mt-1">
-                Get $20 for every friend you invite to the curated platform.
-              </p>
-            </div>
-            <button
-              onClick={() => router.push("/referral")}
-              className="self-start bg-white text-[#176b57] px-5 py-3 rounded-xl text-sm font-bold hover:bg-white/90 transition"
-            >
-              Send Invite
-            </button>
-          </div>
-        </div>
 
         {/* 로그아웃 + 탈퇴 버튼 (가로) */}
-        <div className="pt-4 pb-2 flex justify-center items-center gap-4">
+        <div className="pt-2 flex justify-center items-center gap-1">
           <button
             onClick={handleLogout}
-            className="text-sm text-[#ba1a1a] font-medium hover:text-[#ba1a1a]/80 transition"
+            className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-semibold text-[#b42318] transition hover:text-[#8f1c13]"
           >
             {t("profile.logout")}
           </button>
-          <span className="w-[1px] h-3 bg-[#d8dfd7]" />
+          <span aria-hidden="true" className="w-px h-4 bg-[#dde3da]" />
           <button
             onClick={() => {
               setShowWithdrawModal(true);
               setWithdrawReason("");
               setWithdrawConfirmText("");
             }}
-            className="text-sm text-[#ba1a1a] font-medium hover:text-[#ba1a1a]/80 transition"
+            className="inline-flex min-h-[44px] items-center px-3 text-[15px] font-semibold text-[#b42318] transition hover:text-[#8f1c13]"
           >
             {t("profile.withdraw")}
           </button>
         </div>
 
         {/* Legal Links */}
-        <div className="pt-1 pb-12 flex flex-wrap justify-center gap-x-3 gap-y-1">
+        <div className="pb-8 flex flex-wrap justify-center gap-x-1">
           <Link
             href="/legal/TERMS"
-            className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
+            className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
           >
             {t("footer.terms")}
           </Link>
-          <span className="text-xs text-[#d8dfd7]">·</span>
+          <span
+            aria-hidden="true"
+            className="self-center text-[13px] text-[#a3ada7]"
+          >
+            ·
+          </span>
           <Link
             href="/legal/PRIVACY"
-            className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
+            className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
           >
             {t("footer.privacy")}
           </Link>
-          <span className="text-xs text-[#d8dfd7]">·</span>
+          <span
+            aria-hidden="true"
+            className="self-center text-[13px] text-[#a3ada7]"
+          >
+            ·
+          </span>
           <Link
             href="/support/customer/refund"
-            className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
+            className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
           >
             {t("footer.refund")}
           </Link>
-          <span className="text-xs text-[#d8dfd7]">·</span>
+          <span
+            aria-hidden="true"
+            className="self-center text-[13px] text-[#a3ada7]"
+          >
+            ·
+          </span>
           <Link
             href="/support/inquiry"
-            className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
+            className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
           >
             {t("footer.contactUs")}
           </Link>
-          <span className="text-xs text-[#d8dfd7]">·</span>
+          <span
+            aria-hidden="true"
+            className="self-center text-[13px] text-[#a3ada7]"
+          >
+            ·
+          </span>
           <Link
             href="/support/business-info"
-            className="text-xs text-[#526058] font-medium hover:text-[#124c40] transition"
+            className="inline-flex min-h-[44px] items-center px-1.5 text-[13px] font-medium text-[#56665f] transition hover:text-[#176b57]"
           >
             {t("footer.businessInfo")}
           </Link>
@@ -555,27 +616,46 @@ export default function ProfilePage() {
 
       {/* ── 회원 탈퇴 모달 (PRO) ── */}
       {showWithdrawModal && (
-        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl p-6 flex flex-col gap-4">
+        <div className="ds-sheet-backdrop !z-[300]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("profile.withdrawModalTitle")}
+            className="ds-sheet flex flex-col gap-4"
+          >
             <div className="text-center">
-              <span className="text-4xl block mb-2">😢</span>
-              <h3 className="text-lg font-black text-gray-800">
+              <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#fdf1f0] text-[#b42318]">
+                <svg
+                  aria-hidden="true"
+                  className="h-7 w-7"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" />
+                  <path d="M9 16l-4-4 4-4M5 12h10" />
+                </svg>
+              </span>
+              <h3 className="text-lg font-bold text-[#142522]">
                 {t("profile.withdrawModalTitle")}
               </h3>
-              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+              <p className="text-[15px] text-[#56665f] mt-1 leading-relaxed">
                 {t("profile.withdrawModalDesc")}
               </p>
             </div>
 
             {/* 탈퇴 사유 선택 */}
             <div>
-              <p className="text-xs font-bold text-gray-600 mb-2">
+              <p className="text-[13px] font-semibold text-[#2f3f3a] mb-2">
                 {t("profile.withdrawReasonLabel")}
               </p>
               <select
                 value={withdrawReason}
                 onChange={(e) => setWithdrawReason(e.target.value)}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-red-300"
+                className="ds-input"
               >
                 <option value="">
                   {t("profile.withdrawReasonPlaceholder")}
@@ -598,9 +678,9 @@ export default function ProfilePage() {
 
             {/* 확인 텍스트 입력 */}
             <div>
-              <p className="text-xs font-bold text-gray-600 mb-2">
+              <p className="text-[13px] font-semibold text-[#2f3f3a] mb-2">
                 {t("profile.withdrawConfirmLabel")}{" "}
-                <span className="text-red-500">
+                <span className="text-[#b42318]">
                   {t("profile.withdrawConfirmHighlight")}
                 </span>
                 {t("profile.withdrawConfirmSuffix")}
@@ -610,7 +690,7 @@ export default function ProfilePage() {
                 value={withdrawConfirmText}
                 onChange={(e) => setWithdrawConfirmText(e.target.value)}
                 placeholder={t("profile.withdrawConfirmPlaceholder")}
-                className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-red-300 placeholder:text-gray-300"
+                className="ds-input text-center !font-bold placeholder:text-[#a3ada7]"
                 disabled={withdrawing}
               />
             </div>
@@ -620,7 +700,7 @@ export default function ProfilePage() {
               <button
                 onClick={() => setShowWithdrawModal(false)}
                 disabled={withdrawing}
-                className="flex-1 py-3 rounded-xl border border-gray-200 text-gray-600 font-bold text-sm hover:bg-gray-50 transition"
+                className="ds-btn ds-btn--secondary flex-1"
               >
                 {t("profile.withdrawCancelBtn")}
               </button>
@@ -630,11 +710,11 @@ export default function ProfilePage() {
                   withdrawConfirmText !== t("profile.withdrawConfirmKeyword") ||
                   withdrawing
                 }
-                className={`flex-1 py-3 rounded-xl font-bold text-sm transition ${
+                className={`ds-btn flex-1 disabled:!opacity-100 ${
                   withdrawConfirmText === t("profile.withdrawConfirmKeyword") &&
                   !withdrawing
-                    ? "bg-red-500 hover:bg-red-600 text-white"
-                    : "bg-gray-100 text-gray-300 cursor-not-allowed"
+                    ? "bg-[#b42318] text-white hover:bg-[#8f1c13]"
+                    : "bg-[#eef1ec] text-[#8a958f] cursor-not-allowed"
                 }`}
               >
                 {withdrawing
@@ -953,14 +1033,11 @@ function ProfileHeader({
     nickname || user.email?.split("@")[0] || t("profile.proDefaultName");
 
   return (
-    <div
-      className="bg-white rounded-2xl p-8 text-center space-y-6"
-      style={{ boxShadow: "0 32px 64px -15px rgba(0, 15, 93, 0.06)" }}
-    >
+    <div className="ds-card p-6 text-center space-y-5">
       {/* 아바타 */}
       <div className="flex flex-col items-center gap-4">
         <div className="relative">
-          <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-[#124c40]/5 bg-gradient-to-br from-[#edf0e8] to-[#e6ebe1] flex items-center justify-center shadow-sm">
+          <div className="w-[88px] h-[88px] rounded-full overflow-hidden border border-[#dde3da] bg-[#eef1ec] flex items-center justify-center">
             {avatarUrl ? (
               <img
                 src={avatarUrl}
@@ -969,7 +1046,7 @@ function ProfileHeader({
               />
             ) : (
               <svg
-                className="w-12 h-12 text-[#69756d]"
+                className="w-11 h-11 text-[#8a958f]"
                 fill="currentColor"
                 viewBox="0 0 24 24"
               >
@@ -978,7 +1055,7 @@ function ProfileHeader({
             )}
           </div>
           {uploading && (
-            <div className="absolute inset-0 w-24 h-24 rounded-full bg-black/40 flex items-center justify-center">
+            <div className="absolute inset-0 w-[88px] h-[88px] rounded-full bg-black/40 flex items-center justify-center">
               <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
             </div>
           )}
@@ -986,20 +1063,20 @@ function ProfileHeader({
 
         {/* 이름 + 역할 + 이메일 */}
         <div className="space-y-1">
-          <h2 className="font-headline font-extrabold text-2xl text-[#124c40]">
+          <h2 className="text-[22px] font-bold text-[#142522]">
             {displayName}
           </h2>
-          <p className="text-[#526058] text-sm opacity-70">
+          <p className="text-[15px] text-[#56665f]">
             {user.email || t("profile.noEmail")}
           </p>
           {reviewHref && reviewStats.count > 0 && (
             <button
               onClick={() => (window.location.href = reviewHref)}
-              className="inline-flex items-center gap-1.5 bg-amber-400/10 text-amber-600 text-xs font-bold px-3 py-1 rounded-full mt-1 hover:bg-amber-400/20 transition"
+              className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#fff8e8] px-4 text-sm font-bold text-[#7a4a06] transition hover:bg-[#fdefcc]"
             >
-              <span>★</span>
+              <StarIcon className="h-4 w-4 text-[#f5a524]" />
               <span>{reviewStats.avg.toFixed(1)}</span>
-              <span className="opacity-70">
+              <span className="font-semibold text-[#8a5a12]">
                 ({reviewStats.count}
                 {t("profile.proReviewCount")})
               </span>
@@ -1010,7 +1087,8 @@ function ProfileHeader({
         {/* 계정 설정 버튼 */}
         <button
           onClick={() => setShowSettings(!showSettings)}
-          className="border border-[#124c40] text-[#124c40] px-8 py-2.5 rounded-lg text-sm font-medium hover:bg-[#124c40]/5 transition"
+          aria-expanded={showSettings}
+          className="ds-btn ds-btn--secondary px-8"
         >
           {t("profile.accountSettings")}
         </button>
@@ -1020,14 +1098,14 @@ function ProfileHeader({
       <div
         className={`transition-all duration-300 ease-in-out overflow-hidden ${showSettings ? "max-h-[600px] opacity-100" : "max-h-0 opacity-0"}`}
       >
-        <div className="text-left space-y-5 border-t border-[#d8dfd7]/40 pt-6">
+        <div className="text-left space-y-5 border-t border-[#eef1ec] pt-5">
           {/* 프로필 사진 변경 */}
           <div className="space-y-3">
-            <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+            <label className="text-[13px] font-semibold text-[#56665f]">
               {t("profile.photoLabel")}
             </label>
             <div className="flex items-center gap-4">
-              <div className="w-20 h-20 rounded-full overflow-hidden bg-[#edf0e8] flex items-center justify-center ring-2 ring-[#d8dfd7]/30">
+              <div className="w-20 h-20 shrink-0 rounded-full overflow-hidden bg-[#eef1ec] flex items-center justify-center border border-[#dde3da]">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
@@ -1036,7 +1114,7 @@ function ProfileHeader({
                   />
                 ) : (
                   <svg
-                    className="w-10 h-10 text-[#69756d]"
+                    className="w-10 h-10 text-[#8a958f]"
                     fill="currentColor"
                     viewBox="0 0 24 24"
                   >
@@ -1048,7 +1126,7 @@ function ProfileHeader({
                 <button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploading || cooldownRemaining > 0}
-                  className="bg-[#f1f3ed] hover:bg-[#edf0e8] text-[#22352c] font-medium text-sm px-4 py-2.5 rounded-xl border border-[#d8dfd7]/50 transition disabled:opacity-50"
+                  className="ds-btn ds-btn--secondary ds-btn--sm"
                 >
                   {uploading
                     ? t("profile.photoUploading")
@@ -1056,7 +1134,7 @@ function ProfileHeader({
                       ? `${cooldownRemaining} ${t("profile.photoCooldown")}`
                       : t("profile.photoUploadBtn")}
                 </button>
-                <span className="text-xs text-[#526058]">
+                <span className="text-[13px] text-[#56665f]">
                   {t("profile.proPhotoSpec")}
                 </span>
               </div>
@@ -1072,9 +1150,9 @@ function ProfileHeader({
 
           {/* 활동명 수정 */}
           <div className="space-y-3">
-            <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+            <label className="text-[13px] font-semibold text-[#56665f]">
               {t("profile.nicknameLabel")}
-              <span className="ml-2 text-xs text-[#69756d] font-normal normal-case tracking-normal">
+              <span className="ml-2 text-[13px] text-[#6b7872] font-normal">
                 {t("profile.proNicknameRule")}
               </span>
             </label>
@@ -1089,17 +1167,17 @@ function ProfileHeader({
                   }}
                   placeholder={t("profile.nicknamePlaceholder")}
                   maxLength={20}
-                  className={`w-full bg-[#f1f3ed] border-b-2 px-4 py-3 rounded-t-lg focus:outline-none transition text-sm text-[#22352c] placeholder:text-[#69756d]/50 ${
+                  className={`ds-input !pr-10 placeholder:text-[#8a958f] ${
                     nicknameStatus === "taken" || nicknameStatus === "error"
-                      ? "border-[#ba1a1a]"
+                      ? "!border-[#b42318]"
                       : nicknameStatus === "available"
-                        ? "border-green-500"
-                        : "border-transparent focus:border-[#124c40]"
+                        ? "!border-[#176b57]"
+                        : ""
                   }`}
                 />
                 {nicknameStatus === "checking" && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <div className="w-4 h-4 border-2 border-[#124c40] border-t-transparent rounded-full animate-spin"></div>
+                    <div className="w-4 h-4 border-2 border-[#dde3da] border-t-[#176b57] rounded-full animate-spin"></div>
                   </div>
                 )}
               </div>
@@ -1110,7 +1188,7 @@ function ProfileHeader({
                   nicknameStatus !== "available" ||
                   nicknameCooldown > 0
                 }
-                className="bg-[#176b57] hover:bg-[#124c40] text-white font-bold px-5 py-3 rounded-xl transition text-sm whitespace-nowrap disabled:bg-[#edf0e8] disabled:text-[#69756d] disabled:cursor-not-allowed"
+                className="ds-btn ds-btn--primary shrink-0 whitespace-nowrap disabled:!bg-[#dde3da] disabled:!text-[#56665f] disabled:!opacity-100 disabled:cursor-not-allowed"
               >
                 {saving
                   ? t("profile.nicknameSaving")
@@ -1125,12 +1203,12 @@ function ProfileHeader({
             {/* 중복 체크 메시지 */}
             {nicknameMsg && (
               <p
-                className={`text-xs font-medium pl-1 ${
+                className={`text-[13px] font-medium pl-1 ${
                   nicknameStatus === "taken" || nicknameStatus === "error"
-                    ? "text-[#ba1a1a]"
+                    ? "text-[#b42318]"
                     : nicknameStatus === "available"
-                      ? "text-green-600"
-                      : "text-[#526058]"
+                      ? "text-[#176b57]"
+                      : "text-[#56665f]"
                 }`}
               >
                 {nicknameMsg}
@@ -1218,37 +1296,47 @@ function CustomerProfile({ user }: { user: any }) {
   };
 
   return (
-    <div
-      className="bg-white rounded-2xl overflow-hidden"
-      style={{ boxShadow: "0 32px 64px -15px rgba(0, 15, 93, 0.06)" }}
-    >
-      <div className="divide-y divide-[#d8dfd7]/20">
+    <div className="ds-card overflow-hidden">
+      <div className="divide-y divide-[#eef1ec]">
         {/* 이메일 */}
-        <div className="flex flex-col p-5">
-          <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] mb-1">
+        <div className="flex flex-col px-5 py-4">
+          <span className="text-[13px] font-semibold text-[#56665f] mb-1">
             {t("profile.emailLabel")}
           </span>
-          <span className="text-[#22352c] font-medium text-sm">
+          <span className="text-[15px] font-medium text-[#142522] break-all">
             {user.email || t("profile.noEmailInfo")}
           </span>
         </div>
 
         {/* 전화번호 */}
         {phoneData?.is_phone_verified && phoneData?.phone ? (
-          <div className="flex items-center p-5 gap-3">
+          <div className="flex items-center px-5 py-4 gap-3">
             <div className="flex-1">
-              <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] block mb-1">
+              <span className="text-[13px] font-semibold text-[#56665f] block mb-1">
                 {t("profile.verifiedPhone")}
               </span>
-              <span className="text-[#22352c] font-medium text-sm">
+              <span className="text-[15px] font-medium text-[#142522] break-all">
                 {phoneData.phone}
               </span>
             </div>
-            <span className="text-green-600 text-lg font-bold">✓</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+              <svg
+                aria-hidden="true"
+                className="h-4 w-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
           </div>
         ) : (
-          <div className="flex flex-col p-5 gap-2">
-            <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+          <div className="flex flex-col px-5 py-4 gap-2">
+            <span className="text-[13px] font-semibold text-[#56665f]">
               {t("profile.phoneVerification")}
             </span>
             <div className="flex gap-2">
@@ -1257,20 +1345,20 @@ function CustomerProfile({ user }: { user: any }) {
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder={t("profile.phonePlaceholder")}
-                className="flex-1 bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] placeholder:text-[#69756d]/50 focus:outline-none transition"
+                className="ds-input min-w-0 flex-1 placeholder:text-[#8a958f]"
                 disabled={verifyingPhone}
               />
               <button
                 onClick={handlePhoneVerify}
                 disabled={verifyingPhone || !phoneInput.trim()}
-                className="bg-[#176b57] hover:bg-[#124c40] text-white font-bold px-4 py-2 rounded-xl text-sm transition disabled:opacity-50 whitespace-nowrap"
+                className="ds-btn ds-btn--primary shrink-0 whitespace-nowrap"
               >
                 {verifyingPhone
                   ? t("profile.phoneVerifying")
                   : t("profile.phoneVerifyBtn")}
               </button>
             </div>
-            <span className="text-xs text-[#69756d]">
+            <span className="text-[13px] text-[#56665f]">
               {t("profile.phoneNote")}
             </span>
           </div>
@@ -1278,11 +1366,11 @@ function CustomerProfile({ user }: { user: any }) {
 
         {/* 가입일 */}
         {joinDate && (
-          <div className="flex flex-col p-5">
-            <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] mb-1">
+          <div className="flex flex-col px-5 py-4">
+            <span className="text-[13px] font-semibold text-[#56665f] mb-1">
               {t("profile.joinDate")}
             </span>
-            <span className="text-[#22352c] font-medium text-sm">
+            <span className="text-[15px] font-medium text-[#142522] break-all">
               {joinDate}
             </span>
           </div>
@@ -1290,20 +1378,18 @@ function CustomerProfile({ user }: { user: any }) {
 
         {/* 내 리뷰 */}
         <div
-          className="flex items-center p-5 cursor-pointer group hover:bg-slate-50 transition"
+          className="flex items-center px-5 py-4 cursor-pointer group hover:bg-[#f7f8f2] transition"
           onClick={() => (window.location.href = "/customer/my-reviews")}
         >
           <div className="flex-1">
-            <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] block mb-1">
+            <span className="text-[13px] font-semibold text-[#56665f] block mb-1">
               {t("profile.myReviewsLabel")}
             </span>
-            <span className="text-[#22352c] font-medium text-sm">
+            <span className="text-[15px] font-medium text-[#142522] break-all">
               {reviewCount} {t("profile.reviewsCount")}
             </span>
           </div>
-          <span className="material-symbols-outlined text-[20px] text-[#d8dfd7] group-hover:text-[#124c40] transition">
-            chevron_right
-          </span>
+          <ChevronRightIcon className="h-5 w-5 shrink-0 text-[#8a958f] transition group-hover:text-[#176b57]" />
         </div>
       </div>
     </div>
@@ -1506,7 +1592,7 @@ function ProProfile({ user }: { user: any }) {
 
   if (loading)
     return (
-      <div className="text-center p-4 text-gray-500">
+      <div role="status" className="text-center p-4 text-[15px] text-[#56665f]">
         {t("profile.loading")}
       </div>
     );
@@ -1557,25 +1643,23 @@ function ProProfile({ user }: { user: any }) {
   };
 
   return (
-    <div
-      className="bg-white rounded-2xl p-6 space-y-6"
-      style={{ boxShadow: "0 32px 64px -15px rgba(0, 15, 93, 0.06)" }}
-    >
+    <div className="ds-card p-5 space-y-6">
       {/* 매칭 수락 토글 */}
-      <div className="bg-[#edf0e8] rounded-lg px-4 py-2 flex items-center justify-between gap-4">
+      <div className="rounded-[14px] border border-[#cfe3d7] bg-[#f1f8f3] px-4 py-3 flex items-center justify-between gap-4">
         <div>
-          <span className="text-sm font-bold text-[#22352c]">
+          <span className="text-[15px] font-bold text-[#142522]">
             {isAcceptingRequests
               ? t("profile.proAcceptingOn")
               : t("profile.proAcceptingOff")}
           </span>
-          <p className="text-xs text-[#526058] mt-0.5">
+          <p className="text-[13px] text-[#56665f] mt-0.5">
             {t("profile.proAcceptingDesc")}
           </p>
         </div>
-        <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+        <label className="relative inline-flex min-h-[44px] items-center cursor-pointer flex-shrink-0">
           <input
             type="checkbox"
+            aria-label={t("profile.proAcceptingDesc")}
             className="sr-only peer"
             checked={isAcceptingRequests}
             onChange={handleToggleAccepting}
@@ -1587,17 +1671,13 @@ function ProProfile({ user }: { user: any }) {
       {/* 인증 배지 */}
       <div className="flex flex-wrap gap-2">
         {isPhoneVerified && (
-          <span className="inline-flex items-center bg-[#cbe1d5]/30 text-[#124c40] text-xs font-bold px-3 py-1.5 rounded-full">
-            ✓ Phone Verified
-          </span>
+          <span className="ds-badge ds-badge--green">✓ Phone Verified</span>
         )}
         {facebookUrl && (
-          <span className="inline-flex items-center bg-[#cbe1d5]/30 text-[#124c40] text-xs font-bold px-3 py-1.5 rounded-full">
-            ● Facebook Linked
-          </span>
+          <span className="ds-badge ds-badge--green">● Facebook Linked</span>
         )}
         {!isPhoneVerified && !facebookUrl && (
-          <span className="text-xs text-[#69756d]">
+          <span className="text-[13px] text-[#56665f]">
             {t("profile.proNoBadges")}
           </span>
         )}
@@ -1605,16 +1685,16 @@ function ProProfile({ user }: { user: any }) {
 
       {/* 전화번호 인증 */}
       <div className="space-y-2">
-        <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] flex items-center gap-2">
+        <label className="text-[13px] font-semibold text-[#56665f] flex items-center gap-2">
           {t("profile.proPhoneVerifyLabel")}
           {isPhoneVerified && (
-            <span className="text-green-600 text-xs font-bold normal-case tracking-normal">
+            <span className="text-[#176b57] text-[13px] font-bold">
               {t("profile.proPhoneVerified")}
             </span>
           )}
         </label>
         {isPhoneVerified ? (
-          <div className="bg-[#f1f3ed] text-[#22352c] px-4 py-3 rounded-t-lg border-b-2 border-green-500 text-sm font-medium">
+          <div className="rounded-[12px] border border-[#cfe3d7] bg-[#f1f8f3] px-4 py-3 text-[15px] font-medium text-[#142522]">
             {t("profile.proPhoneVerifiedText")} {proPhone}
           </div>
         ) : (
@@ -1624,13 +1704,13 @@ function ProProfile({ user }: { user: any }) {
               value={phoneInput}
               onChange={(e) => setPhoneInput(e.target.value)}
               placeholder={t("profile.proPhonePlaceholder")}
-              className="flex-1 bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] placeholder:text-[#69756d]/50 focus:outline-none transition"
+              className="ds-input min-w-0 flex-1 placeholder:text-[#8a958f]"
             />
             <button
               type="button"
               onClick={handlePhoneVerify}
               disabled={verifyingPhone}
-              className="bg-[#176b57] hover:bg-[#124c40] text-white font-bold px-4 py-3 rounded-xl transition text-sm whitespace-nowrap disabled:opacity-50"
+              className="ds-btn ds-btn--primary shrink-0 whitespace-nowrap"
             >
               {verifyingPhone
                 ? t("profile.proPhoneProcessing")
@@ -1642,23 +1722,23 @@ function ProProfile({ user }: { user: any }) {
 
       {/* Facebook 연동 */}
       <div className="space-y-2">
-        <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058] flex items-center gap-2">
+        <label className="text-[13px] font-semibold text-[#56665f] flex items-center gap-2">
           {t("profile.proFbLinkLabel")}
           {facebookUrl && (
-            <span className="text-[#124c40] text-xs font-bold normal-case tracking-normal">
+            <span className="text-[#176b57] text-[13px] font-bold">
               {t("profile.proFbLinked")}
             </span>
           )}
         </label>
         {facebookUrl && !editingFb ? (
           <div className="flex items-center gap-2">
-            <div className="flex-1 bg-[#f1f3ed] border-b-2 border-[#176b57] px-4 py-3 rounded-t-lg text-sm text-[#22352c] truncate">
+            <div className="min-w-0 flex-1 truncate rounded-[12px] border border-[#dde3da] bg-[#f7f8f2] px-4 py-3 text-[15px] text-[#142522]">
               {facebookUrl}
             </div>
             <button
               type="button"
               onClick={() => setEditingFb(true)}
-              className="flex-shrink-0 text-xs font-bold text-[#124c40] hover:text-[#176b57] bg-[#e8f3ed] px-3 py-2 rounded-lg hover:bg-[#cbe1d5] transition"
+              className="ds-btn ds-btn--secondary ds-btn--sm shrink-0"
             >
               {t("profile.proFbEditBtn")}
             </button>
@@ -1670,7 +1750,7 @@ function ProProfile({ user }: { user: any }) {
               value={facebookInput}
               onChange={(e) => setFacebookInput(e.target.value)}
               placeholder="https://facebook.com/yourname"
-              className="flex-1 bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] placeholder:text-[#69756d]/50 focus:outline-none transition"
+              className="ds-input min-w-0 flex-1 placeholder:text-[#8a958f]"
             />
             <button
               type="button"
@@ -1679,7 +1759,7 @@ function ProProfile({ user }: { user: any }) {
                 setEditingFb(false);
               }}
               disabled={linkingFb}
-              className="bg-[#176b57] hover:bg-[#124c40] text-white font-bold px-4 py-3 rounded-xl transition text-sm whitespace-nowrap disabled:opacity-50"
+              className="ds-btn ds-btn--primary shrink-0 whitespace-nowrap"
             >
               {linkingFb
                 ? t("profile.proFbProcessing")
@@ -1692,7 +1772,7 @@ function ProProfile({ user }: { user: any }) {
                   setFacebookInput(facebookUrl);
                   setEditingFb(false);
                 }}
-                className="text-[#69756d] hover:text-[#22352c] font-bold px-2 transition text-sm"
+                className="ds-btn ds-btn--ghost ds-btn--sm shrink-0 !px-3"
               >
                 {t("profile.proFbCancelBtn")}
               </button>
@@ -1704,9 +1784,9 @@ function ProProfile({ user }: { user: any }) {
       <form onSubmit={handleSave} className="space-y-6">
         {/* 한줄 소개 */}
         <div className="flex flex-col space-y-2">
-          <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+          <label className="text-[13px] font-semibold text-[#56665f]">
             {t("profile.proIntroLabel")}{" "}
-            <span className="text-xs text-[#69756d] font-normal normal-case tracking-normal ml-1">
+            <span className="text-[13px] text-[#6b7872] font-normal ml-1">
               {t("profile.proIntroLimit")}
             </span>
           </label>
@@ -1718,19 +1798,19 @@ function ProProfile({ user }: { user: any }) {
             }
             maxLength={50}
             placeholder={t("profile.proIntroPlaceholder")}
-            className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] placeholder:text-[#69756d]/50 focus:outline-none transition"
+            className="ds-input placeholder:text-[#8a958f]"
             required
           />
-          <span className="text-xs text-[#69756d] text-right">
+          <span className="text-[13px] text-[#6b7872] text-right">
             {formData.intro.length}/50
           </span>
         </div>
 
         {/* 상세 소개 */}
         <div className="flex flex-col space-y-2">
-          <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+          <label className="text-[13px] font-semibold text-[#56665f]">
             {t("profile.proDetailedLabel")}{" "}
-            <span className="text-xs text-[#69756d] font-normal normal-case tracking-normal ml-1">
+            <span className="text-[13px] text-[#6b7872] font-normal ml-1">
               {t("profile.proDetailedLimit")}
             </span>
           </label>
@@ -1741,13 +1821,13 @@ function ProProfile({ user }: { user: any }) {
             }
             rows={5}
             placeholder={t("profile.proDetailedPlaceholder")}
-            className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] placeholder:text-[#69756d]/50 focus:outline-none transition resize-none"
+            className="ds-input resize-none placeholder:text-[#8a958f]"
           />
         </div>
 
         {/* 활동 지역 */}
         <div className="flex flex-col space-y-2">
-          <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+          <label className="text-[13px] font-semibold text-[#56665f]">
             {t("profile.proRegionLabel")}
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -1757,7 +1837,7 @@ function ProProfile({ user }: { user: any }) {
                 setSelectedReg(e.target.value);
                 setSelectedCity("");
               }}
-              className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] focus:outline-none transition"
+              className="ds-input min-w-0"
               required
             >
               <option value="" disabled>
@@ -1772,7 +1852,7 @@ function ProProfile({ user }: { user: any }) {
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] focus:outline-none transition disabled:opacity-40"
+              className="ds-input min-w-0 disabled:opacity-40"
               required
               disabled={!selectedReg}
             >
@@ -1789,12 +1869,12 @@ function ProProfile({ user }: { user: any }) {
         </div>
 
         {/* 서비스 선택 */}
-        <div className="flex flex-col space-y-3 border-t border-[#d8dfd7]/30 pt-4">
+        <div className="flex flex-col space-y-3 border-t border-[#eef1ec] pt-5">
           <div className="flex justify-between items-end">
-            <label className="text-xs font-bold uppercase tracking-[0.1em] text-[#526058]">
+            <label className="text-[13px] font-semibold text-[#56665f]">
               {t("profile.proServicesLabel")}
             </label>
-            <span className="text-xs font-bold text-[#124c40]">
+            <span className="text-[13px] font-bold text-[#176b57]">
               {formData.services.length} / 5
             </span>
           </div>
@@ -1807,7 +1887,7 @@ function ProProfile({ user }: { user: any }) {
                 setSelectedDepth1(e.target.value);
                 setSelectedDepth2("");
               }}
-              className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] focus:outline-none transition"
+              className="ds-input min-w-0"
             >
               <option value="">{t("profile.depth1Placeholder")}</option>
               {depth1Keys.map((k) => (
@@ -1819,7 +1899,7 @@ function ProProfile({ user }: { user: any }) {
             <select
               value={selectedDepth2}
               onChange={(e) => setSelectedDepth2(e.target.value)}
-              className="bg-[#f1f3ed] border-b-2 border-transparent focus:border-[#124c40] px-4 py-3 rounded-t-lg text-sm text-[#22352c] focus:outline-none transition disabled:opacity-40"
+              className="ds-input min-w-0 disabled:opacity-40"
               disabled={!selectedDepth1}
             >
               <option value="">{t("profile.depth2Placeholder")}</option>
@@ -1833,7 +1913,7 @@ function ProProfile({ user }: { user: any }) {
 
           {/* 3뎁스 선택 영역 */}
           {depth3Items.length > 0 ? (
-            <div className="bg-[#f1f3ed] rounded-xl p-3 max-h-48 overflow-y-auto flex flex-col space-y-1">
+            <div className="rounded-[14px] border border-[#dde3da] bg-[#f7f8f2] p-1.5 max-h-60 overflow-y-auto flex flex-col">
               {depth3Items.map((service) => {
                 const isSelected = formData.services.includes(
                   koToEnService[service] ?? service,
@@ -1845,16 +1925,16 @@ function ProProfile({ user }: { user: any }) {
                 return (
                   <label
                     key={service}
-                    className="flex items-center space-x-3 px-3 py-2 hover:bg-white rounded-lg cursor-pointer transition"
+                    className="flex min-h-[44px] items-center gap-3 rounded-[10px] px-3 py-2 hover:bg-white cursor-pointer transition"
                   >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => handleServiceToggle(service)}
-                      className="w-5 h-5 text-[#176b57] rounded border-[#d8dfd7] focus:ring-[#176b57] bg-white"
+                      className="w-5 h-5 shrink-0 accent-[#176b57] rounded border-[#c9d2c8] bg-white"
                     />
                     <span
-                      className={`text-sm ${isSelected ? "font-bold text-[#124c40]" : "text-[#526058]"}`}
+                      className={`text-[15px] ${isSelected ? "font-bold text-[#176b57]" : "text-[#2f3f3a]"}`}
                     >
                       {displayName}
                     </span>
@@ -1863,7 +1943,7 @@ function ProProfile({ user }: { user: any }) {
               })}
             </div>
           ) : (
-            <div className="text-center p-4 bg-[#f1f3ed] rounded-xl text-xs text-[#69756d]">
+            <div className="text-center p-4 bg-[#f7f8f2] rounded-[14px] text-[13px] text-[#56665f]">
               {t("profile.selectParentFirst")}
             </div>
           )}
@@ -1874,15 +1954,16 @@ function ProProfile({ user }: { user: any }) {
               {formData.services.map((s) => (
                 <span
                   key={s}
-                  className="inline-flex items-center bg-[#176b57] text-white text-xs font-bold px-4 py-2 rounded-full"
+                  className="inline-flex min-h-[44px] items-center rounded-full bg-[#176b57] pl-4 text-sm font-semibold text-white"
                 >
                   {locale === "en" && koToEnService[s] ? koToEnService[s] : s}
                   <button
                     type="button"
                     onClick={() => handleServiceToggle(s)}
-                    className="ml-2 text-white/70 hover:text-white font-bold"
+                    aria-label={`Remove ${s}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:text-white"
                   >
-                    ×
+                    <CloseIcon className="h-4 w-4" />
                   </button>
                 </span>
               ))}
@@ -1893,10 +1974,10 @@ function ProProfile({ user }: { user: any }) {
         <button
           type="submit"
           disabled={saving}
-          className={`w-full font-bold py-4 rounded-xl transition ${
+          className={`ds-btn ds-btn--block !min-h-[52px] ${
             isSaved
-              ? "bg-green-500 text-white hover:bg-green-600"
-              : "bg-[#176b57] text-white hover:bg-[#124c40] disabled:bg-[#edf0e8] disabled:text-[#69756d]"
+              ? "ds-btn--dark"
+              : "ds-btn--primary disabled:!bg-[#dde3da] disabled:!text-[#56665f] disabled:!opacity-100"
           }`}
         >
           {saving
@@ -1951,66 +2032,68 @@ function CustomerSupportSection() {
   };
 
   return (
-    <div
-      className="bg-white rounded-2xl overflow-hidden"
-      style={{ boxShadow: "0 32px 64px -15px rgba(0, 15, 93, 0.06)" }}
-    >
-      <ul className="flex flex-col divide-y divide-[#d8dfd7]/20">
-        <li className="hover:bg-slate-50 transition cursor-pointer group">
+    <div className="ds-card overflow-hidden">
+      <ul className="flex flex-col divide-y divide-[#eef1ec]">
+        <li className="hover:bg-[#f7f8f2] transition cursor-pointer group">
           <Link
             href="/support/inquiry"
-            className="w-full flex justify-between items-center p-5"
+            className="w-full flex min-h-[56px] justify-between items-center px-5 py-3"
           >
             <div className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-[#173c31] text-[22px] leading-none">
+              <span
+                aria-hidden="true"
+                className="material-symbols-outlined text-[#176b57] text-[22px] leading-none"
+              >
                 headset_mic
               </span>
-              <span className="text-sm font-medium text-[#22352c]">
+              <span className="text-[15px] font-semibold text-[#142522]">
                 {t("profile.inquiryLink")}
               </span>
             </div>
-            <span className="material-symbols-outlined text-[#d8dfd7] group-hover:text-[#124c40] text-[20px] transition-colors">
-              chevron_right
-            </span>
+            <ChevronRightIcon className="h-5 w-5 shrink-0 text-[#8a958f] transition-colors group-hover:text-[#176b57]" />
           </Link>
         </li>
         {categories.map((cat) => {
           const catPages = pages.filter((p) => p.category_id === cat.id);
           const isExpanded = expandedCatId === cat.id;
           return (
-            <li key={cat.id} className="hover:bg-slate-50 transition group">
+            <li key={cat.id} className="transition group">
               <button
                 type="button"
                 onClick={() => toggleCat(cat.id)}
-                className="w-full flex justify-between items-center p-5 text-left cursor-pointer"
+                aria-expanded={isExpanded}
+                className="w-full flex min-h-[56px] justify-between items-center px-5 py-3 text-left cursor-pointer hover:bg-[#f7f8f2]"
               >
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-[#173c31] text-[22px] leading-none">
+                  <span
+                    aria-hidden="true"
+                    className="material-symbols-outlined text-[#176b57] text-[22px] leading-none"
+                  >
                     {getCatIcon(cat.title)}
                   </span>
-                  <span className="text-sm font-medium text-[#22352c]">
+                  <span className="text-[15px] font-semibold text-[#142522]">
                     {cat.title}
                   </span>
                 </div>
                 <span
-                  className="material-symbols-outlined text-[#d8dfd7] group-hover:text-[#124c40] text-[20px] transition-all duration-200"
+                  className="shrink-0 text-[#8a958f] transition-transform duration-200 group-hover:text-[#176b57]"
                   style={{ transform: isExpanded ? "rotate(90deg)" : "none" }}
                 >
-                  chevron_right
+                  <ChevronRightIcon className="h-5 w-5" />
                 </span>
               </button>
               {isExpanded && (
-                <ul className="bg-[#f7f7f2] flex flex-col pt-1 pb-3 px-5">
+                <ul className="bg-[#f7f8f2] flex flex-col pt-1 pb-2 px-5">
                   {catPages.length === 0 ? (
-                    <li className="text-xs text-[#69756d] py-2 pl-2">
+                    <li className="text-[13px] text-[#56665f] py-3 pl-3">
                       {t("profile.noPages")}
                     </li>
                   ) : (
                     catPages.map((page) => (
-                      <li key={page.id} className="py-1">
+                      <li key={page.id}>
                         <Link
                           href={`/support/${cat.slug}/${page.slug}`}
-                          className="flex items-center text-sm text-[#526058] hover:text-[#124c40] hover:font-semibold transition pl-2 py-2 border-l-2 border-transparent hover:border-[#124c40]"
+                          className="flex min-h-[44px] items-center text-[15px] text-[#2f3f3a] hover:text-[#176b57] transition pl-3 border-l-2 border-transparent hover:border-[#176b57]"
                         >
                           {page.title}
                         </Link>

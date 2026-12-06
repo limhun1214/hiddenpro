@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
+import AppIcon from "@/components/common/AppIcon";
+import { CloseIcon } from "@/components/common/UiIcons";
 import {
   DYNAMIC_ANSWER_LABELS,
   DYNAMIC_ANSWER_ORDERED_KEYS,
@@ -433,10 +435,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
   if (loading)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-[#176b57] border-t-transparent rounded-full animate-spin" />
-          <p className="text-sm text-[#6B7280] font-medium">
+      <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center">
+        <div role="status" className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-[#dde3da] border-t-[#176b57] rounded-full animate-spin" />
+          <p className="text-[15px] text-[#56665f]">
             {t("proBidding.loading")}
           </p>
         </div>
@@ -444,15 +446,16 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
     );
   if (!request)
     return (
-      <div className="min-h-screen bg-[#f7f7f2] flex items-center justify-center p-6">
+      <div className="min-h-[60vh] bg-[#f7f8f2] flex items-center justify-center p-6">
         <div className="text-center">
           <span
-            className="material-symbols-outlined text-[#6B7280] mb-4 block"
+            aria-hidden="true"
+            className="material-symbols-outlined text-[#8a958f] mb-3 block"
             style={{ fontSize: "48px" }}
           >
             error_outline
           </span>
-          <p className="text-[#374151] font-semibold">
+          <p className="text-base font-semibold text-[#142522]">
             {t("proBidding.notFound")}
           </p>
         </div>
@@ -522,23 +525,25 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
     request.quote_count < maxQuotes;
 
   return (
-    <div className="relative min-h-screen bg-[#f7f7f2] pb-24 max-w-3xl mx-auto w-full">
+    <div className="relative min-h-full bg-[#f7f8f2] pb-24 max-w-3xl mx-auto w-full">
       {/* 1. 상단 헤더 */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-10 px-4 pt-4 pb-3">
-        <div className="flex items-center gap-3">
+      <header className="border-b border-[#eef1ec] bg-white px-2 py-2 sm:px-6">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => router.back()}
-            className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors active:scale-90 flex-shrink-0"
+            aria-label="Back"
+            className="ds-icon-btn flex-shrink-0 !text-[#142522]"
           >
             <span
-              className="material-symbols-outlined text-[#1F2937]"
-              style={{ fontSize: "22px" }}
+              aria-hidden="true"
+              className="material-symbols-outlined"
+              style={{ fontSize: "24px" }}
             >
               arrow_back
             </span>
           </button>
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="w-9 h-9 bg-gray-100 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-gray-200">
+            <div className="w-10 h-10 bg-[#eef1ec] rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden border border-[#dde3da]">
               {customerAvatar ? (
                 <img
                   src={customerAvatar}
@@ -547,43 +552,38 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 />
               ) : (
                 <span
-                  className="material-symbols-outlined text-gray-400"
-                  style={{ fontSize: "18px" }}
+                  aria-hidden="true"
+                  className="material-symbols-outlined text-[#8a958f]"
+                  style={{ fontSize: "22px" }}
                 >
                   person
                 </span>
               )}
             </div>
             <div className="min-w-0">
-              <h1 className="text-sm font-semibold text-[#1F2937] truncate">
+              <h1 className="text-[15px] font-bold text-[#142522] truncate">
                 {customerName || t("proBidding.unknownCustomer")}
                 {t("proBidding.requestTitle")}
               </h1>
-              <p className="text-xs text-[#6B7280] truncate">
+              <p className="text-[13px] text-[#56665f] truncate">
                 {request.service_type ? `${request.service_type} · ` : ""}
                 {request.region ||
                   `${request.categories?.name_en || request.category_id}`}
               </p>
             </div>
           </div>
-          <div className="text-right flex-shrink-0">
-            <span
-              className={`inline-flex items-center gap-1 font-semibold px-2.5 py-1 rounded-full text-xs ${
-                isExpired
-                  ? "bg-gray-100 text-[#374151] border border-gray-200"
-                  : "bg-[#176b57]/10 text-[#176b57] border border-[#176b57]/20 animate-pulse"
-              }`}
-            >
-              💡 {request.quote_count}/{maxQuotes}
+          <div className="text-right flex-shrink-0 pr-2">
+            <span className={`ds-badge ${isExpired ? "" : "ds-badge--green"}`}>
+              {request.quote_count}/{maxQuotes}
               {t("proBidding.proCount")}
             </span>
             <div
-              className={`text-xs mt-1 font-bold ${
+              className={`text-[13px] mt-1 font-semibold ${
                 isExpired
-                  ? "text-[#6B7280]"
+                  ? "text-[#56665f]"
                   : isHurry
-                    ? "text-[#176b57] animate-pulse"
-                    : "text-[#6B7280]"
+                    ? "text-[#b42318]"
+                    : "text-[#56665f]"
               }`}
             >
               {isExpired
@@ -594,46 +594,43 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
         </div>
       </header>
 
-      <div className="px-4 pt-4 pb-4 space-y-3">
+      <div className="px-4 pt-4 pb-4 space-y-3 sm:px-8">
         {/* 1.5. 내가 보낸 견적 내용 (발송 완료 시 최상단 노출) */}
         {isSent && submittedQuote && (
-          <div
-            className="bg-[#176b57]/5 rounded-lg border border-[#176b57]/20"
-            style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}
-          >
-            <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-[#176b57]/10">
+          <div className="rounded-[20px] border border-[#cfe3d7] bg-[#e8f3ed]">
+            <div className="px-4 py-3 flex items-center gap-2 border-b border-[#cfe3d7]">
               <span
                 className="material-symbols-outlined text-[#176b57]"
                 style={{ fontSize: "18px" }}
               >
                 send
               </span>
-              <h3 className="font-semibold text-[#1F2937] text-sm">
+              <h3 className="text-[15px] font-bold text-[#142522]">
                 {t("proBidding.sentQuoteTitle")}
               </h3>
             </div>
             <div className="p-4 space-y-3">
               <div>
-                <span className="text-xs text-[#176b57] font-bold block mb-1 uppercase tracking-wide">
+                <span className="mb-1 block text-[13px] font-semibold text-[#124c40]">
                   {t("proBidding.proposedAmount")}
                 </span>
-                <div className="text-sm font-bold text-[#1F2937] bg-white p-2.5 rounded-lg border border-gray-100">
+                <div className="rounded-[10px] bg-white p-3 text-base font-bold text-[#142522]">
                   {Number(submittedQuote.price).toLocaleString()}
                 </div>
               </div>
               {submittedQuote.description && (
                 <div>
-                  <span className="text-xs text-[#176b57] font-bold block mb-1 uppercase tracking-wide">
+                  <span className="mb-1 block text-[13px] font-semibold text-[#124c40]">
                     {t("proBidding.quoteDescription")}
                   </span>
-                  <div className="text-sm text-[#374151] bg-white p-2.5 rounded-lg border border-gray-100 whitespace-pre-wrap leading-relaxed">
+                  <div className="whitespace-pre-wrap rounded-[10px] bg-white p-3 text-[15px] leading-relaxed text-[#2f3f3a]">
                     {submittedQuote.description}
                   </div>
                 </div>
               )}
               {submittedQuote.image_url && (
                 <div>
-                  <span className="text-xs text-[#176b57] font-bold block mb-1 uppercase tracking-wide">
+                  <span className="mb-1 block text-[13px] font-semibold text-[#124c40]">
                     {t("proBidding.attachedPhotos")}
                   </span>
                   <div className="flex flex-wrap gap-2 mt-1">
@@ -659,7 +656,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                           <img
                             src={url}
                             alt={`${t("proBidding.submittedImageAlt")}${idx + 1}`}
-                            className="w-24 h-24 object-cover rounded-xl border border-[#cbe1d5] shadow-sm bg-white"
+                            className="w-24 h-24 object-cover rounded-[12px] border border-[#cfe3d7] bg-white"
                           />
                         </a>
                       ));
@@ -672,24 +669,22 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
         )}
 
         {/* 2. 요청 상세 내용 (dynamic_answers 전체 파싱) */}
-        <div
-          className="bg-white rounded-lg border border-gray-200"
-          style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}
-        >
-          <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-100">
+        <div className="ds-card">
+          <div className="px-4 py-3 flex items-center gap-2 border-b border-[#eef1ec]">
             <span
-              className="material-symbols-outlined text-[#6B7280]"
-              style={{ fontSize: "18px" }}
+              aria-hidden="true"
+              className="material-symbols-outlined text-[#56665f]"
+              style={{ fontSize: "20px" }}
             >
               description
             </span>
-            <h3 className="font-semibold text-[#1F2937] text-sm">
+            <h3 className="text-[15px] font-bold text-[#142522]">
               {t("proBidding.requestDetails")}
             </h3>
           </div>
           <div className="p-4">
             {answerEntries.length === 0 ? (
-              <p className="text-sm text-gray-400 text-center py-4">
+              <p className="text-[15px] text-[#56665f] text-center py-4">
                 {t("proBidding.noDetails")}
               </p>
             ) : (
@@ -701,10 +696,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
                   return (
                     <li key={key} className="flex flex-col">
-                      <span className="text-xs text-gray-400 font-medium mb-1">
+                      <span className="mb-1 text-[13px] font-semibold text-[#56665f]">
                         {label}
                       </span>
-                      <div className="text-sm font-medium text-gray-800 bg-gray-50 p-2.5 rounded-lg whitespace-pre-wrap leading-relaxed">
+                      <div className="whitespace-pre-wrap rounded-[10px] bg-[#f7f8f2] p-3 text-[15px] font-medium leading-relaxed text-[#142522]">
                         {(() => {
                           if (
                             value === "상담 시 논의할게요" ||
@@ -722,14 +717,14 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             value === ""
                           ) {
                             return (
-                              <span className="text-gray-400 italic">
+                              <span className="text-[#6b7872]">
                                 {t("proBidding.notEntered")}
                               </span>
                             );
                           }
                           if (Array.isArray(value) && value.length === 0) {
                             return (
-                              <span className="text-gray-400 italic">
+                              <span className="text-[#6b7872]">
                                 {t("proBidding.noSelection")}
                               </span>
                             );
@@ -741,7 +736,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                               value[0] === "없음")
                           ) {
                             return (
-                              <span className="text-gray-500 font-bold">
+                              <span className="font-semibold text-[#56665f]">
                                 {t("proBidding.none")}
                               </span>
                             );
@@ -760,11 +755,11 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                                   >
                                     <img
                                       src={img.url}
-                                      className="w-24 h-24 object-cover border border-[#cbe1d5]"
+                                      className="w-24 h-24 object-cover border border-[#dde3da]"
                                       alt={`${t("proBidding.submittedImageAlt")}${i + 1}`}
                                     />
                                     {img.description && (
-                                      <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1.5 truncate text-center transition-all group-hover:bg-black/80">
+                                      <span className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-[13px] p-1.5 truncate text-center transition-all group-hover:bg-black/80">
                                         {img.description}
                                       </span>
                                     )}
@@ -800,16 +795,16 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
         {canQuote && quoteStatus && <QuoteQuotaBanner status={quoteStatus} />}
         {canQuote && quoteStatusError && (
           <div
-            className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4"
+            className="flex items-center justify-between gap-3 rounded-[16px] border border-[#f3c5c0] bg-[#fdecea] p-4"
             role="alert"
           >
-            <p className="text-sm font-medium text-red-700 break-keep">
+            <p className="text-sm font-semibold text-[#b42318] break-keep">
               {t("quoteBilling.statusLoadError")}
             </p>
             <button
               type="button"
               onClick={() => loadQuoteStatus()}
-              className="shrink-0 rounded-lg bg-white px-3 py-2 text-xs font-bold text-red-700 border border-red-200 hover:bg-red-100 transition"
+              className="ds-btn ds-btn--sm shrink-0 border-[#f3c5c0] bg-white text-[#b42318]"
             >
               {t("quoteBilling.retry")}
             </button>
@@ -818,27 +813,25 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
         {/* 3. 견적 작성 폼 (금액 / 설명 / 사진) */}
         {!isSent && !isExpired && request.quote_count < maxQuotes && (
-          <div
-            className="bg-white rounded-lg border border-gray-200"
-            style={{ boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}
-          >
-            <div className="px-4 pt-4 pb-1 flex items-center gap-2 border-b border-gray-100">
+          <div className="ds-card">
+            <div className="px-4 py-3 flex items-center gap-2 border-b border-[#eef1ec]">
               <span
-                className="material-symbols-outlined text-[#6B7280]"
-                style={{ fontSize: "18px" }}
+                aria-hidden="true"
+                className="material-symbols-outlined text-[#56665f]"
+                style={{ fontSize: "20px" }}
               >
                 edit_note
               </span>
-              <h3 className="font-semibold text-[#1F2937] text-sm">
+              <h3 className="text-[15px] font-bold text-[#142522]">
                 {t("proBidding.quoteForm")}
               </h3>
             </div>
             <div className="p-4">
               {/* 금액 입력 */}
-              <div className="mb-3">
-                <label className="text-xs font-bold text-[#374151] mb-1 block uppercase tracking-wide">
+              <div className="mb-4">
+                <label className="mb-1.5 block text-sm font-semibold text-[#142522]">
                   {t("proBidding.priceLabel")}{" "}
-                  <span className="text-red-500">*</span>
+                  <span className="text-[#b42318]">*</span>
                 </label>
                 <input
                   type="number"
@@ -846,22 +839,24 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   onChange={(e) => setQuotePrice(e.target.value)}
                   placeholder={t("proBidding.pricePlaceholder")}
                   min="0"
-                  className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#176b57] focus:outline-none transition text-sm font-medium"
+                  inputMode="decimal"
+                  className="ds-input font-semibold placeholder:font-normal placeholder:text-[#8a958f]"
                 />
               </div>
 
               {/* 설명 입력 */}
-              <div className="mb-3">
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-gray-600">
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-sm font-semibold text-[#142522]">
                     {t("proBidding.descLabel")}{" "}
-                    <span className="text-xs text-gray-400 font-normal">
+                    <span className="text-[13px] font-normal text-[#56665f]">
                       {t("proBidding.descOptional")}
                     </span>
                   </label>
                   <button
                     onClick={() => setShowTemplatePanel(!showTemplatePanel)}
-                    className="text-xs font-bold text-[#176b57] hover:text-[#124c40] bg-[#176b57]/10 hover:bg-[#176b57]/20 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
+                    aria-expanded={showTemplatePanel}
+                    className="ds-btn ds-btn--ghost ds-btn--sm -mr-2"
                   >
                     {t("proBidding.loadTemplate")}
                   </button>
@@ -869,16 +864,16 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
                 {/* ── [확장 1단계] 템플릿 패널 ── */}
                 {showTemplatePanel && (
-                  <div className="bg-gray-50 border border-gray-200 rounded-xl p-3 mb-2 space-y-2">
+                  <div className="mb-2 space-y-2 rounded-[14px] bg-[#f7f8f2] p-2">
                     {templates.length === 0 ? (
-                      <p className="text-xs text-gray-500 text-center py-2">
+                      <p className="py-3 text-center text-sm text-[#56665f]">
                         {t("proBidding.noTemplates")}
                       </p>
                     ) : (
                       templates.map((tpl) => (
                         <div
                           key={tpl.id}
-                          className="flex items-center gap-2 bg-white rounded-lg p-2.5 border border-gray-100 shadow-sm"
+                          className="flex items-center gap-1 rounded-[12px] border border-[#dde3da] bg-white pl-3"
                         >
                           <button
                             onClick={() => {
@@ -893,13 +888,19 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                                 fileInputRef.current.value = "";
                               setShowTemplatePanel(false);
                             }}
-                            className="flex-1 text-left text-sm font-medium text-gray-800 hover:text-[#176b57] transition truncate"
+                            className="min-h-[44px] flex-1 truncate text-left text-[15px] font-medium text-[#142522] transition hover:text-[#176b57]"
                             title={tpl.content}
                           >
-                            📝 {tpl.title}{" "}
+                            {tpl.title}{" "}
                             {tpl.attachments && tpl.attachments.length > 0 && (
-                              <span className="text-xs text-[#176b57] ml-1">
-                                🖼️{tpl.attachments.length}
+                              <span className="ml-1 inline-flex items-center gap-0.5 align-middle text-[13px] font-semibold text-[#176b57]">
+                                <span
+                                  aria-hidden="true"
+                                  className="material-symbols-outlined text-[16px]"
+                                >
+                                  image
+                                </span>
+                                {tpl.attachments.length}
                               </span>
                             )}
                           </button>
@@ -919,9 +920,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                                 prev.filter((t) => t.id !== tpl.id),
                               );
                             }}
-                            className="text-xs text-red-400 hover:text-red-600 px-1.5 py-0.5 flex-shrink-0"
+                            aria-label={`Delete ${tpl.title}`}
+                            className="ds-icon-btn flex-shrink-0 !text-[#b42318]"
                           >
-                            ✕
+                            <CloseIcon className="h-[18px] w-[18px]" />
                           </button>
                         </div>
                       ))
@@ -934,7 +936,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   onChange={(e) => setQuoteDescription(e.target.value)}
                   rows={3}
                   placeholder="서비스 범위, 포함 사항, 예상 소요 시간 등을 간략히 작성해주세요."
-                  className="w-full p-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#176b57] focus:outline-none transition text-sm resize-none"
+                  className="ds-input !min-h-[120px] resize-none placeholder:text-[#8a958f]"
                 />
 
                 {/* ── [확장 1단계] 현재 내용 템플릿으로 저장 ── */}
@@ -942,17 +944,17 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   (!showSaveTpl ? (
                     <button
                       onClick={() => setShowSaveTpl(true)}
-                      className="mt-2 w-full text-xs font-bold text-[#176b57] bg-[#176b57]/10 hover:bg-[#176b57]/20 border border-[#176b57]/20 px-3 py-2.5 rounded-lg transition shadow-sm hover:shadow-md flex items-center justify-center gap-1.5"
+                      className="ds-btn ds-btn--secondary ds-btn--sm ds-btn--block mt-2"
                     >
                       {t("proBidding.saveTplBtn")}
                     </button>
                   ) : (
-                    <div className="mt-1.5 flex gap-2 items-center">
+                    <div className="mt-2 flex gap-2 items-center">
                       <input
                         value={newTplTitle}
                         onChange={(e) => setNewTplTitle(e.target.value)}
                         placeholder={t("proBidding.tplTitlePlaceholder")}
-                        className="flex-1 text-xs px-2.5 py-1.5 border border-gray-300 rounded-lg focus:ring-1 focus:ring-[#176b57] focus:outline-none"
+                        className="ds-input min-w-0 flex-1 !min-h-[44px] !py-2 placeholder:text-[#8a958f]"
                       />
                       <button
                         disabled={savingTemplate}
@@ -1032,7 +1034,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             setSavingTemplate(false);
                           }
                         }}
-                        className={`text-xs font-bold text-white px-3 py-1.5 rounded-lg transition ${savingTemplate ? "bg-gray-400 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40]"}`}
+                        className="ds-btn ds-btn--primary ds-btn--sm flex-shrink-0"
                       >
                         {savingTemplate
                           ? t("proBidding.savingTpl")
@@ -1043,7 +1045,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                           setShowSaveTpl(false);
                           setNewTplTitle("");
                         }}
-                        className="text-xs text-gray-400 hover:text-gray-600"
+                        className="ds-btn ds-btn--ghost ds-btn--sm flex-shrink-0 !px-2 !text-[#56665f]"
                       >
                         {t("proBidding.cancelTpl")}
                       </button>
@@ -1053,27 +1055,30 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
               {/* 사진 첨부 */}
               <div>
-                <label className="text-xs font-bold text-gray-600 mb-1 block">
+                <label className="mb-1.5 block text-sm font-semibold text-[#142522]">
                   사진 첨부{" "}
-                  <span className="text-xs text-gray-400 font-normal">
+                  <span className="text-[13px] font-normal text-[#56665f]">
                     ({imagePreviews.length}/{MAX_IMAGES}장 최대 5MB)
                   </span>
                 </label>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-3 pt-1">
                   {imagePreviews.map((preview, idx) => (
                     <div key={idx} className="relative inline-block">
                       <img
                         src={preview}
                         alt={`${t("proBidding.imagePreviewAlt")}${idx + 1}`}
-                        className="w-24 h-24 object-cover rounded-xl border border-gray-200 shadow-sm"
+                        className="w-24 h-24 object-cover rounded-[12px] border border-[#dde3da]"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveImage(idx)}
-                        className="absolute -top-2 -right-2 bg-red-500 text-white w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shadow-md hover:bg-red-600 transition"
+                        aria-label="Remove photo"
+                        className="absolute -right-3 -top-3 flex h-11 w-11 items-center justify-center"
                       >
-                        ✕
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#142522] text-white shadow-md">
+                          <CloseIcon className="h-4 w-4" />
+                        </span>
                       </button>
                     </div>
                   ))}
@@ -1082,7 +1087,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="w-24 h-24 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-400 hover:border-[#176b57] hover:text-[#176b57] transition bg-gray-50 hover:bg-[#176b57]/5"
+                      className="flex h-24 w-24 flex-col items-center justify-center rounded-[12px] border-2 border-dashed border-[#c7d4cc] bg-white text-[#56665f] transition hover:border-[#176b57] hover:text-[#176b57]"
                     >
                       <svg
                         className="w-6 h-6 mb-1"
@@ -1097,7 +1102,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                           d="M12 4v16m8-8H4"
                         />
                       </svg>
-                      <span className="text-xs font-medium">
+                      <span className="text-[13px] font-medium">
                         {t("proBidding.addPhoto")}
                       </span>
                     </button>
@@ -1118,12 +1123,12 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       </div>
 
       {/* 4. 플로팅 견적 발송 버튼 */}
-      <div className="fixed bottom-14 left-0 right-0 p-4 bg-gradient-to-t from-white via-white to-transparent pb-6 z-20">
+      <div className="fixed inset-x-0 bottom-[calc(var(--ds-tabbar-h)+env(safe-area-inset-bottom))] z-20 bg-gradient-to-t from-[#f7f8f2] via-[#f7f8f2] to-transparent px-4 pt-6 pb-3 lg:bottom-0 lg:pb-5">
         {isSent ? (
           isReviewed ? (
             <button
               disabled
-              className="w-full max-w-md mx-auto block font-bold py-4 rounded-xl shadow-none bg-gray-400 text-white cursor-not-allowed"
+              className="ds-btn ds-btn--block mx-auto max-w-md !min-h-[52px] cursor-not-allowed bg-[#c7d4cc] text-white !opacity-100"
             >
               {t("proBidding.dealDone")}
             </button>
@@ -1136,7 +1141,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   alert(t("proBidding.chatRoomError"));
                 }
               }}
-              className="w-full max-w-md mx-auto block font-bold py-4 rounded-xl shadow-[0_10px_20px_rgba(0,32,160,0.25)] transition transform hover:-translate-y-1 bg-[#176b57] hover:bg-[#124c40] text-white"
+              className="ds-btn ds-btn--primary ds-btn--block mx-auto max-w-md !min-h-[52px] shadow-lg"
             >
               {t("proBidding.goToChat")}
             </button>
@@ -1149,7 +1154,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
               setShowConfirmModal(true);
             }}
             disabled={!canSubmit}
-            className={`w-full max-w-md mx-auto block font-bold py-4 rounded-xl shadow-[0_10px_20px_rgba(0,32,160,0.25)] transition transform hover:-translate-y-1 ${!canSubmit ? "bg-gray-400 text-white cursor-not-allowed shadow-none hover:translate-y-0" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
+            className="ds-btn ds-btn--primary ds-btn--block mx-auto max-w-md !min-h-[52px] shadow-lg disabled:cursor-not-allowed disabled:bg-[#c7d4cc] disabled:shadow-none disabled:!opacity-100"
           >
             {isSubmitting
               ? t("proBidding.submitting")
@@ -1179,7 +1184,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       {/* 5. 견적 발송 확인 커스텀 모달 (Slide-up) */}
       {showConfirmModal && (
         <div
-          className="fixed inset-0 z-[200] flex items-end justify-center"
+          className="ds-sheet-backdrop !z-[200]"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setShowConfirmModal(false);
@@ -1187,59 +1192,61 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
             }
           }}
         >
-          {/* 배경 오버레이 */}
-          <div className="absolute inset-0 bg-black/50 animate-[fadeIn_0.2s_ease-out]"></div>
-
-          {/* 모달 본체 (Slide-up, 3단 Flex 레이아웃) */}
-          <div className="relative w-full max-w-lg bg-white rounded-t-2xl shadow-2xl animate-[slideUp_0.3s_ease-out] max-h-[85dvh] flex flex-col mb-14">
+          {/* 모달 본체 (아래에서 올라오는 창, 3단 레이아웃) */}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pro-quote-confirm-title"
+            className="ds-sheet ds-sheet--flush sm:max-w-lg"
+          >
             {/* ① 상단 헤더 (고정) */}
-            <div className="px-6 pt-5 pb-3 flex-shrink-0">
-              <div className="flex justify-center mb-3">
-                <div className="w-10 h-1 bg-gray-300 rounded-full"></div>
-              </div>
-              <h3 className="text-lg font-bold text-gray-900 text-center">
+            <div className="ds-sheet-head !justify-center !pl-2">
+              <h3
+                id="pro-quote-confirm-title"
+                className="ds-sheet-title text-center"
+              >
                 {t("proBidding.confirmTitle")}
               </h3>
             </div>
 
             {/* ② 중앙 내용부 (스크롤 가능) */}
-            <div className="flex-1 overflow-y-auto px-6 pb-4 min-h-0">
+            <div className="ds-sheet-body">
               {/* 견적 요약 */}
-              <div className="bg-gray-50 rounded-xl p-4 mb-4 border border-gray-200">
+              <div className="mb-4 rounded-[14px] bg-[#f7f8f2] p-4">
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-500 font-medium">
+                  <span className="text-sm text-[#56665f]">
                     {t("proBidding.serviceLabel")}
                   </span>
-                  <span className="text-sm font-bold text-gray-800">
+                  <span className="text-sm font-bold text-[#142522]">
                     {request.service_type ||
                       request.categories?.name ||
                       t("proBidding.defaultService")}
                   </span>
                 </div>
                 <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-500 font-medium">
+                  <span className="text-sm text-[#56665f]">
                     {t("proBidding.quotePriceLabel")}
                   </span>
-                  <span className="text-lg font-bold text-[#176b57]">
+                  <span className="text-lg font-bold text-[#124c40]">
                     {Number(quotePrice).toLocaleString()}
                   </span>
                 </div>
                 {isFreeQuote ? (
                   <>
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm text-gray-500 font-medium">
+                      <span className="text-sm text-[#56665f]">
                         {t("quoteBilling.feeLabel")}
                       </span>
-                      <span className="inline-flex items-center rounded-full bg-[#176b57]/10 px-2.5 py-0.5 text-sm font-bold text-[#176b57]">
+                      <span className="ds-badge ds-badge--green">
                         {t("quoteBilling.feeFree")}
                       </span>
                     </div>
                     {quoteStatus && quoteStatus.dailyLimit > 0 && (
-                      <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-100">
-                        <span className="text-sm text-gray-500 font-medium">
+                      <div className="flex justify-between items-center pt-2 mt-2 border-t border-[#e6ebe5]">
+                        <span className="text-sm text-[#56665f]">
                           {t("quoteBilling.todayLabel")}
                         </span>
-                        <span className="text-sm font-bold text-gray-800">
+                        <span className="text-sm font-bold text-[#142522]">
                           {t("quoteBilling.todayValue", {
                             sent: quoteStatus.sentToday + 1,
                             limit: quoteStatus.dailyLimit,
@@ -1251,22 +1258,22 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 ) : (
                   <>
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm text-gray-500 font-medium">
+                      <span className="text-sm text-[#56665f]">
                         {t("proBidding.deductLabel")}
                       </span>
-                      <span className="text-sm font-bold text-red-500">
+                      <span className="text-sm font-bold text-[#b42318]">
                         {t("quoteBilling.costCredits", {
                           cost: costToQuote.toLocaleString(),
                         })}
                       </span>
                     </div>
                     {/* ── [확장 2단계] 보유 코인 명시 ── */}
-                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-gray-100">
-                      <span className="text-sm text-gray-500 font-medium">
+                    <div className="flex justify-between items-center pt-2 mt-2 border-t border-[#e6ebe5]">
+                      <span className="text-sm text-[#56665f]">
                         {t("proBidding.balanceLabel")}
                       </span>
                       <span
-                        className={`text-sm font-bold ${myBalance !== null && myBalance < costToQuote ? "text-red-500" : "text-green-600"}`}
+                        className={`text-sm font-bold ${myBalance !== null && myBalance < costToQuote ? "text-[#b42318]" : "text-[#124c40]"}`}
                       >
                         {myBalance !== null
                           ? t("quoteBilling.costCredits", {
@@ -1274,7 +1281,7 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                             })
                           : t("proBidding.checking")}
                         {myBalance !== null && myBalance < costToQuote && (
-                          <span className="ml-1 text-xs bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">
+                          <span className="ds-badge ds-badge--danger ml-1">
                             {t("proBidding.insufficient")}
                           </span>
                         )}
@@ -1286,16 +1293,16 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
 
               {isFreeQuote ? (
                 /* 무료 견적 안내 (차감·환불 없음) */
-                <div className="bg-[#f1f8f3] rounded-xl p-3.5 border border-[#cfe3d7]">
-                  <p className="text-xs text-[#2f4a40] leading-relaxed break-keep">
+                <div className="rounded-[12px] bg-[#e8f3ed] p-3.5">
+                  <p className="text-[13px] text-[#124c40] leading-relaxed break-keep">
                     {t("quoteBilling.confirmFreeNote")}
                   </p>
                 </div>
               ) : (
                 <>
                   {/* 환불 정책 안내 */}
-                  <div className="bg-yellow-50 rounded-xl p-3.5 mb-2 border border-yellow-200">
-                    <p className="text-xs text-gray-700 leading-relaxed break-keep">
+                  <div className="mb-2 rounded-[12px] bg-[#fff6e0] p-3.5">
+                    <p className="text-[13px] text-[#5c4300] leading-relaxed break-keep">
                       <span
                         dangerouslySetInnerHTML={{
                           __html: t.raw("proBidding.noRefundPolicy") as string,
@@ -1304,8 +1311,8 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     </p>
                   </div>
                   {/* 보너스 환급 안내 */}
-                  <div className="bg-green-50 rounded-xl p-3.5 mb-4 border border-green-200">
-                    <p className="text-xs text-gray-700 leading-relaxed break-keep">
+                  <div className="mb-4 rounded-[12px] bg-[#e8f3ed] p-3.5">
+                    <p className="text-[13px] text-[#124c40] leading-relaxed break-keep">
                       <span
                         dangerouslySetInnerHTML={{
                           __html: t.raw(
@@ -1317,14 +1324,14 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   </div>
 
                   {/* 필수 동의 체크박스 */}
-                  <label className="flex items-start gap-2.5 px-3 py-3 bg-gray-50 rounded-xl border border-gray-200 cursor-pointer select-none">
+                  <label className="flex min-h-[48px] cursor-pointer select-none items-start gap-3 rounded-[12px] border border-[#dde3da] bg-white px-3 py-3">
                     <input
                       type="checkbox"
                       checked={agreeNoRefund}
                       onChange={(e) => setAgreeNoRefund(e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded border-gray-300 text-[#176b57] focus:ring-[#176b57] flex-shrink-0"
+                      className="mt-0.5 h-5 w-5 flex-shrink-0 rounded border-[#c7d4cc] accent-[#176b57]"
                     />
-                    <span className="text-xs text-gray-700 font-medium leading-relaxed break-keep">
+                    <span className="text-sm font-medium leading-relaxed text-[#2f3f3a] break-keep">
                       {t("proBidding.agreeLabel")}
                     </span>
                   </label>
@@ -1333,21 +1340,21 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
             </div>
 
             {/* ③ 하단 버튼부 (고정, 스크롤 무관) */}
-            <div className="flex-shrink-0 px-6 pb-6 pt-3 bg-white border-t border-gray-100 rounded-b-none">
-              <div className="flex gap-3">
+            <div className="ds-sheet-foot">
+              <div className="flex w-full gap-2">
                 <button
                   onClick={() => {
                     setShowConfirmModal(false);
                     setAgreeNoRefund(false);
                   }}
-                  className="flex-1 py-3.5 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition text-sm"
+                  className="ds-btn ds-btn--secondary flex-1"
                 >
                   {t("proBidding.cancelBtn")}
                 </button>
                 <button
                   onClick={handleSendQuote}
                   disabled={(!isFreeQuote && !agreeNoRefund) || isSubmitting}
-                  className={`flex-[2] py-3.5 rounded-xl font-bold transition text-sm shadow-md ${(!isFreeQuote && !agreeNoRefund) || isSubmitting ? "bg-gray-300 text-gray-500 cursor-not-allowed shadow-none" : "bg-[#176b57] hover:bg-[#124c40] text-white shadow-[0_4px_12px_rgba(0,32,160,0.3)]"}`}
+                  className="ds-btn ds-btn--primary flex-[2] disabled:cursor-not-allowed disabled:bg-[#c7d4cc] disabled:!opacity-100"
                 >
                   {isSubmitting
                     ? t("proBidding.submitting")
@@ -1387,22 +1394,28 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
       {/* 결제 오픈(payment_enabled=1) 전에는 충전 창을 렌더링하지 않음 */}
       {showChargeModal && quoteStatus?.paymentEnabled && (
         <div
-          className="fixed inset-0 z-[300] flex items-end justify-center"
+          className="ds-sheet-backdrop !z-[300]"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowChargeModal(false);
           }}
         >
-          <div className="absolute inset-0 bg-black/50 animate-[fadeIn_0.2s_ease-out]"></div>
-          <div className="relative w-full max-w-lg bg-white rounded-t-2xl shadow-2xl animate-[slideUp_0.3s_ease-out] p-6 mb-14">
-            <div className="flex justify-center mb-3">
-              <div className="w-10 h-1 bg-gray-300 rounded-full"></div>
-            </div>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pro-charge-title"
+            className="ds-sheet sm:max-w-lg"
+          >
             <div className="text-center mb-4">
-              <span className="text-4xl mb-2 block">💰</span>
-              <h3 className="text-lg font-bold text-gray-900">
+              <span className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#e8f3ed] text-[#176b57]">
+                <AppIcon name="wallet" size={28} />
+              </span>
+              <h3
+                id="pro-charge-title"
+                className="text-lg font-bold text-[#142522]"
+              >
                 {t("proBidding.chargeTitle")}
               </h3>
-              <p className="text-sm text-gray-500 mt-1">
+              <p className="text-sm text-[#56665f] mt-1">
                 <span
                   dangerouslySetInnerHTML={{
                     __html: t("proBidding.chargeDesc").replace(
@@ -1412,10 +1425,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                   }}
                 />
               </p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-[#56665f]">
                 {t("proBidding.chargeBalance")}
                 <strong
-                  className={`${(myBalance || 0) < costToQuote ? "text-red-500" : "text-green-600"}`}
+                  className={`${(myBalance || 0) < costToQuote ? "text-[#b42318]" : "text-[#124c40]"}`}
                 >
                   {(myBalance || 0).toLocaleString()}
                   {t("proBidding.chargeUnit")}
@@ -1451,27 +1464,21 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                     setShowChargeModal(false);
                     window.dispatchEvent(new Event("wallet-updated"));
                   }}
-                  className={`w-full font-bold py-3.5 rounded-xl border transition text-base ${
-                    i === 2
-                      ? "bg-[#176b57] hover:bg-[#124c40] text-white shadow-md border-[#176b57]"
-                      : i === 1
-                        ? "bg-[#176b57]/20 hover:bg-[#176b57]/30 text-[#124c40] border-[#176b57]/30"
-                        : "bg-[#176b57]/10 hover:bg-[#176b57]/20 text-[#176b57] border-[#176b57]/20"
+                  className={`ds-btn ds-btn--block ${
+                    i === 2 ? "ds-btn--primary" : "ds-btn--secondary"
                   }`}
                 >
                   {amount.toLocaleString()}
                   {t("proBidding.chargeUnit")}{" "}
                   {i === 2 && (
-                    <span className="text-sm bg-yellow-400 text-yellow-900 px-2 py-0.5 rounded-full ml-1">
-                      BEST
-                    </span>
+                    <span className="ds-badge ds-badge--lime ml-1">BEST</span>
                   )}
                 </button>
               ))}
             </div>
             <button
               onClick={() => setShowChargeModal(false)}
-              className="w-full mt-3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 rounded-xl transition text-sm"
+              className="ds-btn ds-btn--ghost ds-btn--block mt-2 !text-[#56665f]"
             >
               {t("proBidding.chargeLater")}
             </button>
