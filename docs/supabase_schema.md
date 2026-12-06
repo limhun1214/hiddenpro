@@ -263,8 +263,7 @@ CREATE INDEX idx_match_requests_answers_path ON match_requests USING GIN (dynami
 
 - `users` SELECT 는 `user_metadata` 가 아니라 **DB 역할**로 정한다 (`is_staff()`, `get_user_role()`).
   - `users_select_self_or_staff`: 본인 행 또는 직원(ADMIN·ADMIN_OPERATION·ADMIN_VIEWER).
-  - `users_select_pro_matched_customers`: 고수는 (견적을 보낸 요청의 고객) 또는 (최근 48시간 OPEN 요청의 고객) 행만.
-  - `users_select_customer_matched_pros`: 고객은 자기 요청에 견적을 보낸 고수 행만.
+  - ~~`users_select_pro_matched_customers`~~, ~~`users_select_customer_matched_pros`~~: **2026-12-07 삭제** (다른 사람의 users 행 전체 — 전화·이메일·기기 토큰 — 가 보였다). 다른 사람의 이름·사진은 보기 `user_cards` 로만 읽는다 (2-A.12).
   - 예전 정책 `admin_search_users_by_email`, `users_select_jwt_safe` 는 삭제됨 (JWT `user_metadata.role` 을 믿던 구멍).
 - **app_metadata 동기화**: 트리거 `trg_sync_role_to_app_metadata` (users AFTER INSERT/UPDATE OF role, status) 가 `auth.users.raw_app_meta_data` 의 `role`·`status` 를 DB 값과 맞춘다. 사용자가 못 바꾸는 값이라 `middleware.ts`·`lib/adminAuth.ts` 는 `app_metadata` 만 보안 판단에 쓴다 (`user_metadata` 는 화면 안내용). 역할이 바뀌면 사용자가 **다시 로그인**해야 토큰에 반영된다.
 - 노쇼 통계 뷰 `user_penalty_stats` 는 소유자 권한(RLS 우회)으로 동작하므로 `anon`·`authenticated` 의 INSERT/UPDATE/DELETE 를 회수하고 **로그인 사용자 SELECT 만** 남겼다 (이전에는 뷰로 고객 정보를 바꾸거나 지울 수 있었다).
@@ -347,6 +346,18 @@ CREATE INDEX idx_match_requests_answers_path ON match_requests USING GIN (dynami
 - 전화번호 인증은 **진짜 SMS OTP 가 아니다** (`is_phone_verified`·`phone` 을 브라우저가 직접 저장). `docs/abuse_prevention.md` 8장 참조.
 - `banned_keywords` 는 쓰이지 않고, 채팅 보내기 속도 제한이 없다. 견적 설명·후기·요청 답변 길이 제한도 DB 에 없다.
 - 백업 테이블 `backup_*_temp` 12개와 `db_function_backups` 가 운영 DB 에 남아 있다 (RLS 켜짐, 일반 사용자 접근 불가). 정리 여부는 별도 판단.
+
+### 2-A.12 개인정보 칸 보호 (2026-12-07)
+
+적용 SQL: `database/20261207_privacy_step1_add.sql`(새 창구) → 화면 배포 → `database/20261207_privacy_step2_restrict.sql`(옛 통로 닫기). 되돌리기는 `database/rollback/` 의 같은 이름. 운영 적용·검증 완료.
+
+- **`pro_profiles` 칼럼 권한**: `anon`·`authenticated` 의 표 전체 SELECT 를 회수하고, `authenticated` 에 공개 칸만 SELECT 를 준다: `pro_id, intro, detailed_intro, region, services, average_rating, review_count, is_phone_verified, facebook_url, nickname, avatar_url, is_accepting_requests, category_ids, is_verified, updated_at`.
+  - 막힌 칸: `phone`, `business_registration_no`, `current_cash`, `bonus_cash`, `bonus_expires_at`. 브라우저에서 `select("*")` 나 이 칸을 고르면 `42501 permission denied` 가 난다 → 화면은 `frontend/src/lib/proPrivate.ts` 의 `PRO_PUBLIC_COLUMNS` 를 쓴다.
+  - 본인 민감 정보: RPC `get_my_pro_private()` (jsonb: phone, business_registration_no, current_cash, bonus_cash, bonus_expires_at). 관리자: `get_all_pro_profiles()`. 둘 다 SECURITY DEFINER 라 칼럼 권한과 무관.
+  - UPDATE·INSERT 권한과 RLS 는 그대로 (본인 행 수정 204 확인).
+- **보기 `user_cards`** (`security_barrier`, 소유자 권한): `user_id, role, name, nickname, avatar_url, is_phone_verified` 만. 보이는 행 = 나, 직원, 내 요청에 견적을 보낸 고수, (내가 고수일 때) 내가 견적 보낸 고객·48시간 안 OPEN 요청 고객, 숨기지 않은 후기를 쓴 고객. `authenticated` 만 SELECT. 끼워 읽기는 별칭으로: `pro_profiles(..., users:user_cards(name, nickname, avatar_url))`.
+- **전화번호 중복 확인**: RPC `is_phone_registered(p_phone)` — users·pro_profiles·withdrawal_logs 에서 다른 계정의 같은 번호가 있는지 참/거짓만. 예전 브라우저 조회는 RLS 때문에 남의 번호를 못 찾아 중복 차단이 사실상 동작하지 않았다.
+- 새 칼럼을 `pro_profiles` 에 추가하면 공개 칸이면 `grant select (새칼럼) on public.pro_profiles to authenticated` 를 같이 실행해야 화면에서 읽힌다.
 
 ---
 

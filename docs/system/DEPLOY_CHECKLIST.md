@@ -190,3 +190,18 @@
 - [ ] 결제 및 환불 정책 제8조 "견적 1건 400 Credits"가 현재 설정(quote_cost 10, 무료 견적 모드)과 다름 — 유료 전환 전 정책 개정(시행 7일 전, 불리한 변경 30일 전 공지) 필요
 - [ ] 출금 기능을 열기 전: 숨겨진 출금 창은 은행 계좌 입력인데 정책 제18조는 GCash·Maya 본인 명의 — 둘 중 하나로 맞추기
 - [ ] Search Console 색인 생성 요청: 내용이 바뀐 /support/customer/guide·/support/pro/guide·/support/faq/general (위 문서 4개 항목과 같은 URL, 하루 약 10건 한도)
+
+### 2026-12-07 출시 전 전체 기능 시험·보안·개인정보 보호
+
+- [x] 보안 강화 SQL 실행·검증 — `database/20261206_security_hardening.sql` (users RLS 를 app_metadata·DB 역할 기준으로, 관리자 RPC 직원 확인, 결제·매칭·취소 RPC 본인 확인, 채팅·후기·저장소 정책, 알림 DB 트리거, 요청 정규화·만료 cron, 인덱스 16개). 가짜 관리자·남의 요청 취소·알림 위조 차단 확인
+- [x] 고수 평점 트리거 수정 — `database/20261206_fix_pro_rating.sql` (후기를 써도 평점이 안 바뀌던 문제)
+- [x] 개인정보 칸 보호 — `database/20261207_privacy_step1_add.sql` → 화면 배포(main 6415f77·37c17e4) → `database/20261207_privacy_step2_restrict.sql`. 고객·고수 세션으로 막힘(403)·열림(200)·화면 이름 표시·본인 프로필 저장(204) 확인
+- [x] 시험 데이터 삭제 — `database/20261207_full_test_cleanup.sql` (되돌리기 파일에 원본 행 보관)
+- [ ] **Realtime 동시 연결 한도**: 동시 접속 약 500명이 되기 전에 Supabase 지출 한도 해제 또는 Team 요금제 (가장 먼저 터지는 곳, `docs/system_architecture.md` 7장)
+- [ ] 고수 새 요청 알림을 카테고리별 Broadcast 채널로 (지금은 모든 고수가 match_requests INSERT 를 듣는다)
+- [ ] 진짜 SMS OTP — 지금 휴대폰 '인증'은 번호 등록일 뿐. 붙인 뒤 phone·is_phone_verified 를 보호 칼럼 목록에 추가
+- [ ] 관리자 PIN 고정 숫자가 공개 JS(`PCTopNav.tsx`)에 있음 — 실제 보호는 DB 역할이라 위험은 낮지만 제거 권장
+- [ ] 채팅 금지어(banned_keywords)·보내기 속도 제한, 견적 설명·후기 길이 제한
+- [ ] 관리자 화면 실제 클릭 점검 (관리자 로그인 필요 — 이번에는 SQL·RPC 로만 확인)
+- [ ] 첫 화면 '추천 후기' 작성자 이름이 방문자에게 안 보임 (users 직접 끼워 읽기, 이번 변경 전부터) — 닉네임만 공개하는 방식으로 바꿀지 결정
+- [ ] 받는 사람 언어별 알림 문구 (지금은 영어로 저장)

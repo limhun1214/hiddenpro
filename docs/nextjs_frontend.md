@@ -460,6 +460,15 @@ const {
 const { error } = await supabase.auth.refreshSession();
 ```
 
+### 8.2-A 다른 사람 정보 읽기 (2026-12-07 개인정보 보호)
+
+DB 가 칼럼·행 단위로 막으므로 아래를 지키지 않으면 화면이 `42501` 오류나 빈 이름("Unknown")을 보인다. 자세한 규칙은 `docs/supabase_schema.md` 2-A.12.
+
+- **고수 프로필**(`pro_profiles`): `select("*")` 금지. `@/lib/proPrivate` 의 `PRO_PUBLIC_COLUMNS` 를 쓴다. 전화·사업자번호·잔액·보너스는 본인만 `fetchMyProPrivate()` 로 읽는다.
+- **다른 사람의 이름·사진**: `from("users")` 가 아니라 `from("user_cards")` (칸: `user_id, role, name, nickname, avatar_url, is_phone_verified`). 끼워 읽기는 `users:user_cards(name, nickname, avatar_url)` 처럼 별칭을 붙여 기존 `.users` 접근을 유지한다.
+- **본인 행**은 지금처럼 `from("users")` 로 읽는다.
+- 전화번호 중복 확인은 `supabase.rpc("is_phone_registered", { p_phone })`.
+
 ### 8.3 AI 기능 구현 시
 
 ```typescript
