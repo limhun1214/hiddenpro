@@ -36,6 +36,13 @@
     "allServicesLink": "See all services",
     "guideNote": "This is a general guide. The exact scope and price are agreed between you and the pro."
   },
+  "supportPage": {
+    "header": "Customer Support",
+    "notFoundHeader": "Document Not Found",
+    "notFoundTitle": "We couldn't find that page",
+    "notFoundDesc": "The link may be wrong, or the document may have been removed.",
+    "eyebrow": "Help Center"
+  },
   "common": {
     "close": "Close",
     "back": "Back",
@@ -805,7 +812,15 @@
     "customerProfile": "Profile",
     "requests": "Requests",
     "wallet": "Credits",
-    "proProfile": "Profile"
+    "proProfile": "Profile",
+    "adminDashboard": "Admin Dashboard",
+    "adminPinTitle": "Admin Verification",
+    "adminPinDesc": "Enter your 6-digit PIN",
+    "adminPinLabel": "Admin PIN",
+    "adminPinPlaceholder": "Enter PIN",
+    "adminPinError": "Incorrect PIN.",
+    "adminPinCancel": "Cancel",
+    "adminPinConfirm": "Confirm"
   },
   "referral": {
     "pageTitle": "Invite & Earn",

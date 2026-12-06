@@ -13,7 +13,28 @@ const fmtDate = (d: string) =>
     minute: "2-digit",
   });
 
-export default function AdminReferralTab() {
+export default function AdminReferralTab({
+  locale = "en",
+}: {
+  locale?: string;
+}) {
+  // 관리자 화면의 adminLocale과 같은 값 — 언어 버튼을 누르면 새로고침 없이 바로 바뀐다
+  const ko = locale === "ko";
+  const tx = (koText: string, enText: string) => (ko ? koText : enText);
+  const codeLabel = (code: string) =>
+    ko
+      ? ({
+          COMPLETED: "완료",
+          PENDING: "대기",
+          CANCELLED: "취소됨",
+          ACTIVE: "사용 가능",
+          USED: "사용됨",
+          EXPIRED: "만료",
+          PRO: "고수",
+          CUSTOMER: "고객",
+        } as Record<string, string>)[code] || code
+      : code;
+
   // Settings
   const [settings, setSettings] = useState<Record<string, number>>({
     referral_enabled: 1,
@@ -184,7 +205,7 @@ export default function AdminReferralTab() {
   const handleSaveSetting = async (key: string, label: string) => {
     const val = Number(settingsInputs[key]);
     if (isNaN(val) || val < 0) {
-      alert("Please enter a valid value.");
+      alert(tx("올바른 값을 입력하세요.", "Please enter a valid value."));
       return;
     }
     setSavingKey(key);
@@ -193,10 +214,15 @@ export default function AdminReferralTab() {
       p_value: val,
     });
     if (error) {
-      alert("Save failed: " + error.message);
+      alert(tx("저장 실패: ", "Save failed: ") + error.message);
     } else {
       setSettings((prev) => ({ ...prev, [key]: val }));
-      alert(`${label} saved as ${fmtNum(val)}.`);
+      alert(
+        tx(
+          `${label} 값을 ${fmtNum(val)}(으)로 저장했습니다.`,
+          `${label} saved as ${fmtNum(val)}.`,
+        ),
+      );
     }
     setSavingKey(null);
   };
@@ -204,7 +230,12 @@ export default function AdminReferralTab() {
   const handleBannerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !newBannerTitle.trim()) {
-      alert("Please enter a title and select an image.");
+      alert(
+        tx(
+          "제목을 입력하고 이미지를 선택하세요.",
+          "Please enter a title and select an image.",
+        ),
+      );
       return;
     }
     setBannerUploading(true);
@@ -234,7 +265,7 @@ export default function AdminReferralTab() {
             sort_order: banners.length,
           });
         if (insertErr) {
-          alert("Save failed: " + insertErr.message);
+          alert(tx("저장 실패: ", "Save failed: ") + insertErr.message);
         } else {
           setNewBannerTitle("");
           loadBanners();
@@ -242,12 +273,12 @@ export default function AdminReferralTab() {
         setBannerUploading(false);
       };
       img.onerror = () => {
-        alert("Image load failed");
+        alert(tx("이미지를 불러오지 못했습니다.", "Image load failed"));
         setBannerUploading(false);
       };
       img.src = urlData.publicUrl;
     } catch (err: any) {
-      alert("Upload failed: " + err.message);
+      alert(tx("업로드 실패: ", "Upload failed: ") + err.message);
       setBannerUploading(false);
     }
     if (bannerFileRef.current) bannerFileRef.current.value = "";
@@ -274,7 +305,7 @@ export default function AdminReferralTab() {
   };
 
   const deleteBanner = async (id: number) => {
-    if (!confirm("Delete this banner?")) return;
+    if (!confirm(tx("이 배너를 삭제할까요?", "Delete this banner?"))) return;
     await supabase.from("referral_banners").delete().eq("id", id);
     loadBanners();
   };
@@ -282,28 +313,37 @@ export default function AdminReferralTab() {
   const settingsConfig = [
     {
       key: "referral_enabled",
-      t: "Referral System ON/OFF",
-      d: "Set to 1 to enable, 0 to disable",
+      t: tx("추천 기능 켜기/끄기", "Referral System ON/OFF"),
+      d: tx("1이면 켜기, 0이면 끄기", "Set to 1 to enable, 0 to disable"),
     },
     {
       key: "referral_bonus_credits",
-      t: "Bonus Credits per Referral",
-      d: "Credits given for successful pro referral",
+      t: tx("추천 1건당 보너스 캐시", "Bonus Credits per Referral"),
+      d: tx(
+        "고수 추천이 성공하면 지급하는 캐시",
+        "Credits given for successful pro referral",
+      ),
     },
     {
       key: "referral_coupon_amount",
-      t: "Coupon Discount Amount",
-      d: "Discount amount for customer coupons",
+      t: tx("쿠폰 할인 금액", "Coupon Discount Amount"),
+      d: tx("고객 쿠폰의 할인 금액", "Discount amount for customer coupons"),
     },
     {
       key: "coupon_expiry_days",
-      t: "Coupon Expiry (Days)",
-      d: "Days before coupon expires (new issues only)",
+      t: tx("쿠폰 유효 기간(일)", "Coupon Expiry (Days)"),
+      d: tx(
+        "쿠폰이 만료되기까지의 일수 (새로 발급하는 쿠폰부터 적용)",
+        "Days before coupon expires (new issues only)",
+      ),
     },
     {
       key: "bonus_credit_expiry_days",
-      t: "Bonus Credit Expiry (Days)",
-      d: "Days before bonus credits expire (new issues only)",
+      t: tx("보너스 캐시 유효 기간(일)", "Bonus Credit Expiry (Days)"),
+      d: tx(
+        "보너스 캐시가 만료되기까지의 일수 (새로 지급하는 캐시부터 적용)",
+        "Days before bonus credits expire (new issues only)",
+      ),
     },
   ];
 
@@ -319,7 +359,9 @@ export default function AdminReferralTab() {
 
   return (
     <div>
-      <h1 className="text-2xl font-black mb-6">🎁 Referral Management</h1>
+      <h1 className="text-2xl font-black mb-6">
+        🎁 {tx("추천 관리", "Referral Management")}
+      </h1>
 
       {/* Sub-tabs */}
       <div className="flex gap-2 mb-6">
@@ -330,12 +372,12 @@ export default function AdminReferralTab() {
             className={`px-4 py-2 rounded-lg text-sm font-bold transition ${subTab === t ? "bg-[#176b57] text-white" : "bg-white text-[#607166] hover:bg-[#eef2e9]"}`}
           >
             {t === "overview"
-              ? "📊 Overview & Settings"
+              ? tx("📊 현황·설정", "📊 Overview & Settings")
               : t === "referrals"
-                ? "👥 Referral History"
+                ? tx("👥 추천 내역", "👥 Referral History")
                 : t === "coupons"
-                  ? "🎟️ Coupon Management"
-                  : "🖼️ Banner Management"}
+                  ? tx("🎟️ 쿠폰 관리", "🎟️ Coupon Management")
+                  : tx("🖼️ 배너 관리", "🖼️ Banner Management")}
           </button>
         ))}
       </div>
@@ -346,37 +388,47 @@ export default function AdminReferralTab() {
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mb-6">
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Total Referrals</p>
+              <p className="text-[#607166] text-sm">
+                {tx("전체 추천", "Total Referrals")}
+              </p>
               <p className="text-2xl font-black text-[#203b31]">
                 {fmtNum(stats.totalReferrals)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Rewards Completed</p>
+              <p className="text-[#607166] text-sm">
+                {tx("보상 지급 완료", "Rewards Completed")}
+              </p>
               <p className="text-2xl font-black text-green-700">
                 {fmtNum(stats.completed)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Pending</p>
+              <p className="text-[#607166] text-sm">{tx("대기 중", "Pending")}</p>
               <p className="text-2xl font-black text-yellow-700">
                 {fmtNum(stats.pending)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Active Coupons</p>
+              <p className="text-[#607166] text-sm">
+                {tx("사용 가능 쿠폰", "Active Coupons")}
+              </p>
               <p className="text-2xl font-black text-[#176b57]">
                 {fmtNum(stats.activeCoupons)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Used Coupons</p>
+              <p className="text-[#607166] text-sm">
+                {tx("사용된 쿠폰", "Used Coupons")}
+              </p>
               <p className="text-2xl font-black text-purple-700">
                 {fmtNum(stats.usedCoupons)}
               </p>
             </div>
             <div className="bg-white rounded-2xl p-5 border border-[#e2e8df]">
-              <p className="text-[#607166] text-sm">Expired Coupons</p>
+              <p className="text-[#607166] text-sm">
+                {tx("만료된 쿠폰", "Expired Coupons")}
+              </p>
               <p className="text-2xl font-black text-red-700">
                 {fmtNum(stats.expiredCoupons)}
               </p>
@@ -386,7 +438,7 @@ export default function AdminReferralTab() {
           {/* Referral Settings */}
           <div className="bg-white rounded-xl border border-[#e2e8df] p-6 space-y-6">
             <h2 className="text-lg font-bold text-[#203b31] mb-2">
-              ⚙️ Referral Settings
+              ⚙️ {tx("추천 설정", "Referral Settings")}
             </h2>
             {settingsConfig.map((s, i) => (
               <div
@@ -395,7 +447,7 @@ export default function AdminReferralTab() {
               >
                 <h3 className="text-base font-bold mb-1">{s.t}</h3>
                 <p className="text-[#607166] text-sm mb-3">
-                  {s.d} (Current:{" "}
+                  {s.d} ({tx("현재:", "Current:")}{" "}
                   <span className="text-[#203b31] font-bold">
                     {fmtNum(settings[s.key] ?? 0)}
                   </span>
@@ -420,7 +472,9 @@ export default function AdminReferralTab() {
                     onClick={() => handleSaveSetting(s.key, s.t)}
                     className="bg-[#176b57] hover:bg-[#124c40] text-white px-5 py-2 rounded-lg font-bold text-sm disabled:opacity-50"
                   >
-                    {savingKey === s.key ? "Saving..." : "Save"}
+                    {savingKey === s.key
+                      ? tx("저장 중...", "Saving...")
+                      : tx("저장", "Save")}
                   </button>
                 </div>
               </div>
@@ -439,7 +493,7 @@ export default function AdminReferralTab() {
                 onClick={() => setRewardFilter(f)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold ${rewardFilter === f ? "bg-[#176b57] text-white" : "bg-white text-[#607166]"}`}
               >
-                {f === "all" ? "All" : f}
+                {f === "all" ? tx("전체", "All") : codeLabel(f)}
               </button>
             ))}
           </div>
@@ -447,28 +501,36 @@ export default function AdminReferralTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
-                  <th className="p-3 text-left">Referrer</th>
-                  <th className="p-3 text-left">Role</th>
-                  <th className="p-3 text-left">Referred</th>
-                  <th className="p-3 text-left">Role</th>
-                  <th className="p-3 text-center">Trigger</th>
-                  <th className="p-3 text-center">Status</th>
-                  <th className="p-3 text-right">Referrer Reward</th>
-                  <th className="p-3 text-right">Referred Reward</th>
-                  <th className="p-3 text-center">Date</th>
+                  <th className="p-3 text-left">{tx("추천인", "Referrer")}</th>
+                  <th className="p-3 text-left">{tx("구분", "Role")}</th>
+                  <th className="p-3 text-left">
+                    {tx("초대받은 사람", "Referred")}
+                  </th>
+                  <th className="p-3 text-left">{tx("구분", "Role")}</th>
+                  <th className="p-3 text-center">
+                    {tx("지급 조건", "Trigger")}
+                  </th>
+                  <th className="p-3 text-center">{tx("상태", "Status")}</th>
+                  <th className="p-3 text-right">
+                    {tx("추천인 보상", "Referrer Reward")}
+                  </th>
+                  <th className="p-3 text-right">
+                    {tx("초대받은 사람 보상", "Referred Reward")}
+                  </th>
+                  <th className="p-3 text-center">{tx("날짜", "Date")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rewardsLoading ? (
                   <tr>
                     <td colSpan={9} className="p-8 text-center text-gray-500">
-                      Loading...
+                      {tx("불러오는 중...", "Loading...")}
                     </td>
                   </tr>
                 ) : rewards.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="p-8 text-center text-gray-500">
-                      No referral records.
+                      {tx("추천 내역이 없습니다.", "No referral records.")}
                     </td>
                   </tr>
                 ) : (
@@ -483,7 +545,7 @@ export default function AdminReferralTab() {
                           "—"}
                       </td>
                       <td className="p-3 text-[#607166] text-xs">
-                        {r.referrer_role}
+                        {codeLabel(r.referrer_role)}
                       </td>
                       <td className="p-3 text-[#176b57] font-medium">
                         {r.referred?.name ||
@@ -491,29 +553,41 @@ export default function AdminReferralTab() {
                           "—"}
                       </td>
                       <td className="p-3 text-[#607166] text-xs">
-                        {r.referred_role}
+                        {codeLabel(r.referred_role)}
                       </td>
                       <td className="p-3 text-center text-xs text-[#607166]">
                         {r.trigger_event === "FIRST_QUOTE_SENT"
-                          ? "📋 1st Quote"
-                          : "📝 1st Request"}
+                          ? tx("📋 첫 견적", "📋 1st Quote")
+                          : tx("📝 첫 요청", "📝 1st Request")}
                       </td>
                       <td className="p-3 text-center">
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded-full ${statusColor(r.status)}`}
                         >
-                          {r.status}
+                          {codeLabel(r.status)}
                         </span>
                       </td>
                       <td className="p-3 text-right text-sm font-bold">
                         {r.referrer_reward_type === "BONUS_CREDITS"
-                          ? `+${r.referrer_reward_amount} Credits`
-                          : `Coupon ${r.referrer_reward_amount}`}
+                          ? tx(
+                              `+${r.referrer_reward_amount} 캐시`,
+                              `+${r.referrer_reward_amount} Credits`,
+                            )
+                          : tx(
+                              `쿠폰 ${r.referrer_reward_amount}`,
+                              `Coupon ${r.referrer_reward_amount}`,
+                            )}
                       </td>
                       <td className="p-3 text-right text-sm font-bold">
                         {r.referred_reward_type === "BONUS_CREDITS"
-                          ? `+${r.referred_reward_amount} Credits`
-                          : `Coupon ${r.referred_reward_amount}`}
+                          ? tx(
+                              `+${r.referred_reward_amount} 캐시`,
+                              `+${r.referred_reward_amount} Credits`,
+                            )
+                          : tx(
+                              `쿠폰 ${r.referred_reward_amount}`,
+                              `Coupon ${r.referred_reward_amount}`,
+                            )}
                       </td>
                       <td className="p-3 text-center text-[#607166] text-xs">
                         {fmtDate(r.created_at)}
@@ -537,7 +611,7 @@ export default function AdminReferralTab() {
                 onClick={() => setCouponFilter(f)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold ${couponFilter === f ? "bg-[#176b57] text-white" : "bg-white text-[#607166]"}`}
               >
-                {f === "all" ? "All" : f}
+                {f === "all" ? tx("전체", "All") : codeLabel(f)}
               </button>
             ))}
           </div>
@@ -545,28 +619,32 @@ export default function AdminReferralTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
-                  <th className="p-3 text-left">Code</th>
-                  <th className="p-3 text-left">Owner</th>
-                  <th className="p-3 text-right">Amount</th>
-                  <th className="p-3 text-center">Status</th>
-                  <th className="p-3 text-left">Redeemed By</th>
-                  <th className="p-3 text-center">Source</th>
-                  <th className="p-3 text-center">Issued</th>
-                  <th className="p-3 text-center">Expires</th>
-                  <th className="p-3 text-center">Used At</th>
+                  <th className="p-3 text-left">{tx("코드", "Code")}</th>
+                  <th className="p-3 text-left">{tx("소유자", "Owner")}</th>
+                  <th className="p-3 text-right">{tx("금액", "Amount")}</th>
+                  <th className="p-3 text-center">{tx("상태", "Status")}</th>
+                  <th className="p-3 text-left">
+                    {tx("사용한 고수", "Redeemed By")}
+                  </th>
+                  <th className="p-3 text-center">
+                    {tx("발급 경로", "Source")}
+                  </th>
+                  <th className="p-3 text-center">{tx("발급일", "Issued")}</th>
+                  <th className="p-3 text-center">{tx("만료일", "Expires")}</th>
+                  <th className="p-3 text-center">{tx("사용일", "Used At")}</th>
                 </tr>
               </thead>
               <tbody>
                 {couponsLoading ? (
                   <tr>
                     <td colSpan={9} className="p-8 text-center text-gray-500">
-                      Loading...
+                      {tx("불러오는 중...", "Loading...")}
                     </td>
                   </tr>
                 ) : coupons.length === 0 ? (
                   <tr>
                     <td colSpan={9} className="p-8 text-center text-gray-500">
-                      No coupons.
+                      {tx("쿠폰이 없습니다.", "No coupons.")}
                     </td>
                   </tr>
                 ) : (
@@ -588,7 +666,7 @@ export default function AdminReferralTab() {
                         <span
                           className={`text-xs font-bold px-2 py-0.5 rounded-full ${statusColor(c.status)}`}
                         >
-                          {c.status}
+                          {codeLabel(c.status)}
                         </span>
                       </td>
                       <td className="p-3 text-[#607166]">
@@ -620,52 +698,64 @@ export default function AdminReferralTab() {
           {/* Upload form */}
           <div className="bg-white rounded-xl border border-[#e2e8df] p-5 mb-6 space-y-4">
             <h3 className="text-sm font-bold text-[#203b31]">
-              Upload New Banner (Max 4)
+              {tx("새 배너 올리기 (최대 4개)", "Upload New Banner (Max 4)")}
             </h3>
             {banners.length >= 4 ? (
               <p className="text-yellow-700 text-sm">
-                Maximum 4 banners reached. Delete one to upload a new banner.
+                {tx(
+                  "배너는 최대 4개까지입니다. 새 배너를 올리려면 하나를 삭제하세요.",
+                  "Maximum 4 banners reached. Delete one to upload a new banner.",
+                )}
               </p>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs text-[#607166] font-bold block mb-1">
-                      Title
+                      {tx("제목", "Title")}
                     </label>
                     <input
                       type="text"
                       value={newBannerTitle}
                       onChange={(e) => setNewBannerTitle(e.target.value)}
-                      placeholder="e.g. Facebook Banner"
+                      placeholder={tx("예: 페이스북 배너", "e.g. Facebook Banner")}
                       className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                     />
                   </div>
                   <div>
                     <label className="text-xs text-[#607166] font-bold block mb-1">
-                      Type
+                      {tx("형태", "Type")}
                     </label>
                     <select
                       value={newBannerType}
                       onChange={(e) => setNewBannerType(e.target.value as any)}
                       className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                     >
-                      <option value="horizontal">Horizontal (1200×628)</option>
-                      <option value="vertical">Vertical (1080×1920)</option>
-                      <option value="square">Square (1080×1080)</option>
-                      <option value="custom">Custom</option>
+                      <option value="horizontal">
+                        {tx("가로형", "Horizontal")} (1200×628)
+                      </option>
+                      <option value="vertical">
+                        {tx("세로형", "Vertical")} (1080×1920)
+                      </option>
+                      <option value="square">
+                        {tx("정사각형", "Square")} (1080×1080)
+                      </option>
+                      <option value="custom">{tx("직접 지정", "Custom")}</option>
                     </select>
                   </div>
                 </div>
                 <div>
                   <label className="text-xs text-[#607166] font-bold block mb-1">
-                    Platform Hint
+                    {tx("추천 사용처", "Platform Hint")}
                   </label>
                   <input
                     type="text"
                     value={newBannerPlatform}
                     onChange={(e) => setNewBannerPlatform(e.target.value)}
-                    placeholder="e.g. Facebook, Viber, Blog"
+                    placeholder={tx(
+                      "예: Facebook, Viber, Blog",
+                      "e.g. Facebook, Viber, Blog",
+                    )}
                     className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2 text-[#203b31] text-sm focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                   />
                 </div>
@@ -683,8 +773,8 @@ export default function AdminReferralTab() {
                     className={`px-5 py-2.5 rounded-lg font-bold text-sm cursor-pointer transition ${bannerUploading || !newBannerTitle.trim() ? "bg-[#eef2e9] text-gray-500 cursor-not-allowed" : "bg-[#176b57] hover:bg-[#124c40] text-white"}`}
                   >
                     {bannerUploading
-                      ? "Uploading..."
-                      : "📤 Select Image & Upload"}
+                      ? tx("올리는 중...", "Uploading...")
+                      : tx("📤 이미지 선택 후 올리기", "📤 Select Image & Upload")}
                   </label>
                 </div>
               </>
@@ -694,10 +784,12 @@ export default function AdminReferralTab() {
           {/* Banner list */}
           <div className="space-y-4">
             {bannersLoading ? (
-              <p className="text-center text-gray-500 py-8">Loading...</p>
+              <p className="text-center text-gray-500 py-8">
+                {tx("불러오는 중...", "Loading...")}
+              </p>
             ) : banners.length === 0 ? (
               <p className="text-center text-gray-500 py-8">
-                No banners uploaded yet.
+                {tx("아직 올린 배너가 없습니다.", "No banners uploaded yet.")}
               </p>
             ) : (
               banners.map((b) => (
@@ -718,7 +810,7 @@ export default function AdminReferralTab() {
                         {b.title}{" "}
                         {b.is_default && (
                           <span className="text-yellow-700 text-xs ml-1">
-                            ⭐ DEFAULT OG
+                            ⭐ {tx("기본 공유 이미지(OG)", "DEFAULT OG")}
                           </span>
                         )}
                       </p>
@@ -732,19 +824,23 @@ export default function AdminReferralTab() {
                         onClick={() => toggleBannerDefault(b.id)}
                         className={`text-xs px-2 py-1 rounded font-bold ${b.is_default ? "bg-yellow-600 text-white" : "bg-[#eef2e9] text-[#607166] hover:bg-[#e1e8dc]"}`}
                       >
-                        {b.is_default ? "⭐ Default" : "Set Default"}
+                        {b.is_default
+                          ? tx("⭐ 기본", "⭐ Default")
+                          : tx("기본으로 지정", "Set Default")}
                       </button>
                       <button
                         onClick={() => toggleBannerActive(b.id, b.is_active)}
                         className={`text-xs px-2 py-1 rounded font-bold ${b.is_active ? "bg-green-600 text-white" : "bg-[#eef2e9] text-[#607166]"}`}
                       >
-                        {b.is_active ? "Active" : "Hidden"}
+                        {b.is_active
+                          ? tx("노출 중", "Active")
+                          : tx("숨김", "Hidden")}
                       </button>
                       <button
                         onClick={() => deleteBanner(b.id)}
                         className="text-xs px-2 py-1 rounded font-bold bg-red-600 text-white hover:bg-red-500"
                       >
-                        Delete
+                        {tx("삭제", "Delete")}
                       </button>
                     </div>
                   </div>

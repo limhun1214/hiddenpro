@@ -93,18 +93,22 @@ const fmtDate = (d: string, locale: string = "en") =>
     minute: "2-digit",
   });
 const fmtNum = (n: number) => n.toLocaleString();
-const formatRelativeTime = (dateStr: string | null | undefined): string => {
-  if (!dateStr) return "Never";
+const formatRelativeTime = (
+  dateStr: string | null | undefined,
+  locale: string = "en",
+): string => {
+  const isKo = locale === "ko";
+  if (!dateStr) return isKo ? "없음" : "Never";
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 1) return isKo ? "방금 전" : "Just now";
+  if (mins < 60) return isKo ? `${mins}분 전` : `${mins} min ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} hour${hrs > 1 ? "s" : ""} ago`;
+  if (hrs < 24) return isKo ? `${hrs}시간 전` : `${hrs} hour${hrs > 1 ? "s" : ""} ago`;
   const days = Math.floor(hrs / 24);
-  if (days < 30) return `${days} day${days > 1 ? "s" : ""} ago`;
+  if (days < 30) return isKo ? `${days}일 전` : `${days} day${days > 1 ? "s" : ""} ago`;
   const months = Math.floor(days / 30);
-  return `${months} month${months > 1 ? "s" : ""} ago`;
+  return isKo ? `${months}개월 전` : `${months} month${months > 1 ? "s" : ""} ago`;
 };
 const isOnline = (dateStr: string | null | undefined): boolean => {
   if (!dateStr) return false;
@@ -6243,11 +6247,11 @@ function AdminDashboardPageContent() {
                               {isOnline(a.last_sign_in_at) ? (
                                 <span className="flex items-center justify-center gap-1 text-xs font-bold text-green-700">
                                   <span className="inline-block w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                                  Online
+                                  {ko ? "온라인" : "Online"}
                                 </span>
                               ) : (
                                 <span className="text-xs text-[#607166]">
-                                  {formatRelativeTime(a.last_sign_in_at)}
+                                  {formatRelativeTime(a.last_sign_in_at, adminLocale)}
                                 </span>
                               )}
                             </td>
@@ -6795,10 +6799,12 @@ function AdminDashboardPageContent() {
                                         "details",
                                       ];
                                       const labelMap: Record<string, string> = {
-                                        service_type: "Detailed Service",
-                                        merged_region: "Service Area",
+                                        service_type: ko ? "상세 서비스" : "Detailed Service",
+                                        merged_region: ko ? "서비스 지역" : "Service Area",
                                         details:
-                                          "Additional Notes / Special Requests",
+                                          ko
+                                            ? "추가 메모 / 특별 요청"
+                                            : "Additional Notes / Special Requests",
                                       };
                                       const workingDa = { ...da };
                                       if (
@@ -6871,7 +6877,7 @@ function AdminDashboardPageContent() {
                           <div className="grid grid-cols-2 gap-4">
                             <div className="bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
                               <span className="text-xs font-bold text-green-700 mb-1 block">
-                                Customer
+                                {ko ? "고객" : "Customer"}
                               </span>
                               <p className="text-[#203b31] font-semibold text-sm">
                                 {csContactInfo?.customer?.nickname ||
@@ -6893,7 +6899,7 @@ function AdminDashboardPageContent() {
                             </div>
                             <div className="bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
                               <span className="text-xs font-bold text-[#176b57] mb-1 block">
-                                Matched Pro
+                                {ko ? "매칭된 고수" : "Matched Pro"}
                               </span>
                               {csContactInfo?.pro ? (
                                 <>
@@ -6902,15 +6908,17 @@ function AdminDashboardPageContent() {
                                       csContactInfo.pro.name}
                                   </p>
                                   <p className="text-xs text-[#607166] mt-1">
-                                    {csContactInfo.pro.email || "No email"}
+                                    {csContactInfo.pro.email ||
+                                      (ko ? "이메일 없음" : "No email")}
                                   </p>
                                   <p className="text-xs text-[#607166] font-mono mt-1 text-[#176b57]">
-                                    {csContactInfo.pro.phone || "No phone"}
+                                    {csContactInfo.pro.phone ||
+                                      (ko ? "연락처 미등록" : "No phone")}
                                   </p>
                                 </>
                               ) : (
                                 <p className="text-xs text-gray-500 mt-4 flex items-center justify-center">
-                                  No matched pro
+                                  {ko ? "매칭된 고수 없음" : "No matched pro"}
                                 </p>
                               )}
                             </div>
@@ -6919,7 +6927,9 @@ function AdminDashboardPageContent() {
                       </div>
 
                       <h3 className="text-sm font-bold text-[#607166] mb-3 border-t border-[#e2e8df] pt-6">
-                        📝 Quotes Sent for This Request (
+                        {ko
+                          ? "📝 이 요청에 보낸 견적 ("
+                          : "📝 Quotes Sent for This Request ("}
                         {(selectedRequest.match_quotes || []).length})
                       </h3>
                       <div className="space-y-2 mb-6">
@@ -6951,7 +6961,8 @@ function AdminDashboardPageContent() {
                                   </span>
                                 </div>
                                 <p className="text-xs text-[#607166] mt-1">
-                                  {q.description || "No description"}
+                                  {q.description ||
+                                    (ko ? "설명 없음" : "No description")}
                                 </p>
                                 {q.image_url &&
                                   (() => {
@@ -6978,7 +6989,11 @@ function AdminDashboardPageContent() {
                                             >
                                               <img
                                                 src={url}
-                                                alt={`Quote attachment ${idx + 1}`}
+                                                alt={
+                                                  ko
+                                                    ? `견적 첨부 이미지 ${idx + 1}`
+                                                    : `Quote attachment ${idx + 1}`
+                                                }
                                                 className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                                               />
                                             </a>
@@ -6990,7 +7005,7 @@ function AdminDashboardPageContent() {
                                 <div className="flex justify-between items-center mt-2">
                                   <div className="flex items-center gap-2">
                                     <p className="text-xs font-mono text-gray-500">
-                                      Pro:{" "}
+                                      {ko ? "고수:" : "Pro:"}{" "}
                                       {q.pro?.nickname ||
                                         q.pro?.name ||
                                         q.pro_id?.slice(0, 12)}
@@ -7001,7 +7016,7 @@ function AdminDashboardPageContent() {
                                       }
                                       className="text-xs bg-[#e8f1e7] hover:bg-[#124c40] text-[#176b57] px-2 py-0.5 rounded font-bold transition"
                                     >
-                                      View Detail
+                                      {ko ? "상세 보기" : "View Detail"}
                                     </button>
                                     <button
                                       onClick={() =>
@@ -7009,17 +7024,17 @@ function AdminDashboardPageContent() {
                                           q.pro_id,
                                           q.pro?.nickname ||
                                             q.pro?.name ||
-                                            "Pro",
+                                            (ko ? "고수" : "Pro"),
                                           selectedRequest.request_id,
                                           selectedRequest.customer_id,
                                           csContactInfo?.customer?.nickname ||
                                             csContactInfo?.customer?.name ||
-                                            "Customer",
+                                            (ko ? "고객" : "Customer"),
                                         )
                                       }
                                       className="text-xs bg-green-50 hover:bg-green-700 text-green-700 px-2 py-0.5 rounded font-bold transition"
                                     >
-                                      💬 Chat Log
+                                      {ko ? "💬 채팅 기록" : "💬 Chat Log"}
                                     </button>
                                   </div>
                                   <span
@@ -7033,7 +7048,7 @@ function AdminDashboardPageContent() {
                           ))}
                         {(selectedRequest.match_quotes || []).length === 0 && (
                           <p className="text-center text-gray-500 py-8 bg-white border border-[#e2e8df] rounded-xl border-dashed">
-                            No quotes sent.
+                            {ko ? "보낸 견적이 없습니다." : "No quotes sent."}
                           </p>
                         )}
                       </div>
@@ -7041,11 +7056,14 @@ function AdminDashboardPageContent() {
                       {/* Danger Zone */}
                       <div className="bg-red-950/20 border border-red-200 rounded-xl p-6 mb-6">
                         <h3 className="text-red-500 font-black mb-1 flex items-center gap-2">
-                          ⚠️ DANGER ZONE (Admin Override)
+                          {ko
+                            ? "⚠️ 위험 구역 (관리자 강제 조치)"
+                            : "⚠️ DANGER ZONE (Admin Override)"}
                         </h3>
                         <p className="text-xs text-red-700 mb-4">
-                          Actions here permanently affect platform records and
-                          are logged in the Audit Trail.
+                          {ko
+                            ? "여기서 수행한 작업은 플랫폼 기록에 영구적으로 반영되며 감사 로그에 기록됩니다."
+                            : "Actions here permanently affect platform records and are logged in the Audit Trail."}
                         </p>
 
                         <div className="flex flex-wrap gap-3">
@@ -7056,7 +7074,7 @@ function AdminDashboardPageContent() {
                             }
                             className={`px-4 py-2 rounded-lg text-sm font-bold border transition ${selectedRequest.status === "CANCELED_BY_ADMIN" ? "bg-white text-gray-500 border-[#e2e8df] cursor-not-allowed" : "bg-red-50 text-red-700 border-red-200 hover:bg-red-50 hover:text-[#203b31]"}`}
                           >
-                            Force Cancel Match/Request
+                            {ko ? "매칭/요청 강제 취소" : "Force Cancel Match/Request"}
                           </button>
 
                           <button
@@ -7070,7 +7088,7 @@ function AdminDashboardPageContent() {
                             }
                             className="px-4 py-2 bg-white text-[#607166] border border-[#e2e8df] hover:bg-[#eef2e9] hover:text-[#203b31] rounded-lg text-sm font-bold transition"
                           >
-                            Suspend Customer Account
+                            {ko ? "고객 계정 정지" : "Suspend Customer Account"}
                           </button>
 
                           {selectedRequest.matchedProName &&
@@ -7088,7 +7106,9 @@ function AdminDashboardPageContent() {
                                 }
                                 className="px-4 py-2 bg-white text-yellow-500 border border-yellow-200 hover:bg-yellow-50 hover:border-yellow-600 rounded-lg text-sm font-bold transition"
                               >
-                                Suspend Matched Pro Account
+                                {ko
+                                  ? "매칭된 고수 계정 정지"
+                                  : "Suspend Matched Pro Account"}
                               </button>
                             )}
                         </div>
@@ -7097,26 +7117,26 @@ function AdminDashboardPageContent() {
                   ) : (
                     <>
                       <h1 className="text-2xl font-black mb-4">
-                        📋 Quotes / Matching
+                        {ko ? "📋 견적 / 매칭" : "📋 Quotes / Matching"}
                       </h1>
 
                       {/* Advanced Filters */}
                       <div className="bg-white border border-[#e2e8df] rounded-xl p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
-                            Search
+                            {ko ? "검색" : "Search"}
                           </label>
                           <input
                             type="text"
                             value={reqSearch}
                             onChange={(e) => setReqSearch(e.target.value)}
-                            placeholder="Service / Region / Name..."
+                            placeholder={ko ? "서비스 / 지역 / 이름..." : "Service / Region / Name..."}
                             className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           />
                         </div>
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
-                            Status
+                            {ko ? "상태" : "Status"}
                           </label>
                           <select
                             value={reqFilter}
@@ -7125,35 +7145,35 @@ function AdminDashboardPageContent() {
                             }
                             className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           >
-                            <option value="all">All Status</option>
-                            <option value="OPEN">Pending</option>
-                            <option value="MATCHED">Matched</option>
-                            <option value="EXPIRED">Expired</option>
+                            <option value="all">{ko ? "전체 상태" : "All Status"}</option>
+                            <option value="OPEN">{ko ? "대기 중" : "Pending"}</option>
+                            <option value="MATCHED">{ko ? "매칭 완료" : "Matched"}</option>
+                            <option value="EXPIRED">{ko ? "만료됨" : "Expired"}</option>
                           </select>
                         </div>
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
-                            Category
+                            {ko ? "카테고리" : "Category"}
                           </label>
                           <select
                             value={reqCategory}
                             onChange={(e) => setReqCategory(e.target.value)}
                             className="w-full bg-[#f4f6ef] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] focus:outline-none focus:border-[#21846b]"
                           >
-                            <option value="all">All Categories</option>
-                            <option value="Cleaning">Cleaning</option>
-                            <option value="Moving">Moving</option>
+                            <option value="all">{ko ? "전체 카테고리" : "All Categories"}</option>
+                            <option value="Cleaning">{ko ? "청소" : "Cleaning"}</option>
+                            <option value="Moving">{ko ? "이사" : "Moving"}</option>
                             <option value="Interior">
-                              Interior/Construction
+                              {ko ? "인테리어/시공" : "Interior/Construction"}
                             </option>
-                            <option value="Repair">Repair/Installation</option>
-                            <option value="Business">Business</option>
-                            <option value="Event">Events</option>
+                            <option value="Repair">{ko ? "설치/수리" : "Repair/Installation"}</option>
+                            <option value="Business">{ko ? "비즈니스/외주" : "Business"}</option>
+                            <option value="Event">{ko ? "이벤트/파티" : "Events"}</option>
                           </select>
                         </div>
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
-                            Start Date
+                            {ko ? "시작일" : "Start Date"}
                           </label>
                           <input
                             type="date"
@@ -7164,7 +7184,7 @@ function AdminDashboardPageContent() {
                         </div>
                         <div className="flex flex-col">
                           <label className="text-xs text-gray-500 mb-1 font-bold">
-                            End Date
+                            {ko ? "종료일" : "End Date"}
                           </label>
                           <input
                             type="date"
@@ -7180,14 +7200,14 @@ function AdminDashboardPageContent() {
                           <thead>
                             <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase whitespace-nowrap">
                               <th className="p-3 text-left">
-                                Service / Region
+                                {ko ? "서비스 / 지역" : "Service / Region"}
                               </th>
-                              <th className="p-3 text-left">Customer</th>
-                              <th className="p-3 text-left">Matched Pro</th>
-                              <th className="p-3 text-right">Quote Amount</th>
-                              <th className="p-3 text-center">Status</th>
-                              <th className="p-3 text-center">Created</th>
-                              <th className="p-3 text-right">Actions</th>
+                              <th className="p-3 text-left">{ko ? "고객" : "Customer"}</th>
+                              <th className="p-3 text-left">{ko ? "매칭된 고수" : "Matched Pro"}</th>
+                              <th className="p-3 text-right">{ko ? "견적 금액" : "Quote Amount"}</th>
+                              <th className="p-3 text-center">{ko ? "상태" : "Status"}</th>
+                              <th className="p-3 text-center">{ko ? "등록일" : "Created"}</th>
+                              <th className="p-3 text-right">{ko ? "액션" : "Actions"}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -7246,7 +7266,7 @@ function AdminDashboardPageContent() {
                                     onClick={() => handleSelectRequest(r)}
                                     className="text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] border border-[#e2e8df] text-[#203b31] px-3 py-1.5 rounded-lg font-bold transition"
                                   >
-                                    View Detail
+                                    {ko ? "상세 보기" : "View Detail"}
                                   </button>
                                 </td>
                               </tr>
@@ -7257,7 +7277,7 @@ function AdminDashboardPageContent() {
                                   colSpan={7}
                                   className="p-8 text-center text-gray-500"
                                 >
-                                  No requests found.
+                                  {ko ? "요청이 없습니다." : "No requests found."}
                                 </td>
                               </tr>
                             )}
@@ -7272,25 +7292,25 @@ function AdminDashboardPageContent() {
               {tab === "reviews" && (
                 <>
                   <h1 className="text-2xl font-black mb-4">
-                    ⭐ Review Management
+                    {ko ? "⭐ 리뷰 관리" : "⭐ Review Management"}
                   </h1>
                   <input
                     type="text"
                     value={reviewSearch}
                     onChange={(e) => setReviewSearch(e.target.value)}
-                    placeholder="Search by customer / pro / comment..."
+                    placeholder={ko ? "고객 / 고수 / 리뷰 내용으로 검색..." : "Search by customer / pro / comment..."}
                     className="w-full sm:w-96 bg-white border border-[#e2e8df] rounded-lg px-3 py-2.5 text-sm text-[#203b31] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#21846b] mb-4"
                   />
                   <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
-                          <th className="p-2.5 text-left">Customer</th>
-                          <th className="p-2.5 text-left">Pro</th>
-                          <th className="p-2.5 text-center">Rating</th>
-                          <th className="p-2.5 text-left">Comment</th>
-                          <th className="p-2.5 text-center">Date</th>
-                          <th className="p-2.5 text-center">Actions</th>
+                          <th className="p-2.5 text-left">{ko ? "고객" : "Customer"}</th>
+                          <th className="p-2.5 text-left">{ko ? "고수" : "Pro"}</th>
+                          <th className="p-2.5 text-center">{ko ? "평점" : "Rating"}</th>
+                          <th className="p-2.5 text-left">{ko ? "리뷰 내용" : "Comment"}</th>
+                          <th className="p-2.5 text-center">{ko ? "날짜" : "Date"}</th>
+                          <th className="p-2.5 text-center">{ko ? "액션" : "Actions"}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -7323,7 +7343,7 @@ function AdminDashboardPageContent() {
                               </div>
                             </td>
                             <td className="p-2.5 text-[#607166] text-xs max-w-xs truncate">
-                              {r.comment || "(none)"}
+                              {r.comment || (ko ? "(없음)" : "(none)")}
                             </td>
                             <td className="p-2.5 text-center text-gray-500 text-xs">
                               {fmtDate(r.created_at)}
@@ -7343,7 +7363,9 @@ function AdminDashboardPageContent() {
                                               !!r.is_featured_on_main,
                                             )
                                           : alert(
-                                              "Only reviews with rating 4.5+ and 50+ characters can be featured on the main page.",
+                                              ko
+                                                ? "평점 4.5 이상이고 50자 이상인 리뷰만 메인 페이지에 노출할 수 있습니다."
+                                                : "Only reviews with rating 4.5+ and 50+ characters can be featured on the main page.",
                                             )
                                       }
                                       className={`text-xs px-2 py-1 rounded font-bold border transition-colors ${
@@ -7355,13 +7377,17 @@ function AdminDashboardPageContent() {
                                       }`}
                                       title={
                                         !isEligible
-                                          ? "Not eligible (requires 4.5+ rating & 50+ characters)"
-                                          : "Toggle main page featured"
+                                          ? (ko ? "노출 불가 (평점 4.5 이상, 50자 이상 필요)" : "Not eligible (requires 4.5+ rating & 50+ characters)")
+                                          : (ko ? "메인 페이지 노출 전환" : "Toggle main page featured")
                                       }
                                     >
                                       {r.is_featured_on_main
-                                        ? "★ Featured"
-                                        : "☆ Normal"}
+                                        ? ko
+                                          ? "★ 노출 중"
+                                          : "★ Featured"
+                                        : ko
+                                          ? "☆ 일반"
+                                          : "☆ Normal"}
                                     </button>
                                   );
                                 })()}
@@ -7374,13 +7400,19 @@ function AdminDashboardPageContent() {
                                   }
                                   className={`text-xs px-2 py-1 rounded font-bold ${r.is_hidden ? "bg-green-600 text-white" : "bg-yellow-600 text-white"}`}
                                 >
-                                  {r.is_hidden ? "Restore" : "Hide"}
+                                  {r.is_hidden
+                                    ? ko
+                                      ? "복원"
+                                      : "Restore"
+                                    : ko
+                                      ? "블라인드"
+                                      : "Hide"}
                                 </button>
                                 <button
                                   onClick={() => deleteReview(r.review_id)}
                                   className="text-xs bg-red-600 text-white px-2 py-1 rounded font-bold"
                                 >
-                                  Delete
+                                  {ko ? "삭제" : "Delete"}
                                 </button>
                               </div>
                             </td>
@@ -7392,7 +7424,7 @@ function AdminDashboardPageContent() {
                               colSpan={6}
                               className="p-6 text-center text-gray-500"
                             >
-                              No reviews
+                              {ko ? "리뷰 없음" : "No reviews"}
                             </td>
                           </tr>
                         )}
@@ -7405,23 +7437,25 @@ function AdminDashboardPageContent() {
               {tab === "search_logs" && (
                 <>
                   <h1 className="text-2xl font-black mb-4">
-                    🔍 Search / Traffic Analysis (Zero-Search)
+                    {ko
+                      ? "🔍 검색 / 트래픽 분석 (검색 결과 없음)"
+                      : "🔍 Search / Traffic Analysis (Zero-Search)"}
                   </h1>
                   <p className="text-sm text-[#607166] mb-6">
-                    These are keywords that returned 0 results. Valid keywords
-                    can be mapped to a specific category so future searches
-                    return results.
+                    {ko
+                      ? "검색 결과가 0건이었던 키워드입니다. 유효한 키워드는 특정 카테고리에 매핑하면 이후 검색에서 결과가 나옵니다."
+                      : "These are keywords that returned 0 results. Valid keywords can be mapped to a specific category so future searches return results."}
                   </p>
 
                   <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
-                          <th className="p-3 text-center w-16">Rank</th>
-                          <th className="p-3 text-left">Zero-Result Keyword</th>
-                          <th className="p-3 text-center w-24">Fail Count</th>
+                          <th className="p-3 text-center w-16">{ko ? "순위" : "Rank"}</th>
+                          <th className="p-3 text-left">{ko ? "결과 없는 키워드" : "Zero-Result Keyword"}</th>
+                          <th className="p-3 text-center w-24">{ko ? "실패 횟수" : "Fail Count"}</th>
                           <th className="p-3 text-right">
-                            Map / Ignore Action
+                            {ko ? "매핑 / 무시 처리" : "Map / Ignore Action"}
                           </th>
                         </tr>
                       </thead>
@@ -7432,7 +7466,7 @@ function AdminDashboardPageContent() {
                               colSpan={4}
                               className="p-12 text-center text-gray-500"
                             >
-                              Aggregating data...
+                              {ko ? "데이터 집계 중..." : "Aggregating data..."}
                             </td>
                           </tr>
                         ) : searchLogs.length === 0 ? (
@@ -7441,8 +7475,9 @@ function AdminDashboardPageContent() {
                               colSpan={4}
                               className="p-12 text-center text-gray-500"
                             >
-                              No zero-result search logs found. (Zero Search
-                              clean zone)
+                              {ko
+                                ? "결과 없는 검색 기록이 없습니다. (검색 실패 기록 없음)"
+                                : "No zero-result search logs found. (Zero Search clean zone)"}
                             </td>
                           </tr>
                         ) : (
@@ -7474,7 +7509,7 @@ function AdminDashboardPageContent() {
                                   className="bg-[#f4f6ef] border border-[#e2e8df] rounded px-2 py-1 text-xs text-[#203b31] focus:outline-none focus:border-[#21846b]"
                                 >
                                   <option value="" disabled>
-                                    Select category...
+                                    {ko ? "카테고리 선택..." : "Select category..."}
                                   </option>
                                   {MAPPING_CATEGORIES.map((cat) => (
                                     <option key={cat} value={cat}>
@@ -7491,16 +7526,16 @@ function AdminDashboardPageContent() {
                                     !selectedCategoryMapping[log.keyword]
                                   }
                                 >
-                                  Add Tag
+                                  {ko ? "태그 추가" : "Add Tag"}
                                 </button>
                                 <button
                                   onClick={() =>
                                     handleIgnoreSearchKeyword(log.keyword)
                                   }
                                   className="text-xs text-[#607166] hover:text-red-700 px-2 py-1 flex items-center justify-center font-bold transition"
-                                  title="Permanently delete (ignore) this keyword without mapping."
+                                  title={ko ? "매핑하지 않고 이 키워드를 영구 삭제(무시)합니다." : "Permanently delete (ignore) this keyword without mapping."}
                                 >
-                                  Ignore/Delete
+                                  {ko ? "무시/삭제" : "Ignore/Delete"}
                                 </button>
                               </td>
                             </tr>
@@ -7512,29 +7547,29 @@ function AdminDashboardPageContent() {
                 </>
               )}
               {/* ═══ REFERRAL ═══ */}
-              {tab === "referral" && <AdminReferralTab />}
+              {tab === "referral" && <AdminReferralTab locale={adminLocale} />}
               {/* ═══ SETTINGS ═══ */}
               {tab === "settings" && (
                 <>
                   <h1 className="text-2xl font-black mb-6">
-                    ⚙️ Billing Controller
+                    {ko ? "⚙️ 과금 설정" : "⚙️ Billing Controller"}
                   </h1>
                   <div className="bg-white rounded-xl border border-[#e2e8df] p-6 space-y-6">
                     {[
                       {
                         key: "quote_cost",
-                        t: "Quote Sending Cost",
-                        d: "Credits deducted from a pro per quote sent",
+                        t: ko ? "견적 발송 비용" : "Quote Sending Cost",
+                        d: ko ? "고수가 견적을 보낼 때마다 차감되는 캐시" : "Credits deducted from a pro per quote sent",
                       },
                       {
                         key: "max_quotes_per_request",
-                        t: "Max Quotes per Request",
-                        d: "Maximum number of quotes receivable per request",
+                        t: ko ? "요청당 최대 견적 수" : "Max Quotes per Request",
+                        d: ko ? "요청 1건당 받을 수 있는 최대 견적 수" : "Maximum number of quotes receivable per request",
                       },
                       {
                         key: "signup_bonus",
-                        t: "New Member Signup Bonus",
-                        d: "Credits automatically granted to pros on signup",
+                        t: ko ? "신규 가입 보너스" : "New Member Signup Bonus",
+                        d: ko ? "가입 시 고수에게 자동 지급되는 캐시" : "Credits automatically granted to pros on signup",
                       },
                     ].map((s, i) => (
                       <div
@@ -7545,7 +7580,7 @@ function AdminDashboardPageContent() {
                       >
                         <h3 className="text-base font-bold mb-1">{s.t}</h3>
                         <p className="text-[#607166] text-sm mb-3">
-                          {s.d} (Current:{" "}
+                          {s.d} ({ko ? "현재:" : "Current:"}{" "}
                           <span className="text-[#203b31] font-bold">
                             {fmtNum(platformSettings[s.key] ?? 0)}
                           </span>
@@ -7571,7 +7606,7 @@ function AdminDashboardPageContent() {
                             onClick={async () => {
                               const val = Number(settingsInputs[s.key]);
                               if (isNaN(val) || val < 0) {
-                                alert("Please enter a valid value.");
+                                alert(ko ? "올바른 값을 입력해 주세요." : "Please enter a valid value.");
                                 return;
                               }
                               setSavingKey(s.key);
@@ -7580,21 +7615,29 @@ function AdminDashboardPageContent() {
                                 { p_key: s.key, p_value: val },
                               );
                               if (error) {
-                                alert("Save failed: " + error.message);
+                                alert((ko ? "저장 실패: " : "Save failed: ") + error.message);
                               } else {
                                 setPlatformSettings((prev) => ({
                                   ...prev,
                                   [s.key]: val,
                                 }));
                                 alert(
-                                  `${s.t} has been saved as ${fmtNum(val)}.`,
+                                  ko
+                                    ? `${s.t} 값이 ${fmtNum(val)}(으)로 저장되었습니다.`
+                                    : `${s.t} has been saved as ${fmtNum(val)}.`,
                                 );
                               }
                               setSavingKey(null);
                             }}
                             className="bg-[#176b57] hover:bg-[#124c40] text-white px-5 py-2 rounded-lg font-bold text-sm disabled:opacity-50"
                           >
-                            {savingKey === s.key ? "Saving..." : "Save"}
+                            {savingKey === s.key
+                              ? ko
+                                ? "저장 중..."
+                                : "Saving..."
+                              : ko
+                                ? "저장"
+                                : "Save"}
                           </button>
                         </div>
                       </div>
@@ -7604,20 +7647,22 @@ function AdminDashboardPageContent() {
                   {/* ── [확장] 테스트 데이터 초기화 위험 구역 ── */}
                   <div className="mt-8 bg-gradient-to-br from-red-50 to-red-50 rounded-xl border-2 border-red-600/50 p-6">
                     <h2 className="text-lg font-black text-red-700 mb-2 flex items-center gap-2">
-                      <span className="text-2xl">⚠️</span> DANGER ZONE — Reset
-                      Test Data
+                      <span className="text-2xl">⚠️</span>{" "}
+                      {ko
+                        ? "위험 구역 — 테스트 데이터 초기화"
+                        : "DANGER ZONE — Reset Test Data"}
                     </h2>
                     <p className="text-sm text-[#607166] mb-4 leading-relaxed break-keep">
                       <strong className="text-red-700">
-                        Permanently deletes
+                        {ko ? "영구적으로" : "Permanently deletes"}
                       </strong>{" "}
-                      all activity records (requests, quotes, chats, reviews,
-                      payments, notifications, sanction history, reports,
-                      inquiries, templates) and resets cash and statistics to 0.
+                      {ko
+                        ? "모든 활동 기록(요청, 견적, 채팅, 리뷰, 결제, 알림, 제재 이력, 신고, 문의, 템플릿)을 삭제하고 캐시와 통계를 0으로 초기화합니다."
+                        : "all activity records (requests, quotes, chats, reviews, payments, notifications, sanction history, reports, inquiries, templates) and resets cash and statistics to 0."}
                       <br />
-                      Member accounts (users, auth.users, pro_profiles) are 100%
-                      preserved. An automatic backup snapshot is created before
-                      deletion.
+                      {ko
+                        ? "회원 계정(users, auth.users, pro_profiles)은 100% 보존됩니다. 삭제 전에 자동 백업 스냅샷이 생성됩니다."
+                        : "Member accounts (users, auth.users, pro_profiles) are 100% preserved. An automatic backup snapshot is created before deletion."}
                     </p>
                     <button
                       onClick={() => {
@@ -7626,7 +7671,7 @@ function AdminDashboardPageContent() {
                       }}
                       className="bg-gradient-to-r from-red-700 to-red-600 hover:from-red-600 hover:to-red-500 text-[#203b31] font-bold px-6 py-3 rounded-xl transition shadow-[0_0_12px_rgba(220,38,38,0.4)] hover:shadow-[0_0_20px_rgba(220,38,38,0.6)] text-sm"
                     >
-                      🗑️ Reset Test Data
+                      {ko ? "🗑️ 테스트 데이터 초기화" : "🗑️ Reset Test Data"}
                     </button>
                   </div>
 
@@ -7644,25 +7689,31 @@ function AdminDashboardPageContent() {
                         <div className="text-center mb-5">
                           <span className="text-5xl block mb-3">💣</span>
                           <h3 className="text-xl font-black text-red-700">
-                            Final Confirmation
+                            {ko ? "최종 확인" : "Final Confirmation"}
                           </h3>
                           <p className="text-sm text-[#607166] mt-2 break-keep">
-                            This action will delete{" "}
+                            {ko ? "이 작업은" : "This action will delete"}{" "}
                             <strong className="text-[#203b31]">
-                              all activity data from 10 tables
-                            </strong>
+                              {ko
+                                ? "10개 테이블의 모든 활동 데이터"
+                                : "all activity data from 10 tables"}
+                            </strong>{ko ? "를 삭제하고" : ""}
                             <br />
-                            and reset cash and statistics to 0.
+                            {ko
+                              ? "캐시와 통계를 0으로 초기화합니다."
+                              : "and reset cash and statistics to 0."}
                           </p>
                         </div>
 
                         <div className="bg-white rounded-xl p-4 mb-4 border border-[#e2e8df]">
                           <p className="text-xs text-[#607166] mb-2 font-bold">
-                            Type{" "}
+                            {ko ? "아래 입력란에" : "Type"}{" "}
                             <span className="text-red-700">
                               &quot;CONFIRM RESET&quot;
-                            </span>{" "}
-                            exactly in the field below.
+                            </span>{ko ? "" : " "}
+                            {ko
+                              ? "을 정확히 입력하세요."
+                              : "exactly in the field below."}
                           </p>
                           <input
                             value={resetConfirmText}
@@ -7681,7 +7732,7 @@ function AdminDashboardPageContent() {
                             disabled={resetting}
                             className="flex-1 bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#607166] font-bold py-3 rounded-xl transition text-sm"
                           >
-                            Cancel
+                            {ko ? "취소" : "Cancel"}
                           </button>
                           <button
                             disabled={
@@ -7735,12 +7786,14 @@ function AdminDashboardPageContent() {
                                   new Event("notifications-updated"),
                                 );
                                 showToast(
-                                  "All test data has been reset (including cash/transactions/reports). Backup snapshots preserved in backup_*_temp tables.",
+                                  ko
+                                    ? "모든 테스트 데이터가 초기화되었습니다(캐시/거래/신고 포함). 백업 스냅샷은 backup_*_temp 테이블에 보존되어 있습니다."
+                                    : "All test data has been reset (including cash/transactions/reports). Backup snapshots preserved in backup_*_temp tables.",
                                   "success",
                                 );
                               } catch (e: any) {
                                 showToast(
-                                  "Reset failed: " + e.message,
+                                  (ko ? "초기화 실패: " : "Reset failed: ") + e.message,
                                   "error",
                                 );
                               } finally {
@@ -7754,8 +7807,12 @@ function AdminDashboardPageContent() {
                             }`}
                           >
                             {resetting
-                              ? "Resetting..."
-                              : "🗑️ Execute Final Reset"}
+                              ? ko
+                                ? "초기화 중..."
+                                : "Resetting..."
+                              : ko
+                                ? "🗑️ 최종 초기화 실행"
+                                : "🗑️ Execute Final Reset"}
                           </button>
                         </div>
                       </div>
@@ -7767,7 +7824,7 @@ function AdminDashboardPageContent() {
               {tab === "cms" && (
                 <>
                   <h1 className="text-2xl font-black mb-6">
-                    🖼️ Homepage CMS Control
+                    {ko ? "🖼️ 홈페이지 CMS 관리" : "🖼️ Homepage CMS Control"}
                   </h1>
 
                   <div className="space-y-8">
@@ -7775,11 +7832,12 @@ function AdminDashboardPageContent() {
 
                     {/* 배너 관리 */}
                     <h2 className="text-xl font-bold mb-4">
-                      Main Banner Media
+                      {ko ? "메인 배너 미디어" : "Main Banner Media"}
                     </h2>
                     <p className="text-sm text-[#607166] mb-6">
-                      Replace the large banner (image or video) on the right
-                      side of the customer funnel.
+                      {ko
+                        ? "고객 퍼널 오른쪽에 표시되는 큰 배너(이미지 또는 영상)를 교체합니다."
+                        : "Replace the large banner (image or video) on the right side of the customer funnel."}
                     </p>
 
                     <div className="flex flex-col md:flex-row gap-6 items-start">
@@ -7796,13 +7854,13 @@ function AdminDashboardPageContent() {
                               <img
                                 src={cmsBanners[0].media_url}
                                 className="w-full h-full object-cover"
-                                alt="Banner"
+                                alt={ko ? "배너" : "Banner"}
                               />
                             )}
                           </div>
                         ) : (
                           <div className="rounded-xl border border-dashed border-[#e2e8df] aspect-video flex items-center justify-center text-gray-500">
-                            No banner
+                            {ko ? "배너 없음" : "No banner"}
                           </div>
                         )}
                       </div>
@@ -7821,7 +7879,7 @@ function AdminDashboardPageContent() {
                             ) as HTMLInputElement;
                             const file = fileInput.files?.[0];
                             if (!file) {
-                              alert("Please select a file.");
+                              alert(ko ? "파일을 선택해 주세요." : "Please select a file.");
                               return;
                             }
                             setCmsUploading(true);
@@ -7862,10 +7920,10 @@ function AdminDashboardPageContent() {
                               });
 
                               fileInput.value = "";
-                              alert("Banner replaced successfully.");
+                              alert(ko ? "배너가 교체되었습니다." : "Banner replaced successfully.");
                               loadCms();
                             } catch (err: any) {
-                              alert("Upload failed: " + err.message);
+                              alert((ko ? "업로드 실패: " : "Upload failed: ") + err.message);
                             } finally {
                               setCmsUploading(false);
                             }
@@ -7873,8 +7931,12 @@ function AdminDashboardPageContent() {
                           className="bg-[#176b57] hover:bg-[#124c40] text-white px-5 py-2.5 rounded-lg font-bold text-sm disabled:opacity-50"
                         >
                           {cmsUploading
-                            ? "Uploading..."
-                            : "Upload & Replace Media"}
+                            ? ko
+                              ? "업로드 중..."
+                              : "Uploading..."
+                            : ko
+                              ? "업로드 및 미디어 교체"
+                              : "Upload & Replace Media"}
                         </button>
                       </div>
                     </div>
@@ -7883,11 +7945,14 @@ function AdminDashboardPageContent() {
                       <div className="flex justify-between items-center mb-6">
                         <div>
                           <h2 className="text-xl font-bold">
-                            Support Page Management (CMS V2)
+                            {ko
+                              ? "고객 지원 페이지 관리 (CMS V2)"
+                              : "Support Page Management (CMS V2)"}
                           </h2>
                           <p className="text-sm text-[#607166] mt-1">
-                            Directly manage 2-depth text documents such as
-                            platform introductions and customer guides.
+                            {ko
+                              ? "플랫폼 소개, 고객 가이드 같은 2단계(2-depth) 텍스트 문서를 직접 관리합니다."
+                              : "Directly manage 2-depth text documents such as platform introductions and customer guides."}
                           </p>
                         </div>
                       </div>
@@ -7898,17 +7963,19 @@ function AdminDashboardPageContent() {
                             <thead className="text-xs uppercase bg-[#f4f6ef] text-gray-500">
                               <tr>
                                 <th className="px-4 py-3">
-                                  Category (Depth 1)
+                                  {ko ? "카테고리 (Depth 1)" : "Category (Depth 1)"}
                                 </th>
-                                <th className="px-4 py-3">Slug (URL)</th>
+                                <th className="px-4 py-3">{ko ? "슬러그 (URL)" : "Slug (URL)"}</th>
                                 <th className="px-4 py-3">
-                                  Page Title (Depth 2)
+                                  {ko
+                                    ? "페이지 제목 (Depth 2)"
+                                    : "Page Title (Depth 2)"}
                                 </th>
                                 <th className="px-4 py-3 text-center">
-                                  Status
+                                  {ko ? "상태" : "Status"}
                                 </th>
                                 <th className="px-4 py-3 text-right">
-                                  Actions
+                                  {ko ? "액션" : "Actions"}
                                 </th>
                               </tr>
                             </thead>
@@ -7923,7 +7990,7 @@ function AdminDashboardPageContent() {
                                     className="border-b border-[#e2e8df] hover:bg-[#eef2e9] transition"
                                   >
                                     <td className="px-4 py-3 font-bold text-[#607166]">
-                                      {cat ? cat.title : "Uncategorized"}
+                                      {cat ? cat.title : (ko ? "미분류" : "Uncategorized")}
                                     </td>
                                     <td className="px-4 py-3 font-mono text-xs text-[#176b57]">
                                       /support/{cat ? cat.slug : ""}/{page.slug}
@@ -7936,8 +8003,8 @@ function AdminDashboardPageContent() {
                                         className={`px-2 py-1 rounded text-xs font-bold ${page.is_active ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}
                                       >
                                         {page.is_active
-                                          ? "Published"
-                                          : "Hidden"}
+                                          ? (ko ? "공개 중" : "Published")
+                                          : (ko ? "숨김" : "Hidden")}
                                       </span>
                                     </td>
                                     <td className="px-4 py-3 text-right">
@@ -7947,7 +8014,7 @@ function AdminDashboardPageContent() {
                                         }
                                         className="bg-[#e2efdf] text-[#176b57] hover:bg-[#e2efdf] font-bold py-1 px-4 rounded text-sm transition"
                                       >
-                                        Edit Content
+                                        {ko ? "내용 수정" : "Edit Content"}
                                       </button>
                                     </td>
                                   </tr>
@@ -7957,7 +8024,9 @@ function AdminDashboardPageContent() {
                           </table>
                           {supportPages.length === 0 && (
                             <div className="text-center p-8 text-gray-500">
-                              No 2-depth pages registered.
+                              {ko
+                                ? "등록된 2단계 페이지가 없습니다."
+                                : "No 2-depth pages registered."}
                             </div>
                           )}
                         </div>
@@ -7968,7 +8037,7 @@ function AdminDashboardPageContent() {
                         >
                           <div className="flex justify-between items-center mb-4">
                             <h3 className="font-bold text-lg text-[#203b31]">
-                              Edit Document{" "}
+                              {ko ? "문서 수정" : "Edit Document"}{" "}
                               <span className="text-gray-500 text-sm ml-2">
                                 (/support/
                                 {
@@ -7985,7 +8054,7 @@ function AdminDashboardPageContent() {
                               onClick={() => setEditingSupportPage(null)}
                               className="text-[#607166] hover:text-[#203b31]"
                             >
-                              ✕ Cancel
+                              {ko ? "✕ 취소" : "✕ Cancel"}
                             </button>
                           </div>
 
@@ -7993,7 +8062,7 @@ function AdminDashboardPageContent() {
                             <div className="flex gap-4">
                               <div className="w-1/3">
                                 <label className="block text-sm font-bold text-[#607166] mb-1">
-                                  Parent Category
+                                  {ko ? "상위 카테고리" : "Parent Category"}
                                 </label>
                                 <select
                                   value={editingSupportPage.category_id}
@@ -8014,7 +8083,7 @@ function AdminDashboardPageContent() {
                               </div>
                               <div className="w-2/3">
                                 <label className="block text-sm font-bold text-[#607166] mb-1">
-                                  Document Slug
+                                  {ko ? "문서 슬러그" : "Document Slug"}
                                 </label>
                                 <input
                                   type="text"
@@ -8032,7 +8101,7 @@ function AdminDashboardPageContent() {
                             </div>
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                Page Title
+                                {ko ? "페이지 제목" : "Page Title"}
                               </label>
                               <input
                                 type="text"
@@ -8049,7 +8118,9 @@ function AdminDashboardPageContent() {
                             </div>
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                Content (HTML supported)
+                                {ko
+                                  ? "내용 (HTML 사용 가능)"
+                                  : "Content (HTML supported)"}
                               </label>
                               <textarea
                                 value={editingSupportPage.content}
@@ -8080,7 +8151,7 @@ function AdminDashboardPageContent() {
                                 htmlFor="support-active"
                                 className="text-sm font-bold text-[#607166]"
                               >
-                                Publish
+                                {ko ? "게시" : "Publish"}
                               </label>
                             </div>
                             <div className="pt-4 flex justify-end gap-2">
@@ -8089,13 +8160,13 @@ function AdminDashboardPageContent() {
                                 onClick={() => setEditingSupportPage(null)}
                                 className="px-4 py-2 border border-[#e2e8df] text-[#607166] font-bold rounded hover:bg-white transition"
                               >
-                                Cancel
+                                {ko ? "취소" : "Cancel"}
                               </button>
                               <button
                                 type="submit"
                                 className="px-6 py-2 bg-[#176b57] hover:bg-[#124c40] text-white font-bold rounded transition"
                               >
-                                Save
+                                {ko ? "저장" : "Save"}
                               </button>
                             </div>
                           </div>
@@ -8109,11 +8180,14 @@ function AdminDashboardPageContent() {
                       <div className="flex justify-between items-center mb-6">
                         <div>
                           <h2 className="text-xl font-bold">
-                            Legal Document Management (Version History)
+                            {ko
+                              ? "법적 문서 관리 (버전 이력)"
+                              : "Legal Document Management (Version History)"}
                           </h2>
                           <p className="text-sm text-[#607166] mt-1">
-                            Manage documents requiring version history such as
-                            Terms of Service and Privacy Policy.
+                            {ko
+                              ? "이용약관, 개인정보처리방침처럼 버전 이력이 필요한 문서를 관리합니다."
+                              : "Manage documents requiring version history such as Terms of Service and Privacy Policy."}
                           </p>
                         </div>
                         {!editingLegalDoc && (
@@ -8132,7 +8206,7 @@ function AdminDashboardPageContent() {
                             }
                             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded font-bold text-sm transition"
                           >
-                            + Add New Document/Version
+                            {ko ? "+ 새 문서/버전 추가" : "+ Add New Document/Version"}
                           </button>
                         )}
                       </div>
@@ -8143,20 +8217,20 @@ function AdminDashboardPageContent() {
                             <thead className="text-xs uppercase bg-[#f4f6ef] text-gray-500">
                               <tr>
                                 <th className="px-4 py-3">
-                                  Document Type (Route)
+                                  {ko ? "문서 유형 (경로)" : "Document Type (Route)"}
                                 </th>
                                 <th className="px-4 py-3 text-center">
-                                  Version
+                                  {ko ? "버전" : "Version"}
                                 </th>
-                                <th className="px-4 py-3">Document Title</th>
+                                <th className="px-4 py-3">{ko ? "문서 제목" : "Document Title"}</th>
                                 <th className="px-4 py-3 text-center">
-                                  Effective Date
+                                  {ko ? "시행일" : "Effective Date"}
                                 </th>
                                 <th className="px-4 py-3 text-center">
-                                  Status
+                                  {ko ? "상태" : "Status"}
                                 </th>
                                 <th className="px-4 py-3 text-right">
-                                  Actions
+                                  {ko ? "액션" : "Actions"}
                                 </th>
                               </tr>
                             </thead>
@@ -8168,10 +8242,10 @@ function AdminDashboardPageContent() {
                                 >
                                   <td className="px-4 py-3 font-bold text-[#203b31]">
                                     {doc.document_type === "TERMS"
-                                      ? "Terms of Service "
+                                      ? (ko ? "이용약관 " : "Terms of Service ")
                                       : doc.document_type === "PRIVACY"
-                                        ? "Privacy Policy "
-                                        : "Refund Policy "}
+                                        ? (ko ? "개인정보처리방침 " : "Privacy Policy ")
+                                        : (ko ? "환불 정책 " : "Refund Policy ")}
                                     <span className="text-[#176b57] font-mono text-xs font-normal">
                                       (/legal/{doc.document_type.toLowerCase()})
                                     </span>
@@ -8190,8 +8264,8 @@ function AdminDashboardPageContent() {
                                       className={`px-2 py-1 rounded text-xs font-bold ${doc.is_active ? "bg-purple-50 text-purple-700" : "bg-[#eef2e9] text-[#607166]"}`}
                                     >
                                       {doc.is_active
-                                        ? "Active"
-                                        : "Previous/Pending"}
+                                        ? (ko ? "적용 중" : "Active")
+                                        : (ko ? "이전/대기" : "Previous/Pending")}
                                     </span>
                                   </td>
                                   <td className="px-4 py-3 text-right">
@@ -8201,7 +8275,7 @@ function AdminDashboardPageContent() {
                                       }
                                       className="bg-[#e2efdf] text-[#176b57] hover:bg-[#e2efdf] font-bold py-1 px-4 rounded text-sm transition"
                                     >
-                                      Edit
+                                      {ko ? "수정" : "Edit"}
                                     </button>
                                   </td>
                                 </tr>
@@ -8210,7 +8284,9 @@ function AdminDashboardPageContent() {
                           </table>
                           {legalDocs.length === 0 && (
                             <div className="text-center p-8 text-gray-500">
-                              No legal documents registered.
+                              {ko
+                                ? "등록된 법적 문서가 없습니다."
+                                : "No legal documents registered."}
                             </div>
                           )}
                         </div>
@@ -8221,8 +8297,14 @@ function AdminDashboardPageContent() {
                         >
                           <div className="flex justify-between items-center mb-4">
                             <h3 className="font-bold text-lg text-[#203b31]">
-                              Legal Document{" "}
-                              {editingLegalDoc.id ? "Edit" : "Create"}{" "}
+                              {ko ? "법적 문서" : "Legal Document"}{" "}
+                              {editingLegalDoc.id
+                                ? ko
+                                  ? "수정"
+                                  : "Edit"
+                                : ko
+                                  ? "생성"
+                                  : "Create"}{" "}
                               <span className="text-gray-500 text-sm ml-2">
                                 (/legal/
                                 {editingLegalDoc.document_type.toLowerCase()})
@@ -8233,7 +8315,7 @@ function AdminDashboardPageContent() {
                               onClick={() => setEditingLegalDoc(null)}
                               className="text-[#607166] hover:text-[#203b31]"
                             >
-                              ✕ Cancel
+                              {ko ? "✕ 취소" : "✕ Cancel"}
                             </button>
                           </div>
 
@@ -8241,7 +8323,7 @@ function AdminDashboardPageContent() {
                             <div className="flex gap-4">
                               <div className="w-1/3">
                                 <label className="block text-sm font-bold text-[#607166] mb-1">
-                                  Document Type
+                                  {ko ? "문서 유형" : "Document Type"}
                                 </label>
                                 <select
                                   value={editingLegalDoc.document_type}
@@ -8255,19 +8337,25 @@ function AdminDashboardPageContent() {
                                   disabled={!!editingLegalDoc.id}
                                 >
                                   <option value="TERMS">
-                                    Terms of Service (TERMS)
+                                    {ko
+                                      ? "이용약관 (TERMS)"
+                                      : "Terms of Service (TERMS)"}
                                   </option>
                                   <option value="PRIVACY">
-                                    Privacy Policy (PRIVACY)
+                                    {ko
+                                      ? "개인정보처리방침 (PRIVACY)"
+                                      : "Privacy Policy (PRIVACY)"}
                                   </option>
                                   <option value="REFUND">
-                                    Refund Policy (REFUND)
+                                    {ko
+                                      ? "환불 정책 (REFUND)"
+                                      : "Refund Policy (REFUND)"}
                                   </option>
                                 </select>
                               </div>
                               <div className="w-1/3">
                                 <label className="block text-sm font-bold text-[#607166] mb-1">
-                                  Version
+                                  {ko ? "버전" : "Version"}
                                 </label>
                                 <input
                                   type="text"
@@ -8279,13 +8367,13 @@ function AdminDashboardPageContent() {
                                     })
                                   }
                                   className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
-                                  placeholder="e.g. v1.0, v2026.1"
+                                  placeholder={ko ? "예: v1.0, v2026.1" : "e.g. v1.0, v2026.1"}
                                   required
                                 />
                               </div>
                               <div className="w-1/3">
                                 <label className="block text-sm font-bold text-[#607166] mb-1">
-                                  Effective Date
+                                  {ko ? "시행일" : "Effective Date"}
                                 </label>
                                 <input
                                   type="date"
@@ -8304,7 +8392,7 @@ function AdminDashboardPageContent() {
 
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                Document Title
+                                {ko ? "문서 제목" : "Document Title"}
                               </label>
                               <input
                                 type="text"
@@ -8316,14 +8404,16 @@ function AdminDashboardPageContent() {
                                   })
                                 }
                                 className="w-full bg-white border border-[#e2e8df] rounded p-2 text-[#203b31] focus:ring-2 focus:ring-[#21846b] outline-none"
-                                placeholder="e.g., HiddenPro Terms of Service"
+                                placeholder={ko ? "예: HiddenPro 이용약관" : "e.g., HiddenPro Terms of Service"}
                                 required
                               />
                             </div>
 
                             <div>
                               <label className="block text-sm font-bold text-[#607166] mb-1">
-                                Content (HTML supported)
+                                {ko
+                                  ? "내용 (HTML 사용 가능)"
+                                  : "Content (HTML supported)"}
                               </label>
                               <textarea
                                 value={editingLegalDoc.content}
@@ -8355,8 +8445,9 @@ function AdminDashboardPageContent() {
                                 htmlFor="legal-active"
                                 className="text-sm font-bold text-purple-700"
                               >
-                                Publish this document as the current active
-                                version. (Will replace existing versions)
+                                {ko
+                                  ? "이 문서를 현재 적용 버전으로 게시합니다. (기존 버전을 대체합니다)"
+                                  : "Publish this document as the current active version. (Will replace existing versions)"}
                               </label>
                             </div>
 
@@ -8366,13 +8457,13 @@ function AdminDashboardPageContent() {
                                 onClick={() => setEditingLegalDoc(null)}
                                 className="px-4 py-2 border border-[#e2e8df] text-[#607166] font-bold rounded hover:bg-white transition"
                               >
-                                Cancel
+                                {ko ? "취소" : "Cancel"}
                               </button>
                               <button
                                 type="submit"
                                 className="px-6 py-2 bg-[#176b57] hover:bg-[#124c40] text-white font-bold rounded transition"
                               >
-                                Save & Apply
+                                {ko ? "저장 및 적용" : "Save & Apply"}
                               </button>
                             </div>
                           </div>
@@ -8386,7 +8477,7 @@ function AdminDashboardPageContent() {
               {tab === "inquiries" && (
                 <>
                   <h1 className="text-2xl font-black mb-6">
-                    🎧 1:1 Inquiry Management
+                    {ko ? "🎧 1:1 문의 관리" : "🎧 1:1 Inquiry Management"}
                   </h1>
                   <div className="flex flex-wrap gap-2 mb-6">
                     <div className="flex items-center gap-2 bg-white border border-[#e2e8df] rounded-lg px-3 py-2">
@@ -8398,7 +8489,7 @@ function AdminDashboardPageContent() {
                         onKeyDown={(e) => {
                           if (e.key === "Enter") loadInquiries();
                         }}
-                        placeholder="Search by nickname or email, then Enter"
+                        placeholder={ko ? "활동명 또는 이메일로 검색 후 Enter" : "Search by nickname or email, then Enter"}
                         className="bg-transparent text-sm text-[#203b31] placeholder-gray-500 focus:outline-none w-52"
                       />
                       {inquiriesSearch && (
@@ -8419,10 +8510,10 @@ function AdminDashboardPageContent() {
                       }}
                       className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
                     >
-                      <option value="all">All Status</option>
-                      <option value="pending">Pending</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="resolved">Resolved</option>
+                      <option value="all">{ko ? "전체 상태" : "All Status"}</option>
+                      <option value="pending">{ko ? "대기 중" : "Pending"}</option>
+                      <option value="in_progress">{ko ? "처리 중" : "In Progress"}</option>
+                      <option value="resolved">{ko ? "답변 완료" : "Resolved"}</option>
                     </select>
                     <select
                       value={inquiriesCategory}
@@ -8431,32 +8522,32 @@ function AdminDashboardPageContent() {
                       }}
                       className="bg-white border border-[#e2e8df] rounded-lg px-3 py-2 text-sm text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b] cursor-pointer"
                     >
-                      <option value="all">All Categories</option>
-                      <option value="ACCOUNT">Account & Login</option>
-                      <option value="PAYMENT">Payment & Refund</option>
-                      <option value="MATCHING">Quotes & Matching</option>
-                      <option value="REPORT">User Report</option>
-                      <option value="OTHER">Service Usage (Other)</option>
+                      <option value="all">{ko ? "전체 카테고리" : "All Categories"}</option>
+                      <option value="ACCOUNT">{ko ? "계정 및 로그인" : "Account & Login"}</option>
+                      <option value="PAYMENT">{ko ? "결제 및 환불" : "Payment & Refund"}</option>
+                      <option value="MATCHING">{ko ? "견적 및 매칭" : "Quotes & Matching"}</option>
+                      <option value="REPORT">{ko ? "사용자 신고" : "User Report"}</option>
+                      <option value="OTHER">{ko ? "서비스 이용 (기타)" : "Service Usage (Other)"}</option>
                     </select>
                   </div>
 
                   <div className="bg-white rounded-xl border border-[#e2e8df] overflow-x-auto">
                     {inquiriesLoading ? (
                       <div className="p-12 text-center text-gray-500">
-                        Loading...
+                        {ko ? "불러오는 중..." : "Loading..."}
                       </div>
                     ) : (
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
-                            <th className="p-3 text-left w-20">Status</th>
-                            <th className="p-3 text-left w-28">Type</th>
+                            <th className="p-3 text-left w-20">{ko ? "상태" : "Status"}</th>
+                            <th className="p-3 text-left w-28">{ko ? "유형" : "Type"}</th>
                             <th className="p-3 text-left flex-1 min-w-[200px]">
-                              Title
+                              {ko ? "제목" : "Title"}
                             </th>
-                            <th className="p-3 text-left w-40">Author</th>
-                            <th className="p-3 text-left w-36">Date</th>
-                            <th className="p-3 text-right w-24">Actions</th>
+                            <th className="p-3 text-left w-40">{ko ? "작성자" : "Author"}</th>
+                            <th className="p-3 text-left w-36">{ko ? "날짜" : "Date"}</th>
+                            <th className="p-3 text-right w-24">{ko ? "액션" : "Actions"}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -8470,10 +8561,10 @@ function AdminDashboardPageContent() {
                                   className={`text-xs font-bold px-2 py-1 rounded-full ${iq.status === "resolved" ? "bg-green-50 text-green-700" : iq.status === "in_progress" ? "bg-[#e8f1e7] text-[#176b57]" : "bg-yellow-50 text-yellow-700"}`}
                                 >
                                   {iq.status === "resolved"
-                                    ? "Resolved"
+                                    ? (ko ? "답변 완료" : "Resolved")
                                     : iq.status === "in_progress"
-                                      ? "In Progress"
-                                      : "Pending"}
+                                      ? (ko ? "처리 중" : "In Progress")
+                                      : (ko ? "대기 중" : "Pending")}
                                 </span>
                               </td>
                               <td className="p-3 text-[#607166] text-xs font-mono">
@@ -8492,7 +8583,7 @@ function AdminDashboardPageContent() {
                                 <span className="font-bold text-[#607166]">
                                   {iq.users?.nickname ||
                                     iq.users?.name ||
-                                    "Unknown"}
+                                    (ko ? "알 수 없음" : "Unknown")}
                                 </span>
                                 <span className="text-gray-500 block text-xs mt-0.5">
                                   {iq.user_type}
@@ -8510,7 +8601,7 @@ function AdminDashboardPageContent() {
                                     }}
                                     className="text-green-700 bg-green-50 border border-green-200 hover:bg-green-700 hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
                                   >
-                                    View Reply
+                                    {ko ? "답변 보기" : "View Reply"}
                                   </button>
                                 ) : (
                                   <button
@@ -8520,7 +8611,7 @@ function AdminDashboardPageContent() {
                                     }}
                                     className="text-[#176b57] bg-[#e8f1e7] border border-[#173c31]/60 hover:bg-[#176b57] hover:text-white px-3 py-1.5 rounded transition text-xs font-bold"
                                   >
-                                    Reply
+                                    {ko ? "답변" : "Reply"}
                                   </button>
                                 )}
                               </td>
@@ -8532,8 +8623,9 @@ function AdminDashboardPageContent() {
                                 colSpan={6}
                                 className="p-12 text-center text-gray-500"
                               >
-                                No inquiries found. Please check the selected
-                                filters.
+                                {ko
+                                  ? "문의가 없습니다. 선택한 필터를 확인해 주세요."
+                                  : "No inquiries found. Please check the selected filters."}
                               </td>
                             </tr>
                           )}
@@ -8544,7 +8636,9 @@ function AdminDashboardPageContent() {
                   {inquiriesTotalCount > INQUIRIES_PAGE_SIZE && (
                     <div className="flex items-center justify-between px-4 py-3 border-t border-[#e2e8df]">
                       <span className="text-xs text-gray-500">
-                        Total {inquiriesTotalCount} · Page {inquiriesPage} /{" "}
+                        {ko ? "총" : "Total"} {inquiriesTotalCount}
+                        {ko ? "건" : ""} · {ko ? "페이지" : "Page"}{" "}
+                        {inquiriesPage} /{" "}
                         {Math.ceil(inquiriesTotalCount / INQUIRIES_PAGE_SIZE)}
                       </span>
                       <div className="flex gap-1">
@@ -8553,7 +8647,7 @@ function AdminDashboardPageContent() {
                           disabled={inquiriesPage <= 1 || inquiriesLoading}
                           className="px-3 py-1.5 text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] disabled:opacity-30 text-[#203b31] rounded transition"
                         >
-                          ← Prev
+                          {ko ? "← 이전" : "← Prev"}
                         </button>
                         {Array.from(
                           {
@@ -8595,7 +8689,7 @@ function AdminDashboardPageContent() {
                           }
                           className="px-3 py-1.5 text-xs bg-[#eef2e9] hover:bg-[#e1e8dc] disabled:opacity-30 text-[#203b31] rounded transition"
                         >
-                          Next →
+                          {ko ? "다음 →" : "Next →"}
                         </button>
                       </div>
                     </div>
@@ -8606,7 +8700,7 @@ function AdminDashboardPageContent() {
               {tab === "payout" && (
                 <>
                   <h1 className="text-2xl font-black mb-4">
-                    💸 Payout Management
+                    {ko ? "💸 출금 관리" : "💸 Payout Management"}
                   </h1>
 
                   {/* 상단: 필터 탭 + 새로고침 */}
@@ -8628,11 +8722,11 @@ function AdminDashboardPageContent() {
                         >
                           {
                             {
-                              all: "All",
-                              PENDING: "Pending",
-                              HELD: "Held",
-                              APPROVED: "Approved",
-                              REJECTED: "Rejected",
+                              all: ko ? "전체" : "All",
+                              PENDING: ko ? "대기 중" : "Pending",
+                              HELD: ko ? "보류" : "Held",
+                              APPROVED: ko ? "승인됨" : "Approved",
+                              REJECTED: ko ? "거절됨" : "Rejected",
                             }[f]
                           }
                           {f === "PENDING" &&
@@ -8664,7 +8758,7 @@ function AdminDashboardPageContent() {
                       onClick={loadPayoutRequests}
                       className="text-xs text-[#607166] hover:text-[#203b31] flex items-center gap-1"
                     >
-                      🔄 Refresh
+                      {ko ? "🔄 새로고침" : "🔄 Refresh"}
                     </button>
                   </div>
 
@@ -8672,12 +8766,12 @@ function AdminDashboardPageContent() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
-                          <th className="p-2.5 text-left">Request Date</th>
-                          <th className="p-2.5 text-left">Pro</th>
-                          <th className="p-2.5 text-left">Account Info</th>
-                          <th className="p-2.5 text-right">Amount</th>
-                          <th className="p-2.5 text-center">Status</th>
-                          <th className="p-2.5 text-center">Actions</th>
+                          <th className="p-2.5 text-left">{ko ? "신청일" : "Request Date"}</th>
+                          <th className="p-2.5 text-left">{ko ? "고수" : "Pro"}</th>
+                          <th className="p-2.5 text-left">{ko ? "계좌 정보" : "Account Info"}</th>
+                          <th className="p-2.5 text-right">{ko ? "금액" : "Amount"}</th>
+                          <th className="p-2.5 text-center">{ko ? "상태" : "Status"}</th>
+                          <th className="p-2.5 text-center">{ko ? "액션" : "Actions"}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -8687,7 +8781,7 @@ function AdminDashboardPageContent() {
                               colSpan={6}
                               className="p-6 text-center text-gray-500"
                             >
-                              Loading...
+                              {ko ? "불러오는 중..." : "Loading..."}
                             </td>
                           </tr>
                         ) : payoutRequests.filter(
@@ -8700,7 +8794,7 @@ function AdminDashboardPageContent() {
                               colSpan={6}
                               className="p-6 text-center text-gray-500"
                             >
-                              No payout requests
+                              {ko ? "출금 요청이 없습니다." : "No payout requests"}
                             </td>
                           </tr>
                         ) : (
@@ -8757,12 +8851,12 @@ function AdminDashboardPageContent() {
                                     }`}
                                   >
                                     {p.status === "APPROVED"
-                                      ? "Approved"
+                                      ? (ko ? "승인됨" : "Approved")
                                       : p.status === "REJECTED"
-                                        ? "Rejected"
+                                        ? (ko ? "거절됨" : "Rejected")
                                         : p.status === "HELD"
-                                          ? "Held"
-                                          : "Pending"}
+                                          ? (ko ? "보류" : "Held")
+                                          : (ko ? "대기 중" : "Pending")}
                                   </span>
                                   {p.status === "HELD" && p.hold_reason && (
                                     <p className="text-xs text-yellow-700 mt-1 max-w-[160px] break-words">
@@ -8780,10 +8874,12 @@ function AdminDashboardPageContent() {
                                   {p.status === "HELD" ? (
                                     <div className="text-center">
                                       <p className="text-xs text-yellow-700 font-semibold">
-                                        7-Day Hold
+                                        {ko ? "7일 홀드" : "7-Day Hold"}
                                       </p>
                                       <p className="text-xs text-gray-500 mt-0.5">
-                                        Notify pro to re-apply
+                                        {ko
+                                          ? "고수에게 재신청 안내"
+                                          : "Notify pro to re-apply"}
                                       </p>
                                     </div>
                                   ) : p.status === "PENDING" ? (
@@ -8791,7 +8887,7 @@ function AdminDashboardPageContent() {
                                       {/* 승인 시 명의 확인 메모 필수 */}
                                       <input
                                         type="text"
-                                        placeholder="Identity verification memo (required)"
+                                        placeholder={ko ? "명의 확인 메모 (필수)" : "Identity verification memo (required)"}
                                         value={payoutNote[p.id] || ""}
                                         onChange={(e) =>
                                           setPayoutNote((prev) => ({
@@ -8809,13 +8905,17 @@ function AdminDashboardPageContent() {
                                           onClick={async () => {
                                             if (!payoutNote[p.id]?.trim()) {
                                               alert(
-                                                'Please enter the account holder identity verification memo before approving.\ne.g., "Identity verified - John Doe"',
+                                                ko
+                                                  ? "출금을 승인하기 전에 예금주 명의 확인 메모를 입력해 주세요.\n예: \"명의 확인 완료 - 홍길동\""
+                                                  : 'Please enter the account holder identity verification memo before approving.\ne.g., "Identity verified - John Doe"',
                                               );
                                               return;
                                             }
                                             if (
                                               !window.confirm(
-                                                `Have you verified that the account holder [${p.account_holder}] matches the registered name?\n\nClick OK to approve.`,
+                                                ko
+                                                  ? `예금주 [${p.account_holder}]이(가) 등록된 이름과 일치하는지 확인하셨습니까?\n\n확인을 누르면 승인됩니다.`
+                                                  : `Have you verified that the account holder [${p.account_holder}] matches the registered name?\n\nClick OK to approve.`,
                                               )
                                             )
                                               return;
@@ -8836,7 +8936,7 @@ function AdminDashboardPageContent() {
                                               );
                                             if (error)
                                               alert(
-                                                "Action failed: " +
+                                                (ko ? "처리 실패: " : "Action failed: ") +
                                                   error.message,
                                               );
                                             else {
@@ -8857,14 +8957,14 @@ function AdminDashboardPageContent() {
                                                   "❌ 출금 승인 감사 로그 실패:",
                                                   logErr,
                                                 );
-                                              alert("Approved.");
+                                              alert(ko ? "승인되었습니다." : "Approved.");
                                               loadPayoutRequests();
                                             }
                                             setPayoutActionLoading(null);
                                           }}
                                           className="text-xs bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white px-2 py-1 rounded font-bold"
                                         >
-                                          Approve
+                                          {ko ? "승인" : "Approve"}
                                         </button>
                                         <button
                                           disabled={
@@ -8873,7 +8973,9 @@ function AdminDashboardPageContent() {
                                           onClick={async () => {
                                             if (!payoutNote[p.id]?.trim()) {
                                               alert(
-                                                "Please enter a rejection reason.",
+                                                ko
+                                                  ? "거절 사유를 입력해 주세요."
+                                                  : "Please enter a rejection reason.",
                                               );
                                               return;
                                             }
@@ -8894,7 +8996,7 @@ function AdminDashboardPageContent() {
                                               );
                                             if (error)
                                               alert(
-                                                "Action failed: " +
+                                                (ko ? "처리 실패: " : "Action failed: ") +
                                                   error.message,
                                               );
                                             else {
@@ -8915,20 +9017,20 @@ function AdminDashboardPageContent() {
                                                   "❌ 출금 거절 감사 로그 실패:",
                                                   logErr,
                                                 );
-                                              alert("Rejected.");
+                                              alert(ko ? "거절되었습니다." : "Rejected.");
                                               loadPayoutRequests();
                                             }
                                             setPayoutActionLoading(null);
                                           }}
                                           className="text-xs bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-2 py-1 rounded font-bold"
                                         >
-                                          Reject
+                                          {ko ? "거절" : "Reject"}
                                         </button>
                                       </div>
                                     </div>
                                   ) : (
                                     <span className="text-xs text-gray-600">
-                                      Processed
+                                      {ko ? "처리 완료" : "Processed"}
                                     </span>
                                   )}
                                 </td>
@@ -8943,10 +9045,11 @@ function AdminDashboardPageContent() {
               {/* ═══ AUDIT LOG ═══ */}
               {tab === "audit_log" && (
                 <>
-                  <h1 className="text-2xl font-black mb-4">🔒 Audit Log</h1>
+                  <h1 className="text-2xl font-black mb-4">{ko ? "🔒 감사 로그" : "🔒 Audit Log"}</h1>
                   <p className="text-gray-500 text-xs mb-4">
-                    A record of all major actions performed by admins. Tracks
-                    who did what and when.
+                    {ko
+                      ? "관리자가 수행한 모든 주요 작업의 기록입니다. 누가 언제 무엇을 했는지 추적합니다."
+                      : "A record of all major actions performed by admins. Tracks who did what and when."}
                   </p>
 
                   {/* 필터 + 새로고침 */}
@@ -8954,17 +9057,17 @@ function AdminDashboardPageContent() {
                     <div className="flex flex-wrap gap-1 bg-white rounded-xl p-1">
                       {(
                         [
-                          ["all", "All"],
-                          ["CASH_CHARGE", "Credits Top-up"],
-                          ["CASH_REFUND", "Credits Refund"],
-                          ["PAYOUT_APPROVE", "Payout Approved"],
-                          ["PAYOUT_REJECT", "Payout Rejected"],
-                          ["SUSPEND", "Suspend"],
-                          ["UNSUSPEND", "Unsuspend"],
-                          ["DELETE", "Delete Account"],
-                          ["REVIEW_BLIND", "Review Hidden"],
-                          ["REVIEW_DELETE", "Review Deleted"],
-                          ["ADMIN_ROLE_CHANGE", "Admin Role Change"],
+                          ["all", ko ? "전체" : "All"],
+                          ["CASH_CHARGE", ko ? "캐시 충전" : "Credits Top-up"],
+                          ["CASH_REFUND", ko ? "캐시 환불" : "Credits Refund"],
+                          ["PAYOUT_APPROVE", ko ? "출금 승인" : "Payout Approved"],
+                          ["PAYOUT_REJECT", ko ? "출금 거절" : "Payout Rejected"],
+                          ["SUSPEND", ko ? "정지" : "Suspend"],
+                          ["UNSUSPEND", ko ? "정지 해제" : "Unsuspend"],
+                          ["DELETE", ko ? "계정 삭제" : "Delete Account"],
+                          ["REVIEW_BLIND", ko ? "리뷰 블라인드" : "Review Hidden"],
+                          ["REVIEW_DELETE", ko ? "리뷰 삭제" : "Review Deleted"],
+                          ["ADMIN_ROLE_CHANGE", ko ? "관리자 권한 변경" : "Admin Role Change"],
                         ] as const
                       ).map(([k, label]) => (
                         <button
@@ -8984,13 +9087,14 @@ function AdminDashboardPageContent() {
                       onClick={() => loadAuditLogs(auditPage, auditFilter)}
                       className="text-xs text-[#607166] hover:text-[#203b31] flex items-center gap-1"
                     >
-                      🔄 Refresh
+                      {ko ? "🔄 새로고침" : "🔄 Refresh"}
                     </button>
                   </div>
 
                   {/* 총 건수 */}
                   <p className="text-xs text-gray-500 mb-3">
-                    Total {auditTotal.toLocaleString()}
+                    {ko ? "총" : "Total"} {auditTotal.toLocaleString()}
+                    {ko ? "건" : ""}
                   </p>
 
                   {/* 테이블 */}
@@ -8998,11 +9102,11 @@ function AdminDashboardPageContent() {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase">
-                          <th className="p-2.5 text-left">Time</th>
-                          <th className="p-2.5 text-left">Admin</th>
-                          <th className="p-2.5 text-left">Target User</th>
-                          <th className="p-2.5 text-center">Action</th>
-                          <th className="p-2.5 text-left">Reason / Details</th>
+                          <th className="p-2.5 text-left">{ko ? "시간" : "Time"}</th>
+                          <th className="p-2.5 text-left">{ko ? "관리자" : "Admin"}</th>
+                          <th className="p-2.5 text-left">{ko ? "대상 사용자" : "Target User"}</th>
+                          <th className="p-2.5 text-center">{ko ? "작업" : "Action"}</th>
+                          <th className="p-2.5 text-left">{ko ? "사유 / 상세" : "Reason / Details"}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -9012,7 +9116,7 @@ function AdminDashboardPageContent() {
                               colSpan={5}
                               className="p-6 text-center text-gray-500"
                             >
-                              Loading...
+                              {ko ? "불러오는 중..." : "Loading..."}
                             </td>
                           </tr>
                         ) : auditLogs.length === 0 ? (
@@ -9021,7 +9125,7 @@ function AdminDashboardPageContent() {
                               colSpan={5}
                               className="p-6 text-center text-gray-500"
                             >
-                              No records
+                              {ko ? "기록이 없습니다." : "No records"}
                             </td>
                           </tr>
                         ) : (
@@ -9088,16 +9192,16 @@ function AdminDashboardPageContent() {
                                   }`}
                                 >
                                   {{
-                                    CASH_CHARGE: "Credits Top-up",
-                                    CASH_REFUND: "Credits Refund",
-                                    PAYOUT_APPROVE: "Payout Approved",
-                                    PAYOUT_REJECT: "Payout Rejected",
-                                    SUSPEND: "Suspend",
-                                    UNSUSPEND: "Unsuspend",
-                                    DELETE: "Delete Account",
-                                    REVIEW_BLIND: "Review Hidden",
-                                    REVIEW_DELETE: "Review Deleted",
-                                    REVIEW_FEATURE: "Review Featured",
+                                    CASH_CHARGE: ko ? "캐시 충전" : "Credits Top-up",
+                                    CASH_REFUND: ko ? "캐시 환불" : "Credits Refund",
+                                    PAYOUT_APPROVE: ko ? "출금 승인" : "Payout Approved",
+                                    PAYOUT_REJECT: ko ? "출금 거절" : "Payout Rejected",
+                                    SUSPEND: ko ? "정지" : "Suspend",
+                                    UNSUSPEND: ko ? "정지 해제" : "Unsuspend",
+                                    DELETE: ko ? "계정 삭제" : "Delete Account",
+                                    REVIEW_BLIND: ko ? "리뷰 블라인드" : "Review Hidden",
+                                    REVIEW_DELETE: ko ? "리뷰 삭제" : "Review Deleted",
+                                    REVIEW_FEATURE: ko ? "리뷰 메인 노출" : "Review Featured",
                                   }[log.action_type as string] ||
                                     log.action_type}
                                 </span>
@@ -9124,7 +9228,7 @@ function AdminDashboardPageContent() {
                         }}
                         className="px-3 py-1.5 text-xs bg-white border border-[#e2e8df] rounded-lg text-[#607166] hover:text-[#203b31] disabled:opacity-40"
                       >
-                        ← Prev
+                        {ko ? "← 이전" : "← Prev"}
                       </button>
                       <span className="px-3 py-1.5 text-xs text-[#607166]">
                         {auditPage} / {Math.ceil(auditTotal / AUDIT_PAGE_SIZE)}
@@ -9140,7 +9244,7 @@ function AdminDashboardPageContent() {
                         }}
                         className="px-3 py-1.5 text-xs bg-white border border-[#e2e8df] rounded-lg text-[#607166] hover:text-[#203b31] disabled:opacity-40"
                       >
-                        Next →
+                        {ko ? "다음 →" : "Next →"}
                       </button>
                     </div>
                   )}
@@ -9174,12 +9278,12 @@ function AdminDashboardPageContent() {
                     }`}
                   >
                     {selectedInquiry.status === "resolved"
-                      ? "Resolved"
+                      ? (ko ? "답변 완료" : "Resolved")
                       : selectedInquiry.status === "in_progress"
-                        ? "In Progress"
-                        : "Pending"}
+                        ? (ko ? "처리 중" : "In Progress")
+                        : (ko ? "대기 중" : "Pending")}
                   </span>
-                  1:1 Inquiry Detail
+                  {ko ? "1:1 문의 상세" : "1:1 Inquiry Detail"}
                 </h3>
               </div>
               <button
@@ -9202,17 +9306,17 @@ function AdminDashboardPageContent() {
                 </div>
                 <div className="flex gap-4 text-xs text-[#607166] mb-4 bg-[#f4f6ef] p-3 rounded-lg border border-[#e2e8df]">
                   <p>
-                    <strong>Author:</strong>{" "}
+                    <strong>{ko ? "작성자:" : "Author:"}</strong>{" "}
                     {selectedInquiry.users?.nickname ||
                       selectedInquiry.users?.name ||
-                      "Unknown"}{" "}
+                      (ko ? "알 수 없음" : "Unknown")}{" "}
                     ({selectedInquiry.user_type})
                   </p>
                   <p>
-                    <strong>Type:</strong> {selectedInquiry.category}
+                    <strong>{ko ? "유형:" : "Type:"}</strong> {selectedInquiry.category}
                   </p>
                   <p>
-                    <strong>Date:</strong> {fmtDate(selectedInquiry.created_at)}
+                    <strong>{ko ? "날짜:" : "Date:"}</strong> {fmtDate(selectedInquiry.created_at)}
                   </p>
                 </div>
                 <p className="text-[#607166] text-sm whitespace-pre-wrap bg-[#eef2e9] p-4 rounded-xl leading-relaxed border border-[#e2e8df]">
@@ -9231,7 +9335,11 @@ function AdminDashboardPageContent() {
                           >
                             <img
                               src={url}
-                              alt={`Attachment ${idx + 1}`}
+                              alt={
+                                ko
+                                  ? `첨부 이미지 ${idx + 1}`
+                                  : `Attachment ${idx + 1}`
+                              }
                               className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                             />
                           </a>
@@ -9245,8 +9353,8 @@ function AdminDashboardPageContent() {
                 <label className="flex items-center gap-2 text-sm font-bold text-[#176b57] mb-3">
                   <span className="text-lg">🧑‍💻</span>
                   {selectedInquiry.status === "resolved"
-                    ? "Registered Reply (Read-only)"
-                    : "Write Admin Reply"}
+                    ? (ko ? "등록된 답변 (읽기 전용)" : "Registered Reply (Read-only)")
+                    : (ko ? "관리자 답변 작성" : "Write Admin Reply")}
                 </label>
                 <textarea
                   value={replyContent}
@@ -9257,8 +9365,8 @@ function AdminDashboardPageContent() {
                   readOnly={selectedInquiry.status === "resolved"}
                   placeholder={
                     selectedInquiry.status === "resolved"
-                      ? "No reply registered."
-                      : "Write the reply to be sent to the customer. (HTML tags supported)"
+                      ? (ko ? "등록된 답변이 없습니다." : "No reply registered.")
+                      : (ko ? "고객에게 발송할 답변을 작성하세요. (HTML 태그 사용 가능)" : "Write the reply to be sent to the customer. (HTML tags supported)")
                   }
                   className={`w-full rounded-xl p-4 text-sm text-[#203b31] focus:outline-none min-h-[160px] ${
                     selectedInquiry.status === "resolved"
@@ -9267,15 +9375,16 @@ function AdminDashboardPageContent() {
                   }`}
                 />
                 <p className="text-xs text-gray-500 mt-2 ml-1">
-                  When saved, the status will automatically change to
-                  &apos;Resolved&apos; and be immediately visible to the user.
+                  {ko
+                    ? "저장하면 상태가 자동으로 '답변 완료'로 변경되고 사용자에게 바로 표시됩니다."
+                    : "When saved, the status will automatically change to 'Resolved' and be immediately visible to the user."}
                 </p>
                 {/* 기존 등록된 답변 이미지 표시 */}
                 {Array.isArray(selectedInquiry.admin_reply_images) &&
                   selectedInquiry.admin_reply_images.length > 0 && (
                     <div className="mt-3">
                       <p className="text-xs font-bold text-[#607166] mb-2">
-                        📎 Registered Reply Images
+                        {ko ? "📎 등록된 답변 이미지" : "📎 Registered Reply Images"}
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {selectedInquiry.admin_reply_images.map(
@@ -9288,7 +9397,11 @@ function AdminDashboardPageContent() {
                             >
                               <img
                                 src={url}
-                                alt={`Reply attachment ${idx + 1}`}
+                                alt={
+                                  ko
+                                    ? `답변 첨부 이미지 ${idx + 1}`
+                                    : `Reply attachment ${idx + 1}`
+                                }
                                 className="w-20 h-20 object-cover rounded-lg border border-[#e2e8df] hover:opacity-80 transition"
                               />
                             </a>
@@ -9301,9 +9414,9 @@ function AdminDashboardPageContent() {
                 {/* 답변 이미지 첨부 */}
                 <div className="mt-4">
                   <p className="text-xs font-bold text-[#607166] mb-2">
-                    📎 Attach Reply Images{" "}
+                    {ko ? "📎 답변 이미지 첨부" : "📎 Attach Reply Images"}{" "}
                     <span className="font-normal text-gray-500">
-                      (optional, max 5)
+                      {ko ? "(선택, 최대 5장)" : "(optional, max 5)"}
                     </span>
                   </p>
                   {replyImagePreviews.length > 0 && (
@@ -9315,7 +9428,11 @@ function AdminDashboardPageContent() {
                         >
                           <img
                             src={src}
-                            alt={`Reply attachment ${idx + 1}`}
+                            alt={
+                              ko
+                                ? `답변 첨부 이미지 ${idx + 1}`
+                                : `Reply attachment ${idx + 1}`
+                            }
                             className="w-full h-full object-cover"
                           />
                           <button
@@ -9343,7 +9460,8 @@ function AdminDashboardPageContent() {
                         htmlFor="reply-image-input"
                         className="inline-flex items-center gap-1.5 px-3 py-2 border border-dashed border-[#e2e8df] rounded-lg text-xs text-[#607166] font-medium hover:border-[#21846b] hover:text-[#176b57] cursor-pointer transition"
                       >
-                        🖼️ Add Image ({replyImages.length}/5)
+                        {ko ? "🖼️ 이미지 추가" : "🖼️ Add Image"} (
+                        {replyImages.length}/5)
                       </label>
                     </>
                   )}
@@ -9361,7 +9479,7 @@ function AdminDashboardPageContent() {
                     disabled={inquiryStatusUpdating}
                     className="px-3 py-2 text-xs bg-yellow-50 border border-yellow-200 text-yellow-700 hover:bg-yellow-50 disabled:opacity-40 font-bold rounded-lg transition"
                   >
-                    Set to Pending
+                    {ko ? "대기 중으로 변경" : "Set to Pending"}
                   </button>
                 )}
                 {selectedInquiry.status !== "in_progress" && (
@@ -9375,7 +9493,7 @@ function AdminDashboardPageContent() {
                     disabled={inquiryStatusUpdating}
                     className="px-3 py-2 text-xs bg-[#e8f1e7] border border-[#124c40]/50 text-[#176b57] hover:bg-[#e8f1e7] disabled:opacity-40 font-bold rounded-lg transition"
                   >
-                    Set to In Progress
+                    {ko ? "처리 중으로 변경" : "Set to In Progress"}
                   </button>
                 )}
                 {selectedInquiry.status !== "resolved" && (
@@ -9386,7 +9504,7 @@ function AdminDashboardPageContent() {
                     disabled={inquiryStatusUpdating}
                     className="px-3 py-2 text-xs bg-green-50 border border-green-200 text-green-700 hover:bg-green-50 disabled:opacity-40 font-bold rounded-lg transition"
                   >
-                    Set to Resolved
+                    {ko ? "답변 완료로 변경" : "Set to Resolved"}
                   </button>
                 )}
               </div>
@@ -9400,7 +9518,7 @@ function AdminDashboardPageContent() {
                   }}
                   className="px-5 py-2.5 border border-[#e2e8df] text-[#607166] hover:bg-[#eef2e9] font-bold rounded-lg transition text-sm"
                 >
-                  Close
+                  {ko ? "닫기" : "Close"}
                 </button>
                 {selectedInquiry.status !== "resolved" && (
                   <button
@@ -9408,7 +9526,13 @@ function AdminDashboardPageContent() {
                     disabled={replySaving || !replyContent.trim()}
                     className="px-5 py-2.5 bg-[#176b57] hover:bg-[#124c40] disabled:bg-[#153f35] disabled:text-[#176b57] disabled:cursor-not-allowed text-white font-bold rounded-lg transition text-sm flex items-center gap-2"
                   >
-                    {replySaving ? "Saving..." : "Save & Mark Resolved"}
+                    {replySaving
+                      ? ko
+                        ? "저장 중..."
+                        : "Saving..."
+                      : ko
+                        ? "저장 및 답변 완료 처리"
+                        : "Save & Mark Resolved"}
                   </button>
                 )}
               </div>
@@ -9424,11 +9548,11 @@ function AdminDashboardPageContent() {
             <div className="p-5 border-b border-[#e2e8df]">
               <h3 className="text-lg font-bold">
                 {cashModal.type === "charge"
-                  ? "💎 Credits Top-up"
-                  : "🔥 Credits Refund/Deduct"}
+                  ? (ko ? "💎 캐시 충전" : "💎 Credits Top-up")
+                  : (ko ? "🔥 캐시 환불/차감" : "🔥 Credits Refund/Deduct")}
               </h3>
               <p className="text-sm text-[#607166] mt-1">
-                Target:{" "}
+                {ko ? "대상:" : "Target:"}{" "}
                 <span className="text-[#203b31] font-semibold">
                   {cashModal.pro.nickname ||
                     cashModal.pro.name ||
@@ -9436,7 +9560,7 @@ function AdminDashboardPageContent() {
                 </span>
               </p>
               <p className="text-sm text-[#607166]">
-                Available Credits:{" "}
+                {ko ? "보유 캐시:" : "Available Credits:"}{" "}
                 <span className="text-[#176b57] font-bold">
                   {fmtNum(cashModal.pro.current_cash)}
                 </span>
@@ -9446,40 +9570,46 @@ function AdminDashboardPageContent() {
               {/* [보너스 캐시 확장] 캐시 유형 선택 라디오 */}
               <div>
                 <label className="text-xs text-[#607166] font-bold mb-2 block">
-                  Credit Type
+                  {ko ? "캐시 유형" : "Credit Type"}
                 </label>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setCashType("REAL")}
                     className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "REAL" ? "bg-[#e2efdf] text-[#176b57] border-[#21846b]" : "bg-[#eef2e9] text-[#607166] border-[#e2e8df] hover:border-gray-500"}`}
                   >
-                    💎 Real Credits
+                    {ko ? "💎 실제 캐시" : "💎 Real Credits"}
                   </button>
                   <button
                     onClick={() => setCashType("BONUS")}
                     className={`flex-1 py-2 rounded-lg text-sm font-bold transition border ${cashType === "BONUS" ? "bg-green-600/20 text-green-700 border-green-500" : "bg-[#eef2e9] text-[#607166] border-[#e2e8df] hover:border-gray-500"}`}
                   >
-                    🎁 Bonus Credits
+                    {ko ? "🎁 보너스 캐시" : "🎁 Bonus Credits"}
                   </button>
                 </div>
               </div>
               <div>
                 <label className="text-xs text-[#607166] font-bold mb-1 block">
-                  {cashModal.type === "charge" ? "Top-up" : "Refund/Deduct"}{" "}
-                  Amount
+                  {cashModal.type === "charge"
+                    ? ko
+                      ? "충전"
+                      : "Top-up"
+                    : ko
+                      ? "환불/차감"
+                      : "Refund/Deduct"}{" "}
+                  {ko ? "금액" : "Amount"}
                 </label>
                 <input
                   type="number"
                   value={cashAmount}
                   onChange={(e) => setCashAmount(e.target.value)}
-                  placeholder="Enter amount"
+                  placeholder={ko ? "금액 입력" : "Enter amount"}
                   className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                   autoFocus
                 />
               </div>
               <div>
                 <label className="text-xs text-[#607166] font-bold mb-1 block">
-                  Reason (ledger record)
+                  {ko ? "사유 (원장 기록)" : "Reason (ledger record)"}
                 </label>
                 <input
                   type="text"
@@ -9487,8 +9617,8 @@ function AdminDashboardPageContent() {
                   onChange={(e) => setCashDesc(e.target.value)}
                   placeholder={
                     cashType === "BONUS"
-                      ? "e.g., Event bonus payout"
-                      : "e.g., Customer service compensation"
+                      ? (ko ? "예: 이벤트 보너스 지급" : "e.g., Event bonus payout")
+                      : (ko ? "예: 고객 서비스 보상" : "e.g., Customer service compensation")
                   }
                   className="w-full bg-[#eef2e9] border border-[#e2e8df] rounded-lg px-3 py-2.5 text-[#203b31] focus:outline-none focus:ring-2 focus:ring-[#21846b]"
                 />
@@ -9497,7 +9627,13 @@ function AdminDashboardPageContent() {
                 <div className="bg-[#f4f6ef] rounded-lg p-3 text-sm space-y-1">
                   <div className="flex justify-between text-[#607166]">
                     <span>
-                      {cashType === "BONUS" ? "Bonus Credits" : "Real Credits"}
+                      {cashType === "BONUS"
+                        ? ko
+                          ? "보너스 캐시"
+                          : "Bonus Credits"
+                        : ko
+                          ? "실제 캐시"
+                          : "Real Credits"}
                     </span>
                     <span>
                       {fmtNum(
@@ -9514,7 +9650,7 @@ function AdminDashboardPageContent() {
                     <span>{fmtNum(Number(cashAmount))}</span>
                   </div>
                   <div className="border-t border-[#e2e8df] pt-1 flex justify-between text-[#203b31] font-bold">
-                    <span>After</span>
+                    <span>{ko ? "처리 후" : "After"}</span>
                     <span>
                       {fmtNum(
                         (cashType === "BONUS"
@@ -9534,7 +9670,7 @@ function AdminDashboardPageContent() {
                 onClick={() => setCashModal(null)}
                 className="flex-1 py-2.5 rounded-lg bg-[#eef2e9] hover:bg-[#e1e8dc] text-[#203b31] font-bold text-sm"
               >
-                Cancel
+                {ko ? "취소" : "Cancel"}
               </button>
               <button
                 onClick={handleCashAction}
@@ -9542,10 +9678,16 @@ function AdminDashboardPageContent() {
                 className={`flex-1 py-2.5 rounded-lg font-bold text-sm disabled:opacity-50 ${cashModal.type === "charge" ? "bg-[#176b57] hover:bg-[#124c40] text-white" : "bg-red-600 hover:bg-red-700 text-white"}`}
               >
                 {cashProcessing
-                  ? "Processing..."
+                  ? ko
+                    ? "처리 중..."
+                    : "Processing..."
                   : cashModal.type === "charge"
-                    ? "Confirm Top-up"
-                    : "Confirm Refund"}
+                    ? ko
+                      ? "충전 확인"
+                      : "Confirm Top-up"
+                    : ko
+                      ? "환불 확인"
+                      : "Confirm Refund"}
               </button>
             </div>
           </div>
@@ -9565,7 +9707,8 @@ function AdminDashboardPageContent() {
             <div className="p-5 border-b border-[#e2e8df] flex justify-between items-start">
               <div>
                 <h3 className="text-lg font-bold">
-                  🔍 {drilldown.proName} Credit History
+                  🔍 {drilldown.proName}{" "}
+                  {ko ? "캐시 내역" : "Credit History"}
                 </h3>
                 <p className="text-xs text-[#607166] mt-1">
                   {drilldown.proEmail}
@@ -9580,7 +9723,7 @@ function AdminDashboardPageContent() {
               </button>
             </div>
             {drilldown.loading ? (
-              <div className="p-12 text-center text-gray-500">Loading...</div>
+              <div className="p-12 text-center text-gray-500">{ko ? "불러오는 중..." : "Loading..."}</div>
             ) : (
               <>
                 {/* Drill-down stats */}
@@ -9592,22 +9735,22 @@ function AdminDashboardPageContent() {
                       .reduce((s, t) => s + Number(t.amount), 0);
                   const stats = [
                     {
-                      l: "Total",
+                      l: ko ? "합계" : "Total",
                       v: txs.reduce((s, t) => s + Number(t.amount), 0),
                       c: "text-[#203b31]",
                     },
                     {
-                      l: "Credits Used",
+                      l: ko ? "견적 차감" : "Credits Used",
                       v: sumByType(["DEDUCT_QUOTE"]),
                       c: "text-red-700",
                     },
                     {
-                      l: "Top-up",
+                      l: ko ? "충전" : "Top-up",
                       v: sumByType(["CHARGE", "ADMIN_CHARGE", "BONUS"]),
                       c: "text-[#176b57]",
                     },
                     {
-                      l: "Refund",
+                      l: ko ? "환불" : "Refund",
                       v: sumByType(["REFUND", "ADMIN_REFUND"]),
                       c: "text-orange-700",
                     },
@@ -9635,10 +9778,10 @@ function AdminDashboardPageContent() {
                 <div className="flex gap-1 p-3 border-b border-[#e2e8df]">
                   {(
                     [
-                      ["all", "All"],
-                      ["DEDUCT_QUOTE", "Credits Used"],
-                      ["CHARGE", "Top-up"],
-                      ["REFUND", "Refund"],
+                      ["all", ko ? "전체" : "All"],
+                      ["DEDUCT_QUOTE", ko ? "견적 차감" : "Credits Used"],
+                      ["CHARGE", ko ? "충전" : "Top-up"],
+                      ["REFUND", ko ? "환불" : "Refund"],
                     ] as [
                       "all" | "DEDUCT_QUOTE" | "CHARGE" | "REFUND",
                       string,
@@ -9658,11 +9801,11 @@ function AdminDashboardPageContent() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-[#e2e8df] text-[#607166] text-xs uppercase sticky top-0 bg-white">
-                        <th className="p-2.5 text-left">Time</th>
-                        <th className="p-2.5 text-left">Type</th>
-                        <th className="p-2.5 text-right">Amount</th>
-                        <th className="p-2.5 text-right">Balance</th>
-                        <th className="p-2.5 text-left">Description</th>
+                        <th className="p-2.5 text-left">{ko ? "시간" : "Time"}</th>
+                        <th className="p-2.5 text-left">{ko ? "유형" : "Type"}</th>
+                        <th className="p-2.5 text-right">{ko ? "금액" : "Amount"}</th>
+                        <th className="p-2.5 text-right">{ko ? "잔액" : "Balance"}</th>
+                        <th className="p-2.5 text-left">{ko ? "설명" : "Description"}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -9714,7 +9857,7 @@ function AdminDashboardPageContent() {
                             colSpan={5}
                             className="p-6 text-center text-gray-500"
                           >
-                            No transactions
+                            {ko ? "거래 내역이 없습니다." : "No transactions"}
                           </td>
                         </tr>
                       )}
@@ -9732,7 +9875,7 @@ function AdminDashboardPageContent() {
           <div className="bg-[#f4f6ef] border border-[#e2e8df] rounded-2xl w-full max-w-lg shadow-2xl flex flex-col max-h-[80vh]">
             <div className="p-4 border-b border-[#e2e8df] flex justify-between items-center">
               <h2 className="text-lg font-bold text-[#203b31]">
-                💬 Chat Log (ReadOnly)
+                {ko ? "💬 채팅 기록 (읽기 전용)" : "💬 Chat Log (ReadOnly)"}
               </h2>
               <button
                 onClick={() => setIsChatOpen(false)}
@@ -9751,7 +9894,13 @@ function AdminDashboardPageContent() {
                     className={`flex flex-col ${isCustomer ? "items-end" : "items-start"}`}
                   >
                     <span className="text-xs text-gray-500 mb-0.5 px-1">
-                      {isCustomer ? "Customer" : "Pro"}
+                      {isCustomer
+                        ? ko
+                          ? "고객"
+                          : "Customer"
+                        : ko
+                          ? "고수"
+                          : "Pro"}
                     </span>
                     <div
                       className={`px-3 py-2 rounded-2xl max-w-[80%] text-sm ${isCustomer ? "bg-[#176b57] text-white rounded-br-none" : "bg-white text-[#253d32] border border-[#e2e8df] rounded-bl-none"}`}
@@ -9766,7 +9915,7 @@ function AdminDashboardPageContent() {
               })}
               {chatLogs.length === 0 && (
                 <p className="text-center text-gray-500 my-10">
-                  No chat history.
+                  {ko ? "채팅 기록이 없습니다." : "No chat history."}
                 </p>
               )}
             </div>
@@ -9779,23 +9928,28 @@ function AdminDashboardPageContent() {
           <div className="bg-[#f4f6ef] border border-red-200 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden shadow-red-900/20">
             <div className="bg-red-950/40 p-5 border-b border-red-200">
               <h2 className="text-red-700 font-bold text-lg mb-1">
-                Enter Account Suspension Reason (Audit Log)
+                {ko
+                  ? "계정 정지 사유 입력 (감사 로그)"
+                  : "Enter Account Suspension Reason (Audit Log)"}
               </h2>
               <p className="text-xs text-red-700 leading-relaxed">
-                The reason entered will be permanently stored in the database
-                audit log (suspension_reason).
+                {ko
+                  ? "입력한 사유는 데이터베이스 감사 로그(suspension_reason)에 영구 저장됩니다."
+                  : "The reason entered will be permanently stored in the database audit log (suspension_reason)."}
               </p>
             </div>
             <div className="p-5">
               <div className="mb-4">
                 <label className="block text-xs font-bold text-[#607166] mb-2">
-                  CS Sanction Reason (min. 5 characters)
+                  {ko
+                    ? "CS 제재 사유 (최소 5자)"
+                    : "CS Sanction Reason (min. 5 characters)"}
                 </label>
                 <textarea
                   value={suspendReason}
                   onChange={(e) => setSuspendReason(e.target.value)}
                   className="w-full bg-gray-950 border border-[#e2e8df] rounded-xl px-4 py-3 text-sm text-[#203b31] focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition resize-none placeholder-gray-600"
-                  placeholder="e.g., Permanent suspension due to fraudulent quotes and verbal abuse"
+                  placeholder={ko ? "예: 허위 견적 및 욕설로 인한 영구 정지" : "e.g., Permanent suspension due to fraudulent quotes and verbal abuse"}
                   rows={3}
                 />
               </div>
@@ -9807,13 +9961,13 @@ function AdminDashboardPageContent() {
                   }}
                   className="px-5 py-2.5 rounded-lg text-sm font-bold text-[#607166] hover:text-[#203b31] transition"
                 >
-                  Cancel
+                  {ko ? "취소" : "Cancel"}
                 </button>
                 <button
                   onClick={handleSuspendUserWithReason}
                   className={`px-5 py-2.5 rounded-lg text-sm font-bold transition ${suspendReason.length >= 5 ? "bg-red-600 hover:bg-red-500 text-white" : "bg-red-50 text-red-500/50 cursor-not-allowed"}`}
                 >
-                  Execute Suspension
+                  {ko ? "정지 실행" : "Execute Suspension"}
                 </button>
               </div>
             </div>
@@ -9832,7 +9986,7 @@ function AdminDashboardPageContent() {
             <div className="p-4 border-b border-[#e2e8df] flex justify-between items-center flex-shrink-0">
               <div>
                 <h2 className="text-base font-bold text-[#203b31]">
-                  💬 Chat History
+                  {ko ? "💬 채팅 내역" : "💬 Chat History"}
                 </h2>
                 <p className="text-xs text-[#607166] mt-0.5">
                   👤 {csChatModal.customerName} &nbsp;↔&nbsp; 🔧{" "}
@@ -9857,11 +10011,11 @@ function AdminDashboardPageContent() {
             <div className="overflow-y-auto flex-1 p-4 space-y-2">
               {csChatRoomId === undefined && csChatLoading ? (
                 <div className="text-center text-gray-500 py-10 text-xs">
-                  Loading...
+                  {ko ? "불러오는 중..." : "Loading..."}
                 </div>
               ) : csChatRoomId === null ? (
                 <p className="text-center text-gray-600 py-10 text-xs bg-white border border-[#e2e8df] rounded-xl border-dashed">
-                  No chat room yet.
+                  {ko ? "채팅방이 아직 없습니다." : "No chat room yet."}
                 </p>
               ) : (
                 <>
@@ -9873,14 +10027,20 @@ function AdminDashboardPageContent() {
                         disabled={csChatLoading}
                         className="text-xs text-[#176b57] hover:text-[#176b57] bg-white border border-[#e2e8df] px-3 py-1.5 rounded-lg transition disabled:opacity-50"
                       >
-                        {csChatLoading ? "Loading..." : "Load earlier messages"}
+                        {csChatLoading
+                          ? ko
+                            ? "불러오는 중..."
+                            : "Loading..."
+                          : ko
+                            ? "이전 메시지 더 보기"
+                            : "Load earlier messages"}
                       </button>
                     </div>
                   )}
                   {/* 메시지 목록 */}
                   {csChatMessages.length === 0 && !csChatLoading ? (
                     <p className="text-center text-gray-600 py-6 text-xs">
-                      No chat history.
+                      {ko ? "채팅 기록이 없습니다." : "No chat history."}
                     </p>
                   ) : (
                     [...csChatMessages].reverse().map((msg: any) => {
@@ -9896,7 +10056,14 @@ function AdminDashboardPageContent() {
                           className={`flex flex-col ${isCustomer ? "items-start" : "items-end"}`}
                         >
                           <span className="text-xs text-gray-500 mb-0.5">
-                            {isCustomer ? "👤 Customer" : "🔧 Pro"} ·{" "}
+                            {isCustomer
+                              ? ko
+                                ? "👤 고객"
+                                : "👤 Customer"
+                              : ko
+                                ? "🔧 고수"
+                                : "🔧 Pro"}{" "}
+                            ·{" "}
                             {senderName} · {fmtDate(msg.created_at)}
                           </span>
                           <div
@@ -9910,7 +10077,7 @@ function AdminDashboardPageContent() {
                   )}
                   {csChatLoading && csChatMessages.length > 0 && (
                     <div className="text-center text-gray-600 text-xs py-2">
-                      Loading...
+                      {ko ? "불러오는 중..." : "Loading..."}
                     </div>
                   )}
                 </>
@@ -9927,7 +10094,7 @@ function AdminDashboardPageContent() {
             {/* 헤더 */}
             <div className="p-5 border-b border-[#e2e8df] flex justify-between items-center">
               <h2 className="text-lg font-bold text-[#203b31]">
-                👤 Pro Details
+                {ko ? "👤 고수 상세" : "👤 Pro Details"}
               </h2>
               <button
                 onClick={() => {
@@ -9953,10 +10120,10 @@ function AdminDashboardPageContent() {
                   >
                     {
                       {
-                        info: "Info",
-                        ledger: "Credit History",
-                        quotes: "Quotes",
-                        reviews: "Reviews",
+                        info: ko ? "기본 정보" : "Info",
+                        ledger: ko ? "캐시 내역" : "Credit History",
+                        quotes: ko ? "견적" : "Quotes",
+                        reviews: ko ? "리뷰" : "Reviews",
                       }[t]
                     }
                   </button>
@@ -9965,7 +10132,7 @@ function AdminDashboardPageContent() {
             )}
 
             {proDetailLoading ? (
-              <div className="p-10 text-center text-[#607166]">Loading...</div>
+              <div className="p-10 text-center text-[#607166]">{ko ? "불러오는 중..." : "Loading..."}</div>
             ) : proDetailData ? (
               <div className="overflow-y-auto max-h-[65vh]">
                 {/* ── 기본정보 탭 ── */}
@@ -9977,7 +10144,7 @@ function AdminDashboardPageContent() {
                         {proDetailData.avatar_url ? (
                           <img
                             src={proDetailData.avatar_url}
-                            alt="Profile"
+                            alt={ko ? "프로필" : "Profile"}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -9989,7 +10156,7 @@ function AdminDashboardPageContent() {
                           {proDetailData.nickname || proDetailData.name || "-"}
                         </p>
                         <p className="text-[#607166] text-xs mt-0.5">
-                          PRO · {proDetailData.status || "ACTIVE"}
+                          {ko ? "고수" : "PRO"} · {proDetailData.status || "ACTIVE"}
                         </p>
                         <div className="flex items-center gap-2 mt-1">
                           <span className="text-yellow-700 text-xs">
@@ -9999,7 +10166,9 @@ function AdminDashboardPageContent() {
                             )}
                           </span>
                           <span className="text-gray-500 text-xs">
-                            ({proDetailData.review_count || 0} reviews)
+                            ({ko ? "리뷰 " : ""}
+                            {proDetailData.review_count || 0}
+                            {ko ? "개" : " reviews"})
                           </span>
                         </div>
                       </div>
@@ -10013,7 +10182,7 @@ function AdminDashboardPageContent() {
                           </p>
                         )}
                         <p className="text-gray-500 text-xs mt-1">
-                          Credit Balance
+                          {ko ? "캐시 잔액" : "Credit Balance"}
                         </p>
                       </div>
                     </div>
@@ -10021,17 +10190,17 @@ function AdminDashboardPageContent() {
                     {/* 연락처 정보 */}
                     <div className="bg-white p-4 rounded-xl border border-[#e2e8df] space-y-2">
                       <h3 className="text-xs font-bold text-[#607166] mb-3">
-                        📞 Contact
+                        {ko ? "📞 연락처" : "📞 Contact"}
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="text-xs text-gray-500">Email</p>
+                          <p className="text-xs text-gray-500">{ko ? "이메일" : "Email"}</p>
                           <p className="text-sm text-[#203b31] font-mono">
                             {proDetailData.email || "-"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Phone</p>
+                          <p className="text-xs text-gray-500">{ko ? "전화번호" : "Phone"}</p>
                           <p className="text-sm text-[#203b31] font-mono">
                             {proDetailData.phone || "-"}
                           </p>
@@ -10042,23 +10211,23 @@ function AdminDashboardPageContent() {
                     {/* 기본 정보 */}
                     <div className="bg-white p-4 rounded-xl border border-[#e2e8df]">
                       <h3 className="text-xs font-bold text-[#607166] mb-3">
-                        📋 Basic Info
+                        {ko ? "📋 기본 정보" : "📋 Basic Info"}
                       </h3>
                       <div className="grid grid-cols-2 gap-3">
                         <div>
-                          <p className="text-xs text-gray-500">Name</p>
+                          <p className="text-xs text-gray-500">{ko ? "이름" : "Name"}</p>
                           <p className="text-sm text-[#203b31]">
                             {proDetailData.name || "-"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Nickname</p>
+                          <p className="text-xs text-gray-500">{ko ? "활동명" : "Nickname"}</p>
                           <p className="text-sm text-[#203b31]">
                             {proDetailData.nickname || "-"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Joined</p>
+                          <p className="text-xs text-gray-500">{ko ? "가입일" : "Joined"}</p>
                           <p className="text-sm text-[#203b31]">
                             {proDetailData.created_at
                               ? fmtDate(proDetailData.created_at)
@@ -10066,17 +10235,17 @@ function AdminDashboardPageContent() {
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Verification</p>
+                          <p className="text-xs text-gray-500">{ko ? "인증 상태" : "Verification"}</p>
                           <p
                             className={`text-sm font-bold ${proDetailData.is_phone_verified ? "text-green-700" : "text-gray-500"}`}
                           >
                             {proDetailData.is_phone_verified
-                              ? "✅ Verified"
-                              : "Unverified"}
+                              ? (ko ? "✅ 인증됨" : "✅ Verified")
+                              : (ko ? "미인증" : "Unverified")}
                           </p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500">Region</p>
+                          <p className="text-xs text-gray-500">{ko ? "지역" : "Region"}</p>
                           <p className="text-sm text-[#203b31]">
                             {proDetailData.region || "-"}
                           </p>
@@ -10094,7 +10263,7 @@ function AdminDashboardPageContent() {
                     {proDetailData.services?.length > 0 && (
                       <div className="bg-white p-4 rounded-xl border border-[#e2e8df]">
                         <h3 className="text-xs font-bold text-[#607166] mb-3">
-                          🛠 Services Offered
+                          {ko ? "🛠 제공 서비스" : "🛠 Services Offered"}
                         </h3>
                         <div className="flex flex-wrap gap-2">
                           {proDetailData.services.map(
@@ -10118,7 +10287,7 @@ function AdminDashboardPageContent() {
                   <div className="p-5 space-y-3">
                     <div className="flex items-center justify-between bg-white p-3 rounded-xl border border-[#e2e8df]">
                       <span className="text-xs text-[#607166]">
-                        Credit Balance
+                        {ko ? "캐시 잔액" : "Credit Balance"}
                       </span>
                       <span className="text-[#176b57] font-bold">
                         {fmtNum(proDetailData.current_cash || 0)}
@@ -10131,11 +10300,11 @@ function AdminDashboardPageContent() {
                     </div>
                     {proDetailTabData.ledger == null ? (
                       <div className="py-8 text-center text-gray-500 text-sm">
-                        Loading...
+                        {ko ? "불러오는 중..." : "Loading..."}
                       </div>
                     ) : (proDetailTabData.ledger || []).length === 0 ? (
                       <div className="py-8 text-center text-gray-600 text-sm">
-                        No credit history.
+                        {ko ? "캐시 내역이 없습니다." : "No credit history."}
                       </div>
                     ) : (
                       <div className="space-y-1.5">
@@ -10165,7 +10334,7 @@ function AdminDashboardPageContent() {
                                 </p>
                                 {row.balance_snapshot != null && (
                                   <p className="text-xs text-gray-500">
-                                    Bal. {fmtNum(row.balance_snapshot)}
+                                    {ko ? "잔액" : "Bal."} {fmtNum(row.balance_snapshot)}
                                   </p>
                                 )}
                               </div>
@@ -10180,7 +10349,13 @@ function AdminDashboardPageContent() {
                             disabled={proDetailTabLoading}
                             className="w-full py-2 text-xs text-[#607166] hover:text-[#203b31] bg-white hover:bg-[#eef2e9] border border-[#e2e8df] rounded-lg transition disabled:opacity-50"
                           >
-                            {proDetailTabLoading ? "Loading..." : "Load more"}
+                            {proDetailTabLoading
+                              ? ko
+                                ? "불러오는 중..."
+                                : "Loading..."
+                              : ko
+                                ? "더 보기"
+                                : "Load more"}
                           </button>
                         )}
                       </div>
@@ -10193,11 +10368,11 @@ function AdminDashboardPageContent() {
                   <div className="p-5 space-y-3">
                     {proDetailTabLoading ? (
                       <div className="py-8 text-center text-gray-500 text-sm">
-                        Loading...
+                        {ko ? "불러오는 중..." : "Loading..."}
                       </div>
                     ) : (proDetailTabData.quotes || []).length === 0 ? (
                       <div className="py-8 text-center text-gray-600 text-sm">
-                        No quotes sent.
+                        {ko ? "보낸 견적이 없습니다." : "No quotes sent."}
                       </div>
                     ) : (
                       <div className="space-y-1.5">
@@ -10240,16 +10415,18 @@ function AdminDashboardPageContent() {
                         {Number(proDetailData.average_rating || 0).toFixed(1)}
                       </span>
                       <span className="text-[#607166] text-xs">
-                        ({proDetailData.review_count || 0} reviews)
+                        ({ko ? "리뷰 " : ""}
+                        {proDetailData.review_count || 0}
+                        {ko ? "개" : " reviews"})
                       </span>
                     </div>
                     {proDetailTabLoading ? (
                       <div className="py-8 text-center text-gray-500 text-sm">
-                        Loading...
+                        {ko ? "불러오는 중..." : "Loading..."}
                       </div>
                     ) : (proDetailTabData.reviews || []).length === 0 ? (
                       <div className="py-8 text-center text-gray-600 text-sm">
-                        No reviews received.
+                        {ko ? "받은 리뷰가 없습니다." : "No reviews received."}
                       </div>
                     ) : (
                       <div className="space-y-1.5">
@@ -10281,7 +10458,7 @@ function AdminDashboardPageContent() {
               </div>
             ) : (
               <div className="p-10 text-center text-gray-500">
-                Unable to load data.
+                {ko ? "데이터를 불러올 수 없습니다." : "Unable to load data."}
               </div>
             )}
           </div>
@@ -10319,7 +10496,7 @@ function AdminDashboardPageContent() {
                   onClick={() => setModal(null)}
                   className="flex-1 py-3 rounded-xl bg-[#eef2e9] text-[#607166] font-medium hover:bg-[#e1e8dc] transition"
                 >
-                  Cancel
+                  {ko ? "취소" : "Cancel"}
                 </button>
                 <button
                   onClick={() => {
@@ -10328,7 +10505,7 @@ function AdminDashboardPageContent() {
                   }}
                   className="flex-1 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 transition"
                 >
-                  Confirm
+                  {ko ? "확인" : "Confirm"}
                 </button>
               </div>
             ) : (
@@ -10336,7 +10513,7 @@ function AdminDashboardPageContent() {
                 onClick={() => setModal(null)}
                 className="w-full py-3 rounded-xl bg-[#176b57] text-white font-bold hover:bg-[#21846b] transition mt-2"
               >
-                OK
+                {ko ? "확인" : "OK"}
               </button>
             )}
           </div>
@@ -10356,18 +10533,18 @@ function AdminDashboardPageContent() {
             </div>
             <h3 className="text-[#203b31] text-xl font-bold text-center">
               {suspendReasonModal.currentStatus === "SUSPENDED"
-                ? "Unsuspend Account"
-                : "Suspend Account"}
+                ? (ko ? "계정 정지 해제" : "Unsuspend Account")
+                : (ko ? "계정 정지" : "Suspend Account")}
             </h3>
             <p className="text-[#607166] text-sm text-center">
               {suspendReasonModal.currentStatus === "SUSPENDED"
-                ? "Enter the reason for unsuspension (min. 5 characters, recorded in audit log)"
-                : "Enter the reason for suspension (min. 5 characters, recorded in audit log)"}
+                ? (ko ? "정지 해제 사유를 입력하세요 (최소 5자, 감사 로그에 기록됩니다)" : "Enter the reason for unsuspension (min. 5 characters, recorded in audit log)")
+                : (ko ? "정지 사유를 입력하세요 (최소 5자, 감사 로그에 기록됩니다)" : "Enter the reason for suspension (min. 5 characters, recorded in audit log)")}
             </p>
             <textarea
               className="w-full bg-white text-[#203b31] rounded-xl p-3 text-sm resize-none border border-[#e2e8df] focus:border-[#21846b] focus:outline-none"
               rows={3}
-              placeholder="e.g., Repeated no-shows, false information, suspected fraud"
+              placeholder={ko ? "예: 반복적인 노쇼, 허위 정보, 사기 의심" : "e.g., Repeated no-shows, false information, suspected fraud"}
               value={suspendReasonModal.reason}
               onChange={(e) =>
                 setSuspendReasonModal((prev) =>
@@ -10380,7 +10557,7 @@ function AdminDashboardPageContent() {
                 onClick={() => setSuspendReasonModal(null)}
                 className="flex-1 py-3 rounded-xl bg-[#eef2e9] text-[#607166] font-medium hover:bg-[#e1e8dc] transition"
               >
-                Cancel
+                {ko ? "취소" : "Cancel"}
               </button>
               <button
                 onClick={() => {
@@ -10390,9 +10567,11 @@ function AdminDashboardPageContent() {
                   ) {
                     setModal({
                       type: "error",
-                      title: "Input Error",
+                      title: (ko ? "입력 오류" : "Input Error"),
                       message:
-                        "Please enter a reason of at least 5 characters.",
+                        ko
+                          ? "5자 이상의 사유를 입력해 주세요."
+                          : "Please enter a reason of at least 5 characters.",
                     });
                     return;
                   }
@@ -10407,8 +10586,8 @@ function AdminDashboardPageContent() {
                 className="flex-1 py-3 rounded-xl bg-red-600 text-white font-bold hover:bg-red-500 transition"
               >
                 {suspendReasonModal.currentStatus === "SUSPENDED"
-                  ? "Confirm Unsuspend"
-                  : "Confirm Suspend"}
+                  ? (ko ? "정지 해제 확인" : "Confirm Unsuspend")
+                  : (ko ? "정지 확인" : "Confirm Suspend")}
               </button>
             </div>
           </div>
@@ -10423,17 +10602,18 @@ function AdminDashboardPageContent() {
               <span className="text-3xl">⚠️</span>
             </div>
             <h3 className="text-[#203b31] text-xl font-bold">
-              Session Expiring Soon
+              {ko ? "세션이 곧 만료됩니다" : "Session Expiring Soon"}
             </h3>
             <p className="text-[#607166] text-sm">
-              You will be automatically logged out in 30 seconds due to
-              inactivity.
+              {ko
+                ? "활동이 없어 30초 후 자동으로 로그아웃됩니다."
+                : "You will be automatically logged out in 30 seconds due to inactivity."}
             </p>
             <button
               onClick={() => setShowTimeoutWarning(false)}
               className="w-full py-3 rounded-xl bg-[#176b57] text-white font-bold hover:bg-[#21846b] transition"
             >
-              Stay Logged In
+              {ko ? "로그인 유지" : "Stay Logged In"}
             </button>
           </div>
         </div>
