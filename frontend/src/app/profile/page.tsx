@@ -1855,7 +1855,7 @@ function ProProfile({ user }: { user: any }) {
               </option>
               {regionKeys.map((r) => (
                 <option key={r} value={r}>
-                  {locale === "en" && r === "전체" ? "All Regions" : r}
+                  {r === "전체" ? t("requestForm.allRegions") : r}
                 </option>
               ))}
             </select>
@@ -1871,7 +1871,7 @@ function ProProfile({ user }: { user: any }) {
               </option>
               {cityItems.map((c) => (
                 <option key={c} value={c}>
-                  {c}
+                  {c === "전체" ? t("requestForm.allRegions") : c}
                 </option>
               ))}
             </select>

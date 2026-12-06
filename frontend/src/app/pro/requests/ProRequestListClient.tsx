@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import BadgeCleaner from "@/components/BadgeCleaner";
 import { useTranslations } from "next-intl";
+import { formatRegionLabel } from "@/lib/regionLabel";
 
 const NOT_BIDDABLE = ["CANCELED", "CANCELED_BY_ADMIN", "CLOSED", "EXPIRED"];
 
@@ -833,8 +834,11 @@ export default function ProRequestListClient() {
                                 ? `${req.categories?.name_en || req.service_type} | `
                                 : ""}
                               {req.region
-                                ? req.region
-                                : `카테고리: ${req.categories?.name_en || req.category_id} | 지역: ${req.region_id}`}
+                                ? formatRegionLabel(
+                                    req.region,
+                                    t("requestForm.allRegions"),
+                                  )
+                                : t("customerQuotes.noRegion")}
                             </p>
                             {customerVerifiedMap[req.customer_id] && (
                               <span className="ds-badge ds-badge--green mt-1.5 mr-1">

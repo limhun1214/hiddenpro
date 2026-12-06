@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/Toast";
 import { useLocale, useTranslations } from "next-intl";
 import { localizeServiceName } from "@/lib/serviceNameLocalizer";
+import { formatRegionLabel } from "@/lib/regionLabel";
 
 // 사용자가 올린 이미지 링크는 https 만 링크로 렌더 (javascript:, http: 차단)
 const isSafeHttpsUrl = (u: unknown): u is string => {
@@ -571,8 +572,10 @@ export default function ProBiddingDetail({ requestId }: { requestId: string }) {
                 {request.service_type
                   ? `${localizeServiceName(request.service_type, locale)} · `
                   : ""}
-                {request.region ||
-                  `${request.categories?.name_en || request.category_id}`}
+                {formatRegionLabel(
+                  request.region,
+                  t("requestForm.allRegions"),
+                ) || `${request.categories?.name_en || request.category_id}`}
               </p>
             </div>
           </div>

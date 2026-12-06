@@ -3,6 +3,7 @@
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { localizeServiceName } from "@/lib/serviceNameLocalizer";
+import { formatRegionLabel } from "@/lib/regionLabel";
 
 // 사용자가 올린 이미지 링크는 https 만 링크로 렌더 (javascript:, http: 차단)
 const isSafeHttpsUrl = (u: unknown): u is string => {
@@ -339,7 +340,10 @@ export default function QuoteDetailModal({
                               ) {
                                 const v = value as any;
                                 if (v.reg && v.city)
-                                  return `${v.reg}, ${v.city}`;
+                                  return formatRegionLabel(
+                                    `${v.reg}, ${v.city}`,
+                                    t("requestForm.allRegions"),
+                                  );
                                 return JSON.stringify(value);
                               }
                               if (Array.isArray(value)) {
@@ -351,6 +355,11 @@ export default function QuoteDetailModal({
                                   )
                                   .join(", ");
                               }
+                              if (key === "merged_region")
+                                return formatRegionLabel(
+                                  String(value),
+                                  t("requestForm.allRegions"),
+                                );
                               return localizeServiceName(String(value), locale);
                             })()}
                           </div>

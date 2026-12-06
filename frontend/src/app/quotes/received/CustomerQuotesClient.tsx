@@ -9,6 +9,7 @@ import QuoteDetailModal from "@/components/customer/QuoteDetailModal";
 import { useTranslations } from "next-intl";
 import { useToast } from "@/components/ui/Toast";
 import { localizeServiceName } from "@/lib/serviceNameLocalizer";
+import { formatRegionLabel } from "@/lib/regionLabel";
 import {
   ChevronRightIcon,
   CloseIcon,
@@ -900,7 +901,10 @@ export default function CustomerQuotesClient() {
                         location_on
                       </span>
                       <span className="text-sm text-[#2f3f3a]">
-                        {request.region || t("customerQuotes.noRegion")}
+                        {formatRegionLabel(
+                          request.region,
+                          t("requestForm.allRegions"),
+                        ) || t("customerQuotes.noRegion")}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -1438,7 +1442,12 @@ export default function CustomerQuotesClient() {
                       <span className="ds-field-label">
                         {t("customerQuotes.regionLabel")}
                       </span>
-                      <p className="ds-field-value">{req.region || "-"}</p>
+                      <p className="ds-field-value">
+                        {formatRegionLabel(
+                          req.region,
+                          t("requestForm.allRegions"),
+                        ) || "-"}
+                      </p>
                     </div>
                     <div className="ds-field">
                       <span className="ds-field-label">

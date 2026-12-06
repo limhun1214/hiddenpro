@@ -6,6 +6,7 @@ import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/Toast";
 import { useTranslations } from "next-intl";
+import { formatRegionLabel } from "@/lib/regionLabel";
 import {
   checkCustomerPhoneVerified,
   mockVerifyCustomerPhone,
@@ -8031,7 +8032,7 @@ export default function DynamicRequestForm() {
                       <option value="">{t("requestForm.selectRegion")}</option>
                       {Object.keys(PHILIPPINES_REGIONS).map((r) => (
                         <option key={r} value={r}>
-                          {r}
+                          {r === "전체" ? t("requestForm.allRegions") : r}
                         </option>
                       ))}
                     </select>
@@ -8047,7 +8048,7 @@ export default function DynamicRequestForm() {
                           regionReg as keyof typeof PHILIPPINES_REGIONS
                         ].map((c: string) => (
                           <option key={c} value={c}>
-                            {c}
+                            {c === "전체" ? t("requestForm.allRegions") : c}
                           </option>
                         ))}
                     </select>
@@ -8057,7 +8058,10 @@ export default function DynamicRequestForm() {
                         regionCity &&
                         commitAnswer(
                           { reg: regionReg, city: regionCity },
-                          `${regionReg}, ${regionCity}`,
+                          formatRegionLabel(
+                            `${regionReg}, ${regionCity}`,
+                            t("requestForm.allRegions"),
+                          ),
                         )
                       }
                       disabled={!regionReg || !regionCity}

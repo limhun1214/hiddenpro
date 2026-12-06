@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
+import { formatRegionLabel } from "@/lib/regionLabel";
 import { CloseIcon, StarIcon } from "@/components/common/UiIcons";
 
 interface ProProfileDetailModalProps {
@@ -241,7 +242,10 @@ export default function ProProfileDetailModal({
                       {t("proProfileModal.regionTitle")}
                     </h3>
                     <p className="text-[15px] font-medium text-[#2f3f3a]">
-                      {proProfile.region}
+                      {formatRegionLabel(
+                        proProfile.region,
+                        t("requestForm.allRegions"),
+                      )}
                     </p>
                   </div>
                 )}
